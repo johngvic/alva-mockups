@@ -6,7 +6,7 @@ const A={
  theme:v=>{S.theme=v;try{localStorage.setItem('alva-web-theme',v);}catch(e){}document.documentElement.dataset.theme=v;$$('#mePop .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));},
  soon:v=>{closePops();toast(`${v}: em breve no protótipo`);},
  openMobile:()=>{closePops();window.open(window.ALVA_MOBILE_URL||'https://claude.ai/artifact/NPBFaCUv4QQvtrKt9YsSxU','_blank','noopener');},
- logout:()=>{closePops();S.auth='login';S.authErr=0;render();window.scrollTo({top:0});},
+ logout:()=>{closePops();S.plat=false;S.platFrom=false;S.auth='login';S.authErr=0;render();window.scrollTo({top:0});},
  cmd:()=>cmdOpen(),
  side:()=>$('#side').classList.add('open'),
  navToggle:v=>{const t=$(`.ni.par[data-v=${v}]`).closest('.ntree');const open=!t.classList.contains('open');if(open)$$('.ntree.open').forEach(o=>{if(o===t)return;const k=o.querySelector('.par').dataset.v;S.navOpen[k]=false;o.classList.remove('open');o.querySelector('.par').setAttribute('aria-expanded',false);if(k==='pessoas'&&!TASKS[0].done&&!o.querySelector('.par .cnt'))o.querySelector('.par .chev').insertAdjacentHTML('beforebegin',cntBadge());});S.navOpen[v]=open;t.classList.toggle('open',open);t.querySelector('.par').setAttribute('aria-expanded',open);const cb=t.querySelector('.par .cnt');if(open&&cb)cb.remove();else if(!open&&!cb&&!TASKS[0].done&&v==='pessoas')t.querySelector('.par .chev').insertAdjacentHTML('beforebegin',cntBadge());},

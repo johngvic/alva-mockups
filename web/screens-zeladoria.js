@@ -127,7 +127,7 @@ Object.assign(S,{zj:null,ztab:'resumo',zview:'quadro',zq:'',zst:'todos',zcat:'to
  const g=NAV.find(x=>x[0]==='Operação')[1],i=g.findIndex(x=>x[0]==='espacos');
  g.splice(i<0?g.length:i+1,0,['zeladoria','bucket','Zeladoria',[['zel-vis','Visão geral'],['zel-trab','Trabalhos'],['zel-forn','Fornecedores'],['zel-cat','Categorias']]]);
  SAREAS.push(['Zeladoria','bucket']);MODS.push('Zeladoria');
- Object.keys(RPERM).forEach(r=>{RPERM[r].Zeladoria=r==='Administrador'?ACTS.slice():r==='Pastor'?['Ver','Criar','Editar']:[];});
+ Object.keys(RPERM).forEach(r=>{RPERM[r].Zeladoria=r==='Administrador'?ACTS.slice():r==='Pastor'?['Ver','Editar']:[];});
  if(typeof MODMIN!=='undefined')MODMIN.Zeladoria='Zeladoria';
 })();
 

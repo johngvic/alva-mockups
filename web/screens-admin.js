@@ -2,12 +2,19 @@
 /* Cuidado deixou de ser um módulo: cada parte tem o seu (17/10/2026) */
 const CUI=['Discipulado','Acompanhamento','Pedidos de oração'];
 const AREAS_P=['Membros','Integração',...CUI,'Comunidade','Kids','Eventos','Conteúdo','Financeiro','Administração'];
-const ACTS=['Ver','Criar','Editar','Excluir'];
+/* Matriz de papéis (Tiago, 14/11/2026): 3 níveis por papel e por módulo — Nenhum, Ver, Editar, Administrar (mesma régua do acesso por área).
+ * Ver só consulta; Editar é o dia a dia (criar, editar, cancelar o que é seu); Administrar é o crítico (excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior:
+ * a lista guarda os níveis acumulados (Nenhum=[], Ver=['Ver'], Editar=['Ver','Editar'], Administrar=todos), então o tamanho da lista é o nível. */
+const ACTS=['Ver','Editar','Administrar'];
+const MX_LVLS=['Nenhum',...ACTS];
+const mxLvlOf=p=>MX_LVLS[Math.min(p.length,ACTS.length)];
+const mxLvlSet=n=>ACTS.slice(0,MX_LVLS.indexOf(n));
+const MX_LVLC={Nenhum:['Sem acesso','var(--ink-soft)','var(--line)'],Ver:['Só consulta','var(--ink-muted)','var(--surface-2)'],Editar:['Dia a dia: cria, edita e cancela o que é seu','var(--st-ace)','var(--st-ace-bg)'],Administrar:['Crítico: exclui, aprova, rejeita, concede acesso e encerra','var(--st-rec)','var(--st-rec-bg)']};
 const ROLES={Administrador:['st-rec'],Pastor:['st-ace'],Líder:['st-ace'],Secretaria:['st-int'],Voluntário:['st-sol']};
-const IGREJAS=[{id:'g1',n:'Alva Sede — Centro',rede:'n1',lead:'Pr. Eduardo Nunes'},{id:'g2',n:'Alva Zona Norte',rede:'n1',lead:'Pr. Marcelo Reis'},{id:'g3',n:'Alva Campinas',rede:'n2',lead:'Pra. Helena Prado'}];
-const ORG={id:'o1',n:'Igreja Alva',label:'Regional',admins:['u1','u3','u5']};
+const IGREJAS=[{id:'g1',n:'Alva Sede — Centro',rede:'n1',main:true,lead:'Pr. Eduardo Nunes'},{id:'g2',n:'Alva Zona Norte',rede:'n1',lead:'Pr. Marcelo Reis'},{id:'g3',n:'Alva Campinas',rede:'n2',lead:'Pra. Helena Prado'}];
+const ORG={id:'o1',n:'Igreja Alva',label:'Regional',admins:['u1','u3','u5'],co:'BR',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo'};
 const ORGS=[{id:'o1',n:'Igreja Alva'},{id:'o2',n:'Comunidade Esperança'}];
-const NETS=[{id:'n1',n:'Regional São Paulo',sup:'Rodrigo Alves',main:true,meets:[]},{id:'n2',n:'Regional Interior',sup:'Camila Duarte',main:false,meets:[]}];
+const NETS=[{id:'n1',n:'Regional São Paulo',sup:'Rodrigo Alves',main:false,meets:[]},{id:'n2',n:'Regional Interior',sup:'Camila Duarte',main:false,meets:[]}];
 /* Log de acessos: toda entrada numa organização/igreja fica registrada; SuperOperator precisa justificar (motivo e protocolo), os demais são registrados em silêncio. */
 const ACCESS_LOG=[
  {actor:'Rafael Pereira',role:null,target:'Alva Sede — Centro',reason:'',protocol:'',at:'08/10/2026 · 09:03'},
@@ -25,10 +32,10 @@ const PM=o=>{const p={};AREAS_P.forEach(a=>p[a]=o[a]||[]);return p;};
 const ALL=PM(Object.fromEntries(AREAS_P.map(a=>[a,ACTS])));
 const USERS=[
  U('Rafael Pereira','rafael@alvaigreja.com.br','Administrador',['g1','g2','g3'],ALL,'agora','ceu'),
- U('Ana Lima','ana.lima@alvaigreja.com.br','Líder',['g1','g2'],PM({Membros:['Ver','Editar'],Comunidade:['Ver','Criar','Editar'],Eventos:['Ver']}),'há 2 h','rosado'),
+ U('Ana Lima','ana.lima@alvaigreja.com.br','Líder',['g1','g2'],PM({Membros:['Ver','Editar'],Comunidade:['Ver','Editar'],Eventos:['Ver']}),'há 2 h','rosado'),
  U('Marcos Souza','marcos@alvaigreja.com.br','Pastor',['g1','g2'],PM({Membros:['Ver','Editar'],Integração:['Ver','Editar'],...Object.fromEntries(CUI.map(m=>[m,ACTS])),Comunidade:['Ver'],Eventos:['Ver']}),'ontem','salvia'),
  U('Juliana Prado','juliana@alvaigreja.com.br','Voluntário',['g1'],PM({Eventos:['Ver','Editar'],Kids:['Ver']}),'há 3 dias','lima'),
- U('Patrícia Oliveira','patricia@alvaigreja.com.br','Secretaria',['g1','g2'],PM({Membros:ACTS,Integração:ACTS,Eventos:['Ver','Criar','Editar'],Financeiro:['Ver']}),'hoje','damasco'),
+ U('Patrícia Oliveira','patricia@alvaigreja.com.br','Secretaria',['g1','g2'],PM({Membros:ACTS,Integração:ACTS,Eventos:['Ver','Editar'],Financeiro:['Ver']}),'hoje','damasco'),
  U('Diego Martins','diego@alvaigreja.com.br','Líder',['g3'],PM({Comunidade:['Ver','Editar'],Eventos:ACTS}),'convite enviado','menta'),
 ];
 const LOG=[
@@ -56,9 +63,9 @@ const admHead=(t,sub,act)=>`<header class="ph rise"><div><p class="eb">Administr
 const MODS=['Membros','Integração',...CUI,'Comunidade','Kids','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro','Multi-igreja'];
 const RPERM={};const rp=o=>Object.fromEntries(MODS.map(m=>[m,o[m]||[]]));
 RPERM.Administrador=rp(Object.fromEntries(MODS.map(m=>[m,ACTS])));
-RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),Comunidade:ACTS,Kids:['Ver'],'Agenda e eventos':['Ver','Criar','Editar'],Conteúdo:['Ver','Criar','Editar'],Comunicação:['Ver','Criar'],Financeiro:['Ver']});
-RPERM['Líder']=rp({Membros:['Ver'],Comunidade:['Ver','Editar'],'Agenda e eventos':['Ver','Criar','Editar'],Espaços:['Ver','Criar'],Almoxarifado:['Ver','Criar']});
-RPERM.Secretaria=rp({Membros:ACTS,Integração:ACTS,'Agenda e eventos':ACTS,Espaços:ACTS,Comunicação:['Ver','Criar','Editar'],Financeiro:['Ver']});
+RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),Comunidade:ACTS,Kids:['Ver'],'Agenda e eventos':['Ver','Editar'],Conteúdo:['Ver','Editar'],Comunicação:['Ver','Editar'],Financeiro:['Ver']});
+RPERM['Líder']=rp({Membros:['Ver'],Comunidade:['Ver','Editar'],'Agenda e eventos':['Ver','Editar'],Espaços:['Ver','Editar'],Almoxarifado:['Ver','Editar']});
+RPERM.Secretaria=rp({Membros:ACTS,Integração:ACTS,'Agenda e eventos':ACTS,Espaços:ACTS,Comunicação:['Ver','Editar'],Financeiro:['Ver']});
 RPERM['Voluntário']=rp({'Agenda e eventos':['Ver'],Kids:['Ver'],Espaços:['Ver']});
 /* Módulos e ministérios: cada módulo pertence a um ministério. Módulo sem ministério não é usado (some do menu) e não recebe acesso por área. Escolher o ministério não dá acesso a ninguém. */
 const MODMAP=[['Integração','userplus','integracao'],['Cuidado','heart','cuidado'],['Kids','baby','kids'],['Agenda','calendar','agenda'],['Espaços','building','espacos'],['Loja','bag','shop'],['Mercado Social','cart','social'],['Almoxarifado','box','almox'],['Cafeteria','coffee','cafe'],['Restaurante','chef','rest'],['Conteúdo','layers','conteudo'],['Comunicação','megaphone','comunicacao'],['Financeiro','wallet','financeiro'],['Secretaria','file','secretaria']];
@@ -86,7 +93,7 @@ function usersTab(){const q=norm(S.uq),l=USERS.filter(u=>!q||norm(u.n+' '+u.e+' 
   <div class="trow us thead"><span>Usuário</span><span>Role</span><span>Acesso</span><span>Igrejas</span><span>Último acesso</span><span></span></div>
   ${l.map(u=>{const sc=SCOPES.filter(x=>x.who.split(' ')[0]===u.n.split(' ')[0]);return `<div class="trow us ${u.active?'':'off'}" tabindex="0" data-a="uOpen" data-v="${u.id}"><span class="tn">${uAv(u)}<span class="hn"><b>${esc(u.n)}</b><span>${esc(u.e)}</span></span></span>
    <span class="ts">${rPill(u.role)}</span>
-   <span class="uacc">${u.role==='Administrador'?'<span class="soft">Todas as áreas</span>':`<span class="pmini">${AREAS_P.map(a=>`<i class="${u.perm[a].length?(u.perm[a].length>=3?'full':'on'):''}" title="${a}: ${u.perm[a].join(', ')||'sem acesso'}"></i>`).join('')}</span><span>${AREAS_P.filter(a=>u.perm[a].length).length} áreas${sc.length?` · +${sc.length} escopado`:''}</span>`}</span>
+   <span class="uacc">${u.role==='Administrador'?'<span class="soft">Todas as áreas</span>':`<span class="pmini">${AREAS_P.map(a=>`<i class="${u.perm[a].length?(u.perm[a].length>=3?'full':'on'):''}" title="${a}: ${mxLvlOf(u.perm[a])}"></i>`).join('')}</span><span>${AREAS_P.filter(a=>u.perm[a].length).length} áreas${sc.length?` · +${sc.length} escopado`:''}</span>`}</span>
    <span class="uig">${u.igs.length} ${u.igs.length>1?'igrejas':'igreja'}</span><span class="ulast">${u.active?u.last:'<span class="soft">Suspenso</span>'}</span><span class="tc">${ic('chevR',16)}</span></div>`;}).join('')}
   <div class="tfoot"><span>${l.length} usuários</span></div></section>`;}
 function modsTab(){
@@ -110,14 +117,14 @@ function scopeTab(owner=null){
    ${!canManage||(owner&&x.who===owner.n)?`<span class="who">${x.perm==='Visualizar'?'Ver':x.perm}</span>`:`<div class="sc-seg" role="radiogroup" aria-label="Permissão de ${esc(x.who)}">${Object.keys(SPERM).map(p=>`<button class="${x.perm===p?'on':''}" data-a="scSet" data-v="${x.id}|${p}" style="--c:${SPERM[p][2]};--b:${SPERM[p][3]}" title="${SPERM[p][0]}">${p==='Visualizar'?'Ver':p}</button>`).join('')}</div>`}
    <button class="lnk" data-a="idScopeHistory" data-v="${esc(x.who)}">Histórico</button>${!canManage||(owner&&x.who===owner.n)?'':`<button class="ibtn sm sc-x" data-a="scDel" data-v="${x.id}" aria-label="Remover acesso">${ic('x',13)}</button>`}</div>`).join('')}</article>`;}).join('')}
   ${owner?'':`<button class="cm-badd" data-a="scNew" style="min-height:180px"><span>${ic('plus',20,2)}</span><b>Adicionar acesso</b><small>Área, pessoa e nível</small></button>`}</div>`;}
-function matrixTab(){const r=S.mxRole,d=S.mxDraft||(S.mxDraft=JSON.parse(JSON.stringify(RPERM[r]))),dirty=JSON.stringify(d)!==JSON.stringify(RPERM[r]),n=MODS.reduce((a,m)=>a+d[m].length,0),locked=idProtected(r);
- return `<p class="fi-note">${ic('info',15)}<span>Define o acesso <b>global</b> de cada role aos módulos. O nome da role é livre (Tesoureiro, Visualizador…). Acesso a um ministério ou departamento específico fica em <button class="lnk" data-a="uTab" data-v="scope">Acessos por área</button>.</span></p>
+function matrixTab(){const r=S.mxRole,d=S.mxDraft||(S.mxDraft=JSON.parse(JSON.stringify(RPERM[r]))),dirty=JSON.stringify(d)!==JSON.stringify(RPERM[r]),n=MODS.filter(m=>d[m].length).length,locked=idProtected(r);
+ return `<p class="fi-note">${ic('info',15)}<span>Define o acesso <b>global</b> de cada role aos módulos, com um nível por módulo: <b>Nenhum</b>, <b>Ver</b> (só consulta), <b>Editar</b> (dia a dia: criar, editar, cancelar o que é seu) ou <b>Administrar</b> (o crítico: excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior, a mesma régua do acesso por área. O nome da role é livre (Tesoureiro, Visualizador…). Acesso a um ministério ou departamento específico fica em <button class="lnk" data-a="uTab" data-v="scope">Acessos por área</button>.</span></p>
  <section class="card mx-c"><div class="mx-roles">${Object.keys(ROLES).map(k=>`<button class="mx-rb ${k===r?'on':''}" data-a="mxRole" data-v="${esc(k)}" style="--c:var(--${ROLES[k][0]})"><i></i><b>${esc(k)}</b><small>${USERS.filter(u=>u.role===k).length} usuário${USERS.filter(u=>u.role===k).length===1?'':'s'}</small></button>`).join('')}<button class="mx-rb new" data-a="mxNew">${ic('plus',14,2.2)}<b>Novo papel</b></button></div>
-  <div class="mx-sum" style="--c:var(--${ROLES[r][0]})"><div class="mx-id">${ring(Math.round(n/(MODS.length*ACTS.length)*100),64,`var(--${ROLES[r][0]})`)}<div><b>${esc(r)}</b><span>${n} de ${MODS.length*ACTS.length} permissões</span>${locked?`<small>${ic('lock',11)} Sempre acesso total</small>`:`<small class="ok">${MODS.filter(m=>d[m].length).length} de ${MODS.length} módulos visíveis</small>`}</div></div>
-   <div class="mx-acts">${ACTS.map(a=>{const c=MODS.filter(m=>d[m].includes(a)).length;return `<div class="mx-ab"><span><b>${a}</b><em>${c}/${MODS.length}</em></span><span class="mx-abb"><i style="width:${c/MODS.length*100}%"></i></span></div>`;}).join('')}</div>
-   ${locked?'':`<div class="mx-pre"><span class="fl">Atalhos</span><div class="mx-pg"><button data-a="mxPre" data-v="all">${ic('check',12,2.6)}Tudo</button><button data-a="mxPre" data-v="ver">${ic('eye',12)}Só ver</button><button data-a="mxPre" data-v="none">${ic('x',12,2.4)}Limpar</button></div></div>`}</div>
-  <div class="mx-t ${locked?'locked':''}"><div class="mx-hr"><span>Módulo</span>${ACTS.map(a=>`<button class="mx-col" data-a="mxCol" data-v="${a}" ${locked?'disabled':''} title="Marcar/desmarcar coluna">${a}</button>`).join('')}</div>
-   ${MODS.map(m=>`<div class="mx-r ${d[m].length?'':'none'}"><button class="mx-m" data-a="mxRow" data-v="${esc(m)}" ${locked?'disabled':''}>${esc(m)}<small>${d[m].length?d[m].length===4?'acesso total':d[m].join(' · '):'sem acesso'}</small></button>${ACTS.map(a=>`<button class="mx-cell ${d[m].includes(a)?'on':''}" data-a="mxCell" data-v="${esc(m)}|${a}" ${locked?'disabled':''} aria-pressed="${d[m].includes(a)}" aria-label="${esc(m)}: ${a}">${ic('check',14,2.8)}</button>`).join('')}</div>`).join('')}</div>
+  <div class="mx-sum" style="--c:var(--${ROLES[r][0]})"><div class="mx-id">${ring(Math.round(n/MODS.length*100),64,`var(--${ROLES[r][0]})`)}<div><b>${esc(r)}</b><span>${n} de ${MODS.length} módulos com acesso</span>${locked?`<small>${ic('lock',11)} Sempre acesso total</small>`:`<small class="ok">${MODS.filter(m=>d[m].length>=ACTS.length).length} como Administrar</small>`}</div></div>
+   <div class="mx-acts">${ACTS.map(a=>{const c=MODS.filter(m=>d[m].includes(a)).length;return `<div class="mx-ab"><span><b>${a==='Ver'?'Ver ou mais':a==='Editar'?'Editar ou mais':'Administrar'}</b><em>${c}/${MODS.length}</em></span><span class="mx-abb"><i style="width:${c/MODS.length*100}%"></i></span></div>`;}).join('')}</div>
+   ${locked?'':`<div class="mx-pre"><span class="fl">Atalhos</span><div class="mx-pg"><button data-a="mxPre" data-v="all">${ic('check',12,2.6)}Administrar tudo</button><button data-a="mxPre" data-v="ver">${ic('eye',12)}Só ver</button><button data-a="mxPre" data-v="none">${ic('x',12,2.4)}Limpar</button></div></div>`}</div>
+  <div class="mx-t ${locked?'locked':''}"><div class="mx-hr"><span>Módulo</span><span class="mx-hl">Nível de acesso</span></div>
+   ${MODS.map(m=>`<div class="mx-r ${d[m].length?'':'none'}"><div class="mx-m">${esc(m)}</div><div class="sc-seg mx-seg" role="radiogroup" aria-label="Nível de ${esc(m)}">${MX_LVLS.map(a=>`<button class="${mxLvlOf(d[m])===a?'on':''}" data-a="mxLvl" data-v="${esc(m)}|${a}" ${locked?'disabled':''} role="radio" aria-checked="${mxLvlOf(d[m])===a}" style="--c:${MX_LVLC[a][1]};--b:${MX_LVLC[a][2]}" title="${MX_LVLC[a][0]}">${a}</button>`).join('')}</div></div>`).join('')}</div>
   <div class="mx-f ${dirty?'dirty':''}"><span>${dirty?`${ic('alert',13,2)}Alterações não salvas`:`${ic('check',13,2.4)}Tudo salvo`}</span><span class="row2"><button class="btn sec" data-a="mxCancel" ${dirty?'':'disabled'}>Cancelar</button><button class="btn pri" data-a="mxSave" ${dirty?'':'disabled'}>Salvar permissões</button></span></div></section>`;}
 function userDetail(){
  const u=uById(S.user);if(!u){S.user=null;return usersList();}
@@ -160,6 +167,201 @@ function multiList(){
   <div class="gglob"><span class="fl">Acesso global</span><div class="kmem">${n.glob.map(id=>{const u=uById(id);return u?`<span class="kmc">${uAv(u)}${esc(u.n)}</span>`:'';}).join('')}<button class="kmc add" data-a="nGlob" data-v="${n.id}">${ic('plus',13,2.2)}Adicionar</button></div></div>
  </article>`;}).join('')}</div>`;
 }
+
+/* ---------- Plataforma (TEN-WEB-01, 10/11/2026) ----------
+ * O superusuário (SuperAdmin ou SuperOperator) cai aqui depois do login: sem organização ativa, só com os menus de plataforma
+ * e a lista pesquisável de organizações, com o Entrar em cada uma. Dentro da organização aparece a faixa "Voltar à plataforma".
+ * A organização "Global" nunca aparece (TEN-P-10). Dados de exemplo. */
+const PLT_ORGS=[
+ {id:'o1',n:'Igreja Alva',ch:3,sub:'Ativa',on:true,ci:0,co:'BR',cur:'BRL'},
+ {id:'o2',n:'Comunidade Esperança',ch:1,sub:'Em teste',on:true,ci:0},
+ {id:'o3',n:'Igreja Batista Vida Nova',ch:6,sub:'Em atraso',on:true,ci:0},
+ {id:'o4',n:'Ministério Águas Vivas',ch:4,sub:'Ativa',on:true,ci:0},
+ {id:'o5',n:'Comunidade Graça e Paz',ch:2,sub:'Suspensa',on:false,ci:0},
+ {id:'o6',n:'Igreja Cristã Renovo',ch:1,sub:'Cancelada',on:false,ci:0},
+];
+const pltSa=()=>(S.platformRole||'SuperOperator')==='SuperAdmin';
+const pltSubPill=s=>admPill(s,s==='Ativa'?'st-int':s==='Em teste'?'st-ace':s==='Em atraso'?'st-sol':'st-rec');
+function pltPage(){
+ const q=norm(S.pltq||''),f=S.pltf||'ativas',sa=pltSa();
+ const base=PLT_ORGS.filter(o=>f==='todas'||(f==='ativas')===o.on);
+ const list=base.filter(o=>q.length<3||norm(o.n).includes(q));
+ return `<header class="ph rise"><div><p class="eb">Plataforma</p><h1>Acesso à plataforma</h1><p class="lede">${sa?'Como SuperAdmin, você entra direto; o acesso fica registrado no Log de acessos.':'Como SuperOperator, ao entrar numa organização você informa motivo e protocolo; fica registrado no Log de acessos, visível ao SuperAdmin.'}</p>
+  <p class="hint" style="margin:6px 0 0">Simular: <button class="lnk" data-a="auPlatformRole" data-v="SuperAdmin">SuperAdmin</button> · <button class="lnk" data-a="auPlatformRole" data-v="SuperOperator">SuperOperator</button></p></div>
+  <div class="pact"><button class="btn pri" data-a="pltNew">${ic('plus',15,2.2)}Nova organização</button></div></header>
+ <section class="card mtab rise" style="--d:1">
+  <div class="tbar"><label class="sbox">${ic('search',16)}<input id="pltq" placeholder="Buscar organização" value="${esc(S.pltq||'')}" autocomplete="off"></label>
+  <div class="chips">${[['ativas','Ativas'],['inativas','Inativas'],['todas','Todas']].map(c=>`<button class="chipf ${f===c[0]?'on':''}" data-a="pltFilter" data-v="${c[0]}">${c[1]}</button>`).join('')}</div></div>
+  ${q.length&&q.length<3?'<p class="hint" style="padding:0 18px 10px;margin:0">Digite ao menos 3 letras para buscar.</p>':''}
+  ${list.length?`<div class="trow pltl thead"><span>Organização</span><span>Igrejas</span><span>Assinatura</span><span>Situação</span><span></span></div>${list.map(o=>`<div class="trow pltl"><span class="tn"><span class="dot" style="width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;flex:none">${ic('building',16)}</span><span class="hn"><b>${esc(o.n)}</b><small>${o.ch} ${o.ch===1?'igreja':'igrejas'}${o.co?' · '+NX_COUNTRIES[o.co].n+' · '+o.cur:''}</small></span></span><span>${o.ch}</span><span>${pltSubPill(o.sub)}</span><span>${o.on?admPill('Ativa','st-int'):admPill('Inativa','st-rec')}</span>
+   <span class="hma"><button class="btn pri sm" data-a="pltEnter" data-v="${o.id}" ${o.on?'':'disabled title="Organização inativa"'}>Entrar</button><div style="position:relative"><button class="ibtn sm" data-a="pltMenu" data-v="${o.id}" aria-label="Ações de ${esc(o.n)}">${ic('dots',15)}</button><div class="pop" id="pltPop-${o.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="pltEdit" data-v="${o.id}">${ic('pen',16)}Editar</button><button class="pi" data-a="pltToggle" data-v="${o.id}">${ic(o.on?'x':'check',16)}${o.on?'Inativar':'Reativar'}</button>${sa&&!o.on?`<hr><button class="pi danger" data-a="pltDel" data-v="${o.id}">${ic('x',16)}Excluir</button>`:''}</div></div></span></div>`).join('')}`:`<div class="tfoot" style="border-top:0;padding:36px 18px;justify-content:center"><span>Nenhuma organização encontrada.</span></div>`}
+  <div class="tfoot"><span>${list.length} ${list.length===1?'organização':'organizações'}</span></div></section>`;
+}
+function pltAfter(){const i=$('#pltq');if(i)i.addEventListener('input',e=>{S.pltq=e.target.value;const p=e.target.selectionStart;render();const n=$('#pltq');n.focus();n.setSelectionRange(p,p);});}
+const pltBar=()=>`<div class="platbar" role="status">${ic('building',15)}<span>Você está em <b>${esc(S.platOrg||'')}</b></span><button class="btn sec sm" data-a="pltBack">${ic('chevL',14,2)}Sair da organização</button></div>`;
+function pltDoEnter(id,reason,protocol){const o=PLT_ORGS.find(x=>x.id===id);logAccess(o.n,reason,protocol);S.plat=false;S.platFrom=true;S.platOrg=o.n;S.church=o.ci;S.active='hoje';S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${o.n}`);}
+function pltJustify(id){const o=PLT_ORGS.find(x=>x.id===id);
+ openDlg(`${dlgHead('Motivo do acesso',`Entrar em ${esc(o.n)} como SuperOperator. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="pltJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta organização?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="pltJustOk" disabled>Entrar</button></div></form>`,'sm');
+ const f=$('#pltJustF'),ok=$('#pltJustOk');
+ f.addEventListener('input',e=>{ok.disabled=!f.reason.value.trim();if(e.target.matches('textarea[maxlength]')){const em=f.querySelector(`em[data-for="${e.target.name}"]`);if(em)em.textContent=e.target.value.length+'/'+e.target.maxLength;}});
+ f.addEventListener('submit',e=>{e.preventDefault();const reason=f.reason.value.trim();if(!reason)return;const protocol=f.protocol.value.trim();closeDlg();pltDoEnter(id,reason,protocol);});
+ setTimeout(()=>f.reason.focus(),80);}
+function pltForm(id){if(!id)return pltWizard();const o=id?PLT_ORGS.find(x=>x.id===id):null;
+ openDlg(`${dlgHead(o?'Editar organização':'Nova organização',o?esc(o.n):'Cria a organização, a rede principal, a primeira igreja e o primeiro administrador.')}<form id="pltF" class="fgrid" novalidate>
+  ${fIn('n','Nome da organização',o?o.n:'',{wide:1})}${fIn('doc','Documento de identidade','',{wide:1,opt:1})}
+  ${o?'':`<p class="fl wide" style="margin:6px 0 0">Primeira igreja</p>${fIn('cn','Nome da igreja','')}${fIn('cc','Cidade','')}<p class="fl wide" style="margin:6px 0 0">Primeiro administrador</p>${fIn('an','Nome','')}${fIn('as','Sobrenome','')}${fIn('ae','E-mail','',{wide:1})}`}
+  <div class="dfoot wide"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${o?'Salvar':'Criar organização'}</button></div></form>`,o?'sm':'');
+ const f=$('#pltF');f.addEventListener('input',e=>{e.target.closest('.fld')?.classList.remove('bad');});
+ f.addEventListener('submit',e=>{e.preventDefault();let first=null;const n=f.n.value.trim();
+  if(!n)first=fBad(f,'n','Informe o nome da organização');else if(PLT_ORGS.some(x=>x.id!==id&&norm(x.n)===norm(n)))first=fBad(f,'n','Já existe uma organização com esse nome');
+  if(!o){if(!f.cn.value.trim())first=first||fBad(f,'cn','Informe o nome da igreja');if(!f.cc.value.trim())first=first||fBad(f,'cc','Informe a cidade');if(!f.an.value.trim())first=first||fBad(f,'an','Informe o nome');if(!f.as.value.trim())first=first||fBad(f,'as','Informe o sobrenome');const em=f.ae.value.trim();if(!/^\S+@\S+\.\S+$/.test(em))first=first||fBad(f,'ae',em?'E-mail inválido':'Informe o e-mail');}
+  if(first){first.focus();return;}
+  if(o){o.n=n;closeDlg();render();toast('Organização atualizada');return;}
+  PLT_ORGS.unshift({id:'o'+(PLT_ORGS.length+1),n,ch:1,sub:'Em teste',on:true,ci:0});S.pltf='ativas';S.pltq='';closeDlg();render();toast(`Organização ${n} criada · convite enviado para ${f.ae.value.trim()} (demonstração)`);});
+ setTimeout(()=>f.n.focus(),80);}
+/* registrado em screens-ext-1.js junto com os demais (o A só existe depois de core-actions.js) */
+const PLTA={
+ pltFilter:v=>{S.pltf=v;render();},
+ pltMenu:v=>{const p=$('#pltPop-'+v);closePops(p);p.classList.toggle('open');},
+ pltEnter:v=>{if(!pltSa()){pltJustify(v);return;}pltDoEnter(v);},
+ pltBack:()=>{S.plat=true;S.platFrom=false;S.platOrg='';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});toast('Você voltou à plataforma');},
+ pltNew:()=>pltForm(null),
+ pltEdit:v=>{closePops();pltForm(v);},
+ pltToggle:v=>{closePops();const o=PLT_ORGS.find(x=>x.id===v);
+  if(!o.on){o.on=true;render();toast(`${o.n} reativada`);return;}
+  confirmDel({title:`Inativar ${o.n}?`,body:'Todas as igrejas e todos os acessos da organização são inativados. Você pode reativar quando quiser.',label:'Inativar',onConfirm:()=>{o.on=false;render();toast(`${o.n} inativada`,()=>{o.on=true;render();});}});},
+ pltDel:v=>{closePops();const o=PLT_ORGS.find(x=>x.id===v);confirmDel({title:`Excluir ${o.n}?`,body:'A organização some do sistema. Só é possível excluir uma organização inativa. Esta ação não pode ser desfeita.',label:'Excluir organização',typed:o.n,onConfirm:()=>{PLT_ORGS.splice(PLT_ORGS.indexOf(o),1);render();toast('Organização excluída');}});},
+};
+
+/* ---------- Criar organização em três passos (TEN-WEB-01.10 a 12, 11/11/2026) ----------
+ * 1 Organização · 2 Igreja principal (país, moeda, idioma e fuso pré-preenchidos e editáveis) · 3 Administrador, com os dados mínimos para ser membro.
+ * O administrador vira administrador da organização e da igreja principal e é o membro nº 0001. */
+const PLW_STEPS=['Organização','Igreja principal','Administrador'];
+const PLW_ASK=['Nome e referência regional','A primeira igreja da organização','Quem vai administrar'];
+function pltWizard(){S.plw={step:1,d:{n:'',doc:'',oco:'BR',ocur:'BRL',olang:'pt-BR',otz:'America/Sao_Paulo',cn:'',co:'BR',sub:'',cc:'',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo',cdoc:'',cph:'',cem:'',an:'',as:'',ae:'',ap:''}};plwShow();}
+function plwBody(){const w=S.plw,d=w.d;
+ if(w.step===1)return fIn('n','Nome da organização',d.n,{wide:1})+fIn('doc','Documento de identidade',d.doc,{wide:1,opt:1,hint:'Texto livre: CNPJ, CUIT, RUT, EIN… o sistema não exige formato.'})+'<p class="hint wide" style="margin:0">O país da <b>organização</b> é a referência: a moeda vem dele, e o idioma e o fuso também. As igrejas novas nascem com estes dados; o país, o idioma e o fuso da igreja podem ser outros.</p>'+nxCountrySel('oco',d.oco)+nxRegionP('o',d.oco,{cur:d.ocur,lang:d.olang,tz:d.otz});
+ if(w.step===2)return '<p class="hint wide" style="margin:0">Esta é a <b>igreja principal</b> da organização: não se inativa nem se exclui. País, idioma e fuso vêm da organização e podem mudar aqui; a moeda vem do país. O endereço completo e o perfil ficam para depois.</p>'+fIn('cn','Nome da igreja',d.cn,{wide:1})
+  +'<label class="fld"><span class="fl">País</span><span class="selw"><select name="co">'+Object.entries(NX_COUNTRIES).map(([k,c])=>'<option value="'+k+'"'+(k===d.co?' selected':'')+'>'+c.n+'</option>').join('')+'</select>'+ic('updown',14)+'</span></label>'
+  +'<label class="fld"><span class="fl">'+NX_COUNTRIES[d.co].div+'</span><span class="selw"><select name="sub">'+nxSubOpts(d.co,d.sub)+'</select>'+ic('updown',14)+'</span><span class="err"></span></label>'
+  +fIn('cc','Cidade',d.cc,{wide:1})+nxRegion(d.co,d)+fIn('cph','Telefone da igreja',d.cph,{})+fIn('cem','E-mail da igreja',d.cem,{})+fIn('cdoc','Documento de identidade da igreja',d.cdoc,{wide:1,opt:1});
+ return '<p class="hint wide" style="margin:0">Esta pessoa será administradora da <b>organização</b> e da <b>igreja principal</b>, e o primeiro membro (nº 0001). Os dados abaixo são o mínimo para ser membro.</p>'+fIn('an','Nome',d.an)+fIn('as','Sobrenome',d.as)+fIn('ae','E-mail',d.ae,{wide:1,hint:'Recebe o convite de primeiro acesso.'})+fIn('ap','Celular',d.ap,{wide:1,ph:'(11) 99999-9999'});}
+function plwSave(f){const d=S.plw.d;[...f.elements].forEach(el=>{if(el.name&&el.name in d)d[el.name]=String(el.value).trim();});}
+function plwCheck(f){const d=S.plw.d,st=S.plw.step;let first=null;const bad=(n,m)=>{const el=fBad(f,n,m);first=first||el;};
+ if(st===1){if(!d.n)bad('n','Informe o nome da organização');else if(PLT_ORGS.some(x=>norm(x.n)===norm(d.n)))bad('n','Já existe uma organização com esse nome');}
+ if(st===2){if(!d.cn)bad('cn','Informe o nome da igreja');if(!d.sub)bad('sub','Escolha '+NX_COUNTRIES[d.co].div.toLowerCase());if(!d.cc)bad('cc','Informe a cidade');if(!d.cph)bad('cph','Informe o telefone');if(!/^\S+@\S+\.\S+$/.test(d.cem))bad('cem',d.cem?'E-mail inválido':'Informe o e-mail');}
+ if(st===3){if(!d.an)bad('an','Informe o nome');if(!d.as)bad('as','Informe o sobrenome');if(!/^\S+@\S+\.\S+$/.test(d.ae))bad('ae',d.ae?'E-mail inválido':'Informe o e-mail');if(d.ap.replace(/\D/g,'').length<10)bad('ap','Informe o celular com DDD');}
+ return first;}
+function plwShow(){const w=S.plw,last=w.step===3;
+ const stepper='<div class="evs-steps">'+PLW_STEPS.map((t,i)=>'<button type="button" class="evs-st '+(i+1<w.step?'done':'')+' '+(i+1===w.step?'on':'')+'" '+(i+1<w.step?'data-ps="'+(i+1)+'"':i+1>w.step?'disabled':'')+'><span>'+(i+1<w.step?ic('check',11,3):i+1)+'</span><em>'+t+'</em></button>').join('<i class="evs-ln"></i>')+'</div>';
+ openDlg(dlgHead('Nova organização',PLW_ASK[w.step-1])+stepper+'<form id="plwF" class="fgrid" novalidate>'+plwBody()+'<div class="dfoot evs-foot wide">'+(w.step>1?'<button type="button" class="btn sec" id="plwBack">'+ic('chevL',14,2)+'Voltar</button>':'<button type="button" class="btn sec" data-a="closeDlg">Cancelar</button>')+'<button type="submit" class="btn pri">'+(last?'Criar organização':'Continuar'+ic('arrowR',14,2))+'</button></div></form>','evs');
+ const f=$('#plwF');f.addEventListener('input',e=>{const fl=e.target.closest('.fld');if(fl)fl.classList.remove('bad');});
+ document.querySelectorAll('[data-ps]').forEach(b=>b.addEventListener('click',()=>{plwSave(f);S.plw.step=+b.dataset.ps;plwShow();}));
+ if(w.step===1)f.elements.oco.addEventListener('change',()=>{plwSave(f);const d=S.plw.d,c=NX_CFG[d.oco];d.ocur=c.cur;d.olang=c.lang;d.otz=c.tz[0][0];plwShow();});
+ if(w.step===2)f.elements.co.addEventListener('change',()=>{plwSave(f);const d=S.plw.d,c=NX_CFG[d.co];d.sub='';d.cur=c.cur;d.lang=c.lang;d.tz=c.tz[0][0];plwShow();});
+ const bk=$('#plwBack');if(bk)bk.addEventListener('click',()=>{plwSave(f);S.plw.step--;plwShow();});
+ f.addEventListener('submit',e=>{e.preventDefault();plwSave(f);const bad=plwCheck(f);if(bad){bad.focus();return;}if(!last){if(S.plw.step===1){const d=S.plw.d;d.co=d.oco;d.cur=d.ocur;d.lang=d.olang;d.tz=d.otz;d.sub='';}S.plw.step++;plwShow();return;}plwDone();});
+ setTimeout(()=>{const i=f.querySelector('input');if(i)i.focus();},80);}
+function plwDone(){const d=S.plw.d;PLT_ORGS.unshift({id:'o'+(PLT_ORGS.length+1),n:d.n,ch:1,sub:'Em teste',on:true,ci:0,co:d.oco,cur:d.ocur});S.pltf='ativas';S.pltq='';S.plw=null;closeDlg();render();toast('Organização '+d.n+' criada com a igreja principal · convite enviado para '+d.ae+' (demonstração)');}
+/* ---------- Países e regiões (domínio catalogs, 11/11/2026) ----------
+ * Administração do superusuário: países, regiões, fusos e moedas. Qualquer usuário autenticado lê (nunca anônimo); só o superusuário edita.
+ * Cada país entrega moeda (com casas decimais), formato de moeda e de data, idioma, fuso e código de telefone. Nada se exclui: só se inativa.
+ * Sem máscara de documento nem de CEP. Dados de exemplo. */
+const CTL_CUR=[{c:'BRL',n:'Real brasileiro',s:'R$',d:2,on:true},{c:'ARS',n:'Peso argentino',s:'$',d:2,on:true},{c:'CLP',n:'Peso chileno',s:'$',d:0,on:true},{c:'USD',n:'Dólar americano',s:'US$',d:2,on:true},{c:'EUR',n:'Euro',s:'€',d:2,on:true}];
+const CTL_CTRY=[
+ {c:'BR',n:'Brasil',kind:'Estado',tel:'55',cur:'BRL',lang:'pt-BR',date:'dd/MM/yyyy',dec:',',grp:'.',pos:'Before',sp:true,tz:['America/Sao_Paulo','America/Manaus','America/Belem','America/Fortaleza','America/Cuiaba','America/Rio_Branco'],tzd:'America/Sao_Paulo',on:true},
+ {c:'AR',n:'Argentina',kind:'Província',tel:'54',cur:'ARS',lang:'es',date:'dd/MM/yyyy',dec:',',grp:'.',pos:'Before',sp:true,tz:['America/Argentina/Buenos_Aires','America/Argentina/Cordoba','America/Argentina/Mendoza'],tzd:'America/Argentina/Buenos_Aires',on:true},
+ {c:'CL',n:'Chile',kind:'Região',tel:'56',cur:'CLP',lang:'es',date:'dd-MM-yyyy',dec:',',grp:'.',pos:'Before',sp:false,tz:['America/Santiago','America/Punta_Arenas','Pacific/Easter'],tzd:'America/Santiago',on:true}];
+const CTL_DATES=['dd/MM/yyyy','MM/dd/yyyy','yyyy-MM-dd','dd-MM-yyyy'];
+const CTL_KINDS=['Estado','Província','Região','Departamento','Prefeitura'];
+const ctlOff=new Set();
+const ctlSubs=c=>c.subs||(typeof NX_COUNTRIES!=='undefined'&&NX_COUNTRIES[c.c]?NX_COUNTRIES[c.c].subs:[]);
+const ctlDate=p=>p.replace('dd','11').replace('MM','11').replace('yyyy','2026');
+const ctlMoney=(c,cu,v)=>{const m=CTL_CUR.find(x=>x.c===cu)||CTL_CUR[0],parts=Math.abs(v).toFixed(m.d).split('.'),g=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,c.grp),num=g+(m.d?c.dec+parts[1]:''),sp=c.sp?' ':'';return c.pos==='Before'?m.s+sp+num:num+sp+m.s;};
+const ctlTabs=(cur,list,act)=>'<div class="utabs rise" style="--d:2" role="tablist">'+list.map(t=>'<button role="tab" class="'+(cur===t[0]?'on':'')+'" aria-selected="'+(cur===t[0])+'" data-a="'+act+'" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+const ctlRow=(cols,cells,extra)=>'<div style="display:grid;grid-template-columns:'+cols+';gap:12px;align-items:center;padding:12px 18px;border-top:1px solid var(--surface-2)'+(extra||'')+'">'+cells.join('')+'</div>';
+const ctlSel=(name,label,list,cur,o={})=>'<label class="fld'+(o.wide?' wide':'')+'"><span class="fl">'+label+'</span><span class="selw"><select name="'+name+'"'+(o.dis?' disabled':'')+'>'+list.map(x=>{const v=Array.isArray(x)?x[0]:x,t=Array.isArray(x)?x[1]:x;return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+ic('updown',14)+'</span>'+(o.hint?'<span class="hint">'+o.hint+'</span>':'')+'<span class="err"></span></label>';
+const ctlOnPill=on=>on?admPill('Ativo','st-int'):admPill('Inativo','st-rec');
+function paisesPage(){
+ if(S.catC)return ctlFicha();
+ const tab=S.catTab||'pais',f=S.catF||'ativos';
+ const head=admHead('Países e regiões','Catálogo global do sistema: países, regiões, fusos e moedas. Qualquer usuário autenticado lê; só o superusuário edita. Nada se exclui: só se inativa.',tab==='pais'?'<button class="btn pri" data-a="ctlNew">'+ic('plus',15,2.2)+'Novo país</button>':'<button class="btn pri" data-a="ctlCurNew">'+ic('plus',15,2.2)+'Nova moeda</button>');
+ const tabs=ctlTabs(tab,[['pais','Países'],['moeda','Moedas']],'ctlTab');
+ if(tab==='moeda'){const cols='80px minmax(0,2fr) 90px 110px 100px auto';
+  return head+tabs+'<section class="card mtab rise" style="--d:3">'+ctlRow(cols,['<b>Código</b>','<b>Moeda</b>','<b>Símbolo</b>','<b>Casas decimais</b>','<b>Situação</b>','<span></span>'],';border-top:0;color:var(--ink-muted);font-size:12px')
+   +CTL_CUR.map(m=>ctlRow(cols,['<b>'+m.c+'</b>','<span>'+esc(m.n)+'</span>','<span>'+esc(m.s)+'</span>','<span>'+m.d+'</span>',ctlOnPill(m.on),'<span class="hma"><button class="btn sec sm" data-a="ctlCurEdit" data-v="'+m.c+'">Editar</button><button class="btn sec sm" data-a="ctlCurTog" data-v="'+m.c+'">'+(m.on?'Inativar':'Reativar')+'</button></span>'])).join('')
+   +'<div class="tfoot"><span>'+CTL_CUR.length+' moedas · as casas decimais não mudam depois de criada a moeda</span></div></section>';}
+ const list=CTL_CTRY.filter(c=>f==='todos'||(f==='ativos')===c.on),cols='minmax(0,2fr) minmax(0,1.4fr) 90px 100px 100px auto';
+ return head+tabs+'<section class="card mtab rise" style="--d:3"><div class="tbar"><div class="chips">'+[['ativos','Ativos'],['inativos','Inativos'],['todos','Todos']].map(c=>'<button class="chipf '+(f===c[0]?'on':'')+'" data-a="ctlF" data-v="'+c[0]+'">'+c[1]+'</button>').join('')+'</div></div>'
+  +(list.length?ctlRow(cols,['<b>País</b>','<b>Moeda</b>','<b>Telefone</b>','<b>Regiões</b>','<b>Situação</b>','<span></span>'],';border-top:0;color:var(--ink-muted);font-size:12px')+list.map(c=>{const cu=CTL_CUR.find(m=>m.c===c.cur);return ctlRow(cols,['<span><b>'+esc(c.n)+'</b> <small class="soft">'+c.c+'</small></span>','<span>'+esc(cu?cu.n+' ('+cu.c+')':c.cur)+'</span>','<span>+'+c.tel+'</span>','<span>'+ctlSubs(c).length+'</span>',ctlOnPill(c.on),'<span class="hma"><button class="btn pri sm" data-a="ctlOpen" data-v="'+c.c+'">Abrir</button></span>']);}).join(''):'<div class="tfoot" style="border-top:0;padding:36px 18px;justify-content:center"><span>Nenhum país neste filtro.</span></div>')
+  +'<div class="tfoot"><span>'+list.length+' '+(list.length===1?'país':'países')+'</span></div></section>';}
+function ctlFicha(){
+ const c=CTL_CTRY.find(x=>x.c===S.catC),t=S.catT||'dados',subs=ctlSubs(c),cu=CTL_CUR.find(m=>m.c===c.cur);
+ const head=admHead(esc(c.n),c.c+' · '+c.kind.toLowerCase()+' · telefone +'+c.tel,'<button class="btn sec" data-a="ctlBack">'+ic('chevL',14,2)+'Países</button><button class="btn sec" data-a="ctlTog" data-v="'+c.c+'">'+(c.on?'Inativar país':'Reativar país')+'</button>');
+ const tabs=ctlTabs(t,[['dados','Dados'],['reg','Regiões ('+subs.length+')'],['tz','Fusos ('+c.tz.length+')']],'ctlT');
+ let body='';
+ if(t==='dados')body='<section class="card pc rise" style="--d:3"><div class="sh"><div><h2>O que este país entrega</h2><p class="who" style="margin:4px 0 0">Quem usa o país (igreja, cadastro, dinheiro) lê estes dados; nenhum domínio guarda tabela própria.</p></div><button class="btn sec sm" data-a="ctlEdit" data-v="'+c.c+'">'+ic('pen',14)+'Editar</button></div>'
+  +'<dl class="kv grid2" style="margin:0"><div><dt>Moeda padrão</dt><dd>'+esc(cu?cu.n+' ('+cu.c+')':c.cur)+'</dd></div><div><dt>Casas decimais da moeda</dt><dd>'+(cu?cu.d:'—')+'</dd></div><div><dt>Formato de moeda</dt><dd>'+esc(ctlMoney(c,c.cur,1234567.89))+'</dd></div><div><dt>Formato de data</dt><dd>'+c.date+' · '+ctlDate(c.date)+'</dd></div><div><dt>Idioma padrão</dt><dd>'+c.lang+'</dd></div><div><dt>Fuso padrão</dt><dd>'+esc(c.tzd)+'</dd></div><div><dt>Código de telefone</dt><dd>+'+c.tel+'</dd></div><div><dt>Rótulo da região</dt><dd>'+esc(c.kind)+'</dd></div></dl>'
+  +'<p class="who" style="margin:14px 0 0">Não há máscara de documento nem de CEP: o documento é “documento de identidade” em texto livre e o código postal também.</p></section>';
+ else if(t==='reg')body='<section class="card mtab rise" style="--d:3"><div class="tbar"><span class="who" style="margin:0">'+subs.length+' '+(subs.length===1?'região':'regiões')+'</span><button class="btn pri sm" data-a="ctlSubNew" data-v="'+c.c+'">'+ic('plus',14,2.2)+'Nova região</button></div>'
+  +subs.map(([code,name])=>{const off=ctlOff.has(c.c+':'+code);return ctlRow('70px minmax(0,1fr) 100px auto',['<b>'+esc(code)+'</b>','<span>'+esc(name)+'</span>',ctlOnPill(!off),'<button class="btn sec sm" data-a="ctlSubTog" data-v="'+c.c+':'+esc(code)+'">'+(off?'Reativar':'Inativar')+'</button>']);}).join('')+'</section>';
+ else body='<section class="card mtab rise" style="--d:3"><div class="tbar"><span class="who" style="margin:0">Fusos válidos para as igrejas deste país</span><button class="btn pri sm" data-a="ctlTzAdd" data-v="'+c.c+'">'+ic('plus',14,2.2)+'Adicionar fuso</button></div>'
+  +c.tz.map(z=>ctlRow('minmax(0,1fr) 110px auto',['<span><b>'+esc(z)+'</b></span>',z===c.tzd?admPill('Padrão','st-int'):'<span></span>','<span class="hma">'+(z===c.tzd?'':'<button class="btn sec sm" data-a="ctlTzDef" data-v="'+c.c+'|'+z+'">Tornar padrão</button><button class="btn sec sm" data-a="ctlTzDel" data-v="'+c.c+'|'+z+'">Retirar</button>')+'</span>'])).join('')+'</section>';
+ return head+(c.on?'':'<p class="who rise" style="margin:0 0 12px">País inativo: não aparece nos formulários novos, mas continua valendo para o que já o usa.</p>')+tabs+body;}
+function ctlCountryForm(c){const nw=!c,v=c||{c:'',n:'',kind:'Estado',tel:'',cur:'BRL',lang:'pt-BR',date:'dd/MM/yyyy',dec:',',grp:'.',pos:'Before',sp:true};
+ openDlg(dlgHead(nw?'Novo país':'Editar '+esc(c.n),nw?'Entra ativo e já aparece nos formulários.':'Código do país não muda.')+'<form id="ctlF2" class="fgrid" novalidate>'
+  +(nw?fIn('c','Código do país (2 letras)',v.c,{ph:'PY',attr:'maxlength="2"'}):'')+fIn('n','Nome',v.n,{wide:nw?0:1})+ctlSel('kind','Rótulo da região',CTL_KINDS,v.kind)+fIn('tel','Código de telefone',v.tel,{ph:'55',pre:'+'})
+  +ctlSel('cur','Moeda padrão',CTL_CUR.filter(m=>m.on||m.c===v.cur).map(m=>[m.c,m.n+' ('+m.c+')']),v.cur)+ctlSel('lang','Idioma padrão',NX_LANGS,v.lang)+ctlSel('date','Formato de data',CTL_DATES.map(d=>[d,d+' · '+ctlDate(d)]),v.date,{wide:1})
+  +ctlSel('dec','Separador decimal',[[',','vírgula (1.234,56)'],['.','ponto (1,234.56)']],v.dec)+ctlSel('grp','Separador de milhar',[['.','ponto'],[',','vírgula'],[' ','espaço']],v.grp)+ctlSel('pos','Símbolo da moeda',[['Before','antes do valor'],['After','depois do valor']],v.pos)+ctlSel('sp','Espaço junto ao símbolo',[['1','com espaço'],['0','sem espaço']],v.sp?'1':'0')
+  +(nw?fIn('tz','Fuso padrão (IANA)','',{wide:1,ph:'America/Asuncion',hint:'Depois você acrescenta os outros fusos na ficha do país.'}):'')
+  +'<div class="dfoot wide"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">'+(nw?'Criar país':'Salvar')+'</button></div></form>');
+ const f=$('#ctlF2');f.addEventListener('input',e=>{const fl=e.target.closest('.fld');if(fl)fl.classList.remove('bad');});
+ f.addEventListener('submit',e=>{e.preventDefault();let first=null;const E=f.elements,bad=(n,m)=>{const el=fBad(f,n,m);first=first||el;};
+  const n=E.n.value.trim();if(!n)bad('n','Informe o nome');
+  if(nw){const code=E.c.value.trim().toUpperCase();if(!/^[A-Z]{2}$/.test(code))bad('c','Use 2 letras (ISO 3166-1)');else if(CTL_CTRY.some(x=>x.c===code))bad('c','Esse código já existe');if(!/^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(E.tz.value.trim())&&E.tz.value.trim()!=='UTC')bad('tz','Informe um fuso IANA, como America/Asuncion');}
+  if(!/^\d{1,5}$/.test(E.tel.value.trim()))bad('tel','Só dígitos, sem o +');
+  if(E.dec.value===E.grp.value)bad('grp','O separador de milhar deve ser diferente do decimal');
+  if(first){first.focus();return;}
+  const o={n,kind:E.kind.value,tel:E.tel.value.trim(),cur:E.cur.value,lang:E.lang.value,date:E.date.value,dec:E.dec.value,grp:E.grp.value,pos:E.pos.value,sp:E.sp.value==='1'};
+  if(nw){const tz=E.tz.value.trim();CTL_CTRY.push(Object.assign({c:E.c.value.trim().toUpperCase(),tz:[tz],tzd:tz,on:true,subs:[]},o));closeDlg();render();toast(n+' criado');}
+  else{Object.assign(c,o);closeDlg();render();toast('Dados de '+n+' salvos');}});}
+function ctlCurForm(m){const nw=!m;openDlg(dlgHead(nw?'Nova moeda':'Editar '+esc(m.c),nw?'Código ISO 4217 e casas decimais não mudam depois.':'Só nome e símbolo mudam; o código e as casas decimais não.')+'<form id="ctlF3" class="fgrid" novalidate>'
+  +(nw?fIn('c','Código (3 letras)','',{ph:'PYG',attr:'maxlength="3"'}):'')+fIn('n','Nome',nw?'':m.n,{wide:1})+fIn('s','Símbolo',nw?'':m.s,{ph:'₲'})+ctlSel('d','Casas decimais',[0,1,2,3,4],nw?2:m.d,{dis:!nw,hint:nw?'Não muda depois de criada.':'Fixas desde a criação.'})
+  +'<div class="dfoot wide"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">'+(nw?'Criar moeda':'Salvar')+'</button></div></form>','sm');
+ const f=$('#ctlF3');f.addEventListener('input',e=>{const fl=e.target.closest('.fld');if(fl)fl.classList.remove('bad');});
+ f.addEventListener('submit',e=>{e.preventDefault();let first=null;const E=f.elements,bad=(n,msg)=>{const el=fBad(f,n,msg);first=first||el;};
+  if(!E.n.value.trim())bad('n','Informe o nome');if(!E.s.value.trim())bad('s','Informe o símbolo');
+  if(nw){const code=E.c.value.trim().toUpperCase();if(!/^[A-Z]{3}$/.test(code))bad('c','Use 3 letras (ISO 4217)');else if(CTL_CUR.some(x=>x.c===code))bad('c','Essa moeda já existe');}
+  if(first){first.focus();return;}
+  if(nw){CTL_CUR.push({c:E.c.value.trim().toUpperCase(),n:E.n.value.trim(),s:E.s.value.trim(),d:+E.d.value,on:true});closeDlg();render();toast('Moeda criada');}
+  else{m.n=E.n.value.trim();m.s=E.s.value.trim();closeDlg();render();toast('Moeda salva');}});}
+const CTLA={
+ ctlTab:v=>{S.catTab=v;render();},
+ ctlF:v=>{S.catF=v;render();},
+ ctlOpen:v=>{S.catC=v;S.catT='dados';render();window.scrollTo({top:0});},
+ ctlBack:()=>{S.catC=null;render();window.scrollTo({top:0});},
+ ctlT:v=>{S.catT=v;render();},
+ ctlNew:()=>ctlCountryForm(null),
+ ctlEdit:v=>ctlCountryForm(CTL_CTRY.find(x=>x.c===v)),
+ ctlTog:v=>{const c=CTL_CTRY.find(x=>x.c===v);if(c.on){confirmDel({title:'Inativar '+c.n+'?',body:'O país deixa de aparecer nos formulários novos. As igrejas que já o usam continuam como estão.',label:'Inativar',onConfirm:()=>{c.on=false;render();toast(c.n+' inativado',()=>{c.on=true;render();});}});}else{c.on=true;render();toast(c.n+' reativado');}},
+ ctlSubNew:v=>{const c=CTL_CTRY.find(x=>x.c===v);openDlg(dlgHead('Nova região',esc(c.n))+'<form id="ctlF4" class="fgrid one" novalidate>'+fIn('code','Código (ISO 3166-2)','',{ph:'SP',attr:'maxlength="10"'})+fIn('name','Nome','',{ph:'São Paulo'})+'<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Criar região</button></div></form>','sm');
+  const f=$('#ctlF4');f.addEventListener('input',e=>{const fl=e.target.closest('.fld');if(fl)fl.classList.remove('bad');});
+  f.addEventListener('submit',e=>{e.preventDefault();let first=null;const E=f.elements,code=E.code.value.trim().toUpperCase(),name=E.name.value.trim(),subs=ctlSubs(c);
+   if(!code){first=fBad(f,'code','Informe o código');}else if(subs.some(s=>s[0]===code)){first=fBad(f,'code','Esse código já existe neste país');}
+   if(!name){const el=fBad(f,'name','Informe o nome');first=first||el;}
+   if(first){first.focus();return;}
+   if(!c.subs&&NX_COUNTRIES[c.c])NX_COUNTRIES[c.c].subs.push([code,name]);else c.subs.push([code,name]);closeDlg();render();toast(name+' criada');});},
+ ctlSubTog:v=>{ctlOff.has(v)?ctlOff.delete(v):ctlOff.add(v);render();toast(ctlOff.has(v)?'Região inativada':'Região reativada');},
+ ctlTzAdd:v=>{const c=CTL_CTRY.find(x=>x.c===v);openDlg(dlgHead('Adicionar fuso',esc(c.n))+'<form id="ctlF5" class="fgrid one" novalidate>'+fIn('tz','Fuso (IANA)','',{ph:'America/Recife'})+'<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Adicionar</button></div></form>','sm');
+  const f=$('#ctlF5');f.addEventListener('input',e=>{const fl=e.target.closest('.fld');if(fl)fl.classList.remove('bad');});
+  f.addEventListener('submit',e=>{e.preventDefault();const z=f.elements.tz.value.trim();let m='';if(!/^[A-Za-z_]+\/[A-Za-z_\/+-]+$/.test(z)&&z!=='UTC')m='Informe um fuso IANA, como America/Recife';else if(c.tz.includes(z))m='Esse fuso já está na lista';if(m){fBad(f,'tz',m).focus();return;}c.tz.push(z);closeDlg();render();toast('Fuso adicionado');});},
+ ctlTzDef:v=>{const [k,z]=v.split('|'),c=CTL_CTRY.find(x=>x.c===k);c.tzd=z;render();toast('Fuso padrão: '+z);},
+ ctlTzDel:v=>{const [k,z]=v.split('|'),c=CTL_CTRY.find(x=>x.c===k);c.tz.splice(c.tz.indexOf(z),1);render();toast('Fuso retirado das opções; as igrejas que o usam não mudam');},
+ ctlCurNew:()=>ctlCurForm(null),
+ ctlCurEdit:v=>ctlCurForm(CTL_CUR.find(x=>x.c===v)),
+ ctlCurTog:v=>{const m=CTL_CUR.find(x=>x.c===v),usa=CTL_CTRY.filter(c=>c.on&&c.cur===v);if(m.on){if(usa.length){toast(m.c+' é a moeda padrão de '+usa.map(c=>c.n).join(', ')+'. Troque a moeda do país antes de inativar.');return;}m.on=false;render();toast(m.c+' inativada');}else{m.on=true;render();toast(m.c+' reativada');}}
+};
+Object.assign(PLTA,CTLA);
 
 /* ---------- Auditoria & LGPD ---------- */
 function auditPage(){
@@ -459,13 +661,11 @@ const AA={
   const f=$('#scF'),ok=$('#scOk');const chk=()=>{const a=f.querySelector('[name=a]:checked').value,w=f.w.value,dup=w&&SCOPES.some(x=>x.area===a&&x.who===w);f.w.closest('.fld').classList.toggle('bad',!!dup);f.w.closest('.fld').querySelector('.err').textContent=dup?'Essa pessoa já tem acesso a essa área':'';ok.disabled=!w||dup;};f.addEventListener('change',chk);chk();
   f.addEventListener('submit',e=>{e.preventDefault();if(ok.disabled)return;ok.classList.add('busy');setTimeout(()=>{const x=SC(f.querySelector('[name=a]:checked').value,f.w.value,f.querySelector('[name=p]:checked').value);SCOPES.push(x);closeDlg();admRe();setTimeout(()=>{const el=document.getElementById(x.id);el&&el.classList.add('sc-new');},30);toast(`${x.who.split(' ')[0]} agora acessa ${x.area}`);},600);});},
  mxRole:v=>{const go=()=>{S.mxRole=v;S.mxDraft=null;admRe();};if(S.mxDraft&&JSON.stringify(S.mxDraft)!==JSON.stringify(RPERM[S.mxRole])){confirmDel({title:'Descartar alterações?',body:`As mudanças na role ${esc(S.mxRole)} não foram salvas.`,label:'Descartar',onConfirm:go});return;}go();},
- mxCell:(v,b)=>{const [m,a]=v.split('|'),d=S.mxDraft;let p=d[m];if(p.includes(a)){p=p.filter(x=>x!==a);if(a==='Ver')p=[];}else{p.push(a);if(!p.includes('Ver'))p.push('Ver');}d[m]=ACTS.filter(x=>p.includes(x));mxRe();},
- mxRow:v=>{const d=S.mxDraft;d[v]=d[v].length===4?[]:[...ACTS];mxRe();},
- mxCol:v=>{const d=S.mxDraft,all=MODS.every(m=>d[m].includes(v));MODS.forEach(m=>{let p=d[m].filter(x=>x!==v);if(!all){p.push(v);if(!p.includes('Ver'))p.push('Ver');}else if(v==='Ver')p=[];d[m]=ACTS.filter(x=>p.includes(x));});mxRe();},
+ mxLvl:v=>{const [m,n]=v.split('|');S.mxDraft[m]=mxLvlSet(n);mxRe();},
  mxPre:v=>{const d=S.mxDraft;MODS.forEach(m=>d[m]=v==='all'?[...ACTS]:v==='ver'?['Ver']:[]);mxRe();},
  mxCancel:()=>{S.mxDraft=null;admRe();toast('Alterações descartadas');},
  mxSave:(v,b)=>busy(b,800,'Salvo',()=>{RPERM[S.mxRole]=JSON.parse(JSON.stringify(S.mxDraft));setTimeout(()=>{S.mxDraft=null;admRe();},950);toast(`Permissões de ${S.mxRole} salvas · ${USERS.filter(u=>u.role===S.mxRole).length} usuário(s) afetado(s)`);}),
- mxNew:()=>simpleDlg('Nova role','Nome da role','Ex.: Tesoureiro',v=>{if(ROLES[v]){toast('Essa role já existe');return;}ROLES[v]=['st-sol'];RPERM[v]=rp({});S.mxRole=v;S.mxDraft=null;admRe();toast(`Role ${v} criada — marque as permissões`);}),
+ mxNew:()=>simpleDlg('Nova role','Nome da role','Ex.: Tesoureiro',v=>{if(ROLES[v]){toast('Essa role já existe');return;}ROLES[v]=['st-sol'];RPERM[v]=rp({});S.mxRole=v;S.mxDraft=null;admRe();toast(`Role ${v} criada — escolha o nível de cada módulo`);}),
  nMenu:v=>{const p=$('#nPop-'+v);closePops(p);p.classList.toggle('open');},
  nAdd:()=>simpleDlg('Nova rede','Nome da rede','Ex.: Rede Alva Litoral',v=>{if(NETS.some(n=>norm(n.n)===norm(v))){toast('Já existe uma rede com esse nome');return;}NETS.push({id:'n'+Date.now(),n:v,glob:['u1']});render();toast(`${v} criada`);}),
  nDel:v=>{closePops();const n=NETS.find(x=>x.id===v),gs=IGREJAS.filter(g=>g.rede===v);confirmDel({title:`Excluir ${n.n}?`,body:`${gs.length?`${gs.map(g=>g.n).join(', ')} fica${gs.length>1?'m':''} sem rede. `:''}Os ${n.glob.length} acessos globais desta rede são removidos. As igrejas e os dados não são apagados.`,label:'Excluir rede',typed:gs.length?n.n:null,onConfirm:()=>{NETS.splice(NETS.indexOf(n),1);gs.forEach(g=>g.rede='');render();toast(`${n.n} excluída`);}});},

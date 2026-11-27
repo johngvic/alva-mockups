@@ -1,7 +1,7 @@
 /* ================= App administrativo › Vouchers da Loja, Cafeteria e Restaurante =================
    Aba "Vouchers" em cada módulo de venda: consultar, criar e pausar. Quem tem Admin do módulo cria e pausa
    (decisão de Tiago, 09/11/2026: dá para criar pelo celular, por exemplo num saldão). Quem só vende (Editar) consulta.
-   O Mercado Social não existe no app administrativo (só web e PDV). Os dados espelham o web (dados de exemplo). */
+   O Mercado Social também está no app administrativo, como a Loja (sem app do usuário). Os dados espelham o web (dados de exemplo). */
 const VM_TODAY='2026-09-29';
 Object.assign(I,{cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'});
 const VCHM={cafe:[],rest:[],shop:[],social:[]};

@@ -4,14 +4,14 @@ const ME={n:'Rafael Pereira',first:'Rafael',email:'rafael.pereira@alvaigreja.com
  sess:[{d:'Chrome · Windows',where:'São Paulo, SP',when:'agora',cur:true,ic:'monitor'},{d:'App Alva · iPhone',where:'São Paulo, SP',when:'há 2 horas',ic:'phone'},{d:'Safari · MacBook',where:'Campinas, SP',when:'há 4 dias',ic:'monitor'}]};
 Object.assign(S,{pft:'dados'});
 function perfilPage(){
- const c=CHURCHES[S.church],role=c.role,perm=(typeof RPERM!=='undefined'&&RPERM[role])||{},mods=Object.keys(perm),full=mods.filter(m=>perm[m].length>=4).length;
+ const c=CHURCHES[S.church],role=c.role,perm=(typeof RPERM!=='undefined'&&RPERM[role])||{},mods=Object.keys(perm),full=mods.filter(m=>perm[m].length>=ACTS.length).length;
  const tabs=[['dados','Dados pessoais'],['acesso','Igrejas e acesso',CHURCHES.length],['seg','Segurança'],['pref','Preferências']];
  return `<header class="card prof pf-h rise" style="--d:1">
   <div class="pid"><div class="pf-av">${pav(ME.n,ME.tone,'xl')}</div>
    <div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>${esc(ME.n)}</h1><span class="stp" style="--c:var(--brand-text);--b:var(--brand-soft)"><i></i>${role}</span></div>
    <p>${esc(ME.email)}</p></div></div>
   <div class="pact"><button class="btn sec" data-a="openMobile">${ic('phone',15)}Ver no app</button></div>
-  <div class="ikpi hk"><div><b>${CHURCHES.length}</b><span>Igrejas com acesso</span></div><div><b>${full}<small class="kof">/${MODS.length}</small></b><span>Áreas com acesso total</span></div></div>
+  <div class="ikpi hk"><div><b>${CHURCHES.length}</b><span>Igrejas com acesso</span></div><div><b>${full}<small class="kof">/${MODS.length}</small></b><span>Módulos como Administrar</span></div></div>
   <div class="ptabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${S.pft===t[0]?'on':''}" data-a="pfTab" data-v="${t[0]}">${t[1]}${t[2]?`<small>${t[2]}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
  </header>
  <div class="rise" style="--d:2">${S.pft==='dados'?pfDados():S.pft==='acesso'?pfAcesso(c,perm):S.pft==='seg'?pfSeg():pfPref()}</div>`;
@@ -28,7 +28,7 @@ function pfDados(){return `<section class="card pc pf-form"><div class="sh"><h2>
   <div class="dfoot"><button type="button" class="btn sec" data-a="pfReset">Descartar</button><button type="submit" class="btn pri" disabled>Salvar alterações</button></div>
  </form></section>`;}
 function pfAcesso(c,perm){
- const mods=Object.keys(perm),lvl=a=>a.length>=4?['Total','var(--st-int)','var(--st-int-bg)']:a.length?[a.join(', '),'var(--st-sol)','var(--st-sol-bg)']:['Sem acesso','var(--ink-muted)','var(--surface-2)'];
+ const mods=Object.keys(perm),lvl=a=>a.length>=ACTS.length?[mxLvlOf(a),'var(--st-int)','var(--st-int-bg)']:a.length?[mxLvlOf(a),'var(--st-sol)','var(--st-sol-bg)']:['Sem acesso','var(--ink-muted)','var(--surface-2)'];
  return `<div class="pgrid"><section class="card pc"><div class="sh"><h2>Permissões em ${esc(c.n)}</h2><span class="who">perfil ${c.role}</span></div>
   <p class="who" style="margin:-6px 0 14px">Definidas em Administração › Usuários e permissões. Para mudar, fale com outro administrador da rede.</p>
   <div class="pf-perm">${mods.map(m=>{const l=lvl(perm[m]);return `<div class="pf-pr"><span>${esc(m)}</span><span class="stp" style="--c:${l[1]};--b:${l[2]}"><i></i>${l[0]}</span></div>`;}).join('')}</div></section>

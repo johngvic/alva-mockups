@@ -61,7 +61,7 @@ Object.assign(S,{dv:null,dvTab:'dias',dvList:'todos'});
 (()=>{
  const g=NAV.find(x=>x[0]==='Geral')[1].find(i=>i[0]==='pessoas')[3];g.splice(g.findIndex(x=>x[0]==='integracao')+1,0,['devocional','Devocional']);
  SAREAS.push(['Devocional','dawn']);MODS.push('Devocional');
- Object.keys(RPERM).forEach(r=>{RPERM[r].Devocional=r==='Administrador'?ACTS.slice():r==='Pastor'?['Ver','Criar','Editar']:[];});
+ Object.keys(RPERM).forEach(r=>{RPERM[r].Devocional=r==='Administrador'?ACTS.slice():r==='Pastor'?['Ver','Editar']:[];});
 })();
 
 /* ---------- lista ---------- */

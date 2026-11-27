@@ -94,7 +94,7 @@ const AJ=[
   ['Por que o telefone e o e-mail não aparecem?','Dados pessoais vêm desmarcados e com cadeado. Ligue só o que precisa em Colunas.','dados pessoais colunas telefone email privacidade'],
   ['Qual a diferença entre Relatórios e Análises?','Relatórios são listas (com busca, filtros e exportação). Análises são números e gráficos, como DRE, fluxo de caixa, perfil dos membros e entradas e saídas, e ficam no próprio módulo.','relatórios análises diferença dre gráfico']]},
  {id:'admin',n:'Administração',ic:'shield',go:'usuarios',lede:'Usuários, permissões, recursos e auditoria.',f:[
-  ['Como dou acesso a alguém?','Em Administração › Usuários e permissões, convide a pessoa e escolha o papel, ou conceda acesso por área. O que o papel permite (Ver, Criar, Editar, Excluir) é definido por módulo.','usuário permissão papel acesso convidar'],
+  ['Como dou acesso a alguém?','Em Administração › Usuários e permissões, convide a pessoa e escolha o papel, ou conceda acesso por área. O papel define um nível por módulo: Nenhum, Ver, Editar ou Administrar.','usuário permissão papel acesso convidar'],
   ['Onde vejo quem fez o quê?','Em Administração › Auditoria e LGPD, com o autor, a ação e o momento. Consultas e exportações sensíveis também aparecem ali.','auditoria log lgpd quem fez'],
   ['O acesso concedido por um mandato aparece onde?','Em Acessos por área, marcado como “via mandato”. Ele sai sozinho quando o mandato termina.','mandato acesso via mandato área']]}
 ];
@@ -400,7 +400,7 @@ const FLW=[
    ['s','pessoa','Passa o cartão','No balcão ou no totem.'],
    ['f','Como a venda chega ao Alva',[
      [['s','alva','Totem (Totify)','O Totify avisa a venda como paga, com o terminal, o cardápio e o código de autorização.']],
-     [['s','lider','Balcão','A venda é registrada no módulo: cafeteria, restaurante ou loja.']],
+     [['s','lider','Balcão','A venda é registrada no módulo: cafeteria, restaurante, loja ou mercado social.']],
      [['s','fin','Maquininha da igreja','Toda cobrança é dízimo ou oferta. O Alva liga a cobrança ao culto do horário.']]]],
    ['s','ext','A adquirente registra a cobrança','Valor bruto, taxa, líquido, parcelas, data de liberação e código de autorização.'],
    ['s','alva','O job busca as cobranças','Consulta o Mercado Pago de hora em hora e relê os últimos dias. Importar o arquivo da maquininha usa a mesma regra.'],
@@ -707,7 +707,7 @@ FLW.push(
  flwJob(8,'8 · Pedidos do provedor de comércio','','Refaz a venda do pedido do totem que chegou mas não virou venda no módulo.',['Roda a cada 5 minutos.','A unidade é o pedido.','Hoje o provedor é o Totify.'],[
    ['s','alva','Lê os pedidos recebidos com falha','Pedido que chegou por webhook e não virou venda.'],
    ['s','alva','Aplica o cancelamento que chegou antes','Se o aviso de cancelamento veio antes do pedido, aplica agora.'],
-   ['s','alva','Refaz a venda no módulo','Cafeteria, restaurante ou loja, pelo terminal e pelo cardápio.']]),
+   ['s','alva','Refaz a venda no módulo','Cafeteria, restaurante, loja ou mercado social, pelo terminal e pelo cardápio.']]),
  flwJob(9,'9 · Sincronização de itens (incremental e completa)','','Envia ao provedor os itens que mudaram no Alva (nome, preço, estoque, ativo) e, uma vez por dia, reenvia o estado de todos.',['Roda a cada 5 minutos (modo incremental).','Uma vez por dia, de madrugada, o mesmo job faz a passagem completa. O botão Sincronizar tudo agora é o Rodar agora em modo completo.','Tenta de novo com intervalo crescente, até um limite de tentativas.'],[
    ['s','alva','Lê os vínculos marcados como alterados',''],
    ['s','ext','Cria ou atualiza no provedor',''],

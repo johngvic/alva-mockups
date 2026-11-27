@@ -37,7 +37,7 @@ Object.assign(S,{sxSit:'todas',sxAto:'todos',sxDocT:'emitidos',sxArq:'todas',sxA
  NAV.find(x=>x[0]==='Geral')[1].find(n=>n[0]==='cuidado')[3].push(['disciplina','Disciplina']);
  SAREAS.push(['Secretaria','file']);
  ['Secretaria','Disciplina'].forEach(k=>MODS.push(k));
- Object.keys(RPERM).forEach(r=>{RPERM[r].Secretaria=r==='Administrador'||r==='Secretaria'?ACTS.slice():r==='Pastor'?['Ver','Criar','Editar']:[];RPERM[r].Disciplina=r==='Administrador'?ACTS.slice():[];});
+ Object.keys(RPERM).forEach(r=>{RPERM[r].Secretaria=r==='Administrador'||r==='Secretaria'?ACTS.slice():r==='Pastor'?['Ver','Editar']:[];RPERM[r].Disciplina=r==='Administrador'?ACTS.slice():[];});
 })();
 
 /* ---------- situação do membro ---------- */
