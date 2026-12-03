@@ -1,7 +1,7 @@
 /* ================= Administração ================= */
 /* Cuidado deixou de ser um módulo: cada parte tem o seu (17/10/2026) */
 const CUI=['Discipulado','Acompanhamento','Pedidos de oração'];
-const AREAS_P=['Membros','Integração',...CUI,'Comunidade','Kids','Eventos','Conteúdo','Financeiro','Administração'];
+const AREAS_P=['Membros','Integração',...CUI,'Comunidade','Kids','Ensino','Eventos','Conteúdo','Financeiro','Administração'];
 /* Matriz de papéis (Tiago, 14/11/2026): 3 níveis por papel e por módulo — Nenhum, Ver, Editar, Administrar (mesma régua do acesso por área).
  * Ver só consulta; Editar é o dia a dia (criar, editar, cancelar o que é seu); Administrar é o crítico (excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior:
  * a lista guarda os níveis acumulados (Nenhum=[], Ver=['Ver'], Editar=['Ver','Editar'], Administrar=todos), então o tamanho da lista é o nível. */
@@ -60,17 +60,17 @@ const dBRs=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`;};
 const admHead=(t,sub,act)=>`<header class="ph rise"><div><p class="eb">Administração</p><h1>${t}</h1><p class="lede">${sub}</p></div><div class="pact">${act||''}</div></header>`;
 
 /* ---------- Usuários ---------- */
-const MODS=['Membros','Integração',...CUI,'Comunidade','Kids','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro','Multi-igreja'];
+const MODS=['Membros','Integração',...CUI,'Comunidade','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro','Multi-igreja'];
 const RPERM={};const rp=o=>Object.fromEntries(MODS.map(m=>[m,o[m]||[]]));
 RPERM.Administrador=rp(Object.fromEntries(MODS.map(m=>[m,ACTS])));
-RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),Comunidade:ACTS,Kids:['Ver'],'Agenda e eventos':['Ver','Editar'],Conteúdo:['Ver','Editar'],Comunicação:['Ver','Editar'],Financeiro:['Ver']});
+RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),Comunidade:ACTS,Kids:['Ver'],Ensino:['Ver'],'Agenda e eventos':['Ver','Editar'],Conteúdo:['Ver','Editar'],Comunicação:['Ver','Editar'],Financeiro:['Ver']});
 RPERM['Líder']=rp({Membros:['Ver'],Comunidade:['Ver','Editar'],'Agenda e eventos':['Ver','Editar'],Espaços:['Ver','Editar'],Almoxarifado:['Ver','Editar']});
 RPERM.Secretaria=rp({Membros:ACTS,Integração:ACTS,'Agenda e eventos':ACTS,Espaços:ACTS,Comunicação:['Ver','Editar'],Financeiro:['Ver']});
-RPERM['Voluntário']=rp({'Agenda e eventos':['Ver'],Kids:['Ver'],Espaços:['Ver']});
+RPERM['Voluntário']=rp({'Agenda e eventos':['Ver'],Kids:['Ver'],Ensino:['Ver'],Espaços:['Ver']});
 /* Módulos e ministérios: cada módulo pertence a um ministério. Módulo sem ministério não é usado (some do menu) e não recebe acesso por área. Escolher o ministério não dá acesso a ninguém. */
-const MODMAP=[['Integração','userplus','integracao'],['Cuidado','heart','cuidado'],['Kids','baby','kids'],['Agenda','calendar','agenda'],['Espaços','building','espacos'],['Loja','bag','shop'],['Mercado Social','cart','social'],['Almoxarifado','box','almox'],['Cafeteria','coffee','cafe'],['Restaurante','chef','rest'],['Conteúdo','layers','conteudo'],['Comunicação','megaphone','comunicacao'],['Financeiro','wallet','financeiro'],['Secretaria','file','secretaria']];
+const MODMAP=[['Integração','userplus','integracao'],['Cuidado','heart','cuidado'],['Kids','baby','kids'],['Ensino','book','ensino'],['Agenda','calendar','agenda'],['Espaços','building','espacos'],['Loja','bag','shop'],['Mercado Social','cart','social'],['Almoxarifado','box','almox'],['Cafeteria','coffee','cafe'],['Restaurante','chef','rest'],['Conteúdo','layers','conteudo'],['Comunicação','megaphone','comunicacao'],['Financeiro','wallet','financeiro'],['Secretaria','file','secretaria']];
 const MODAREAS=MODMAP.map(m=>m[0]);
-const MODMIN={'Integração':'Integração','Cuidado':'Pastoral','Kids':'Kids','Agenda':'Eventos','Espaços':'Zeladoria','Loja':'Eventos','Mercado Social':'Eventos','Almoxarifado':'Almoxarifado','Cafeteria':'Cafeteria','Restaurante':'Cozinha','Conteúdo':'Mídia','Comunicação':'Comunicação','Secretaria':'Secretaria','Financeiro':'Financeiro'};
+const MODMIN={'Integração':'Integração','Cuidado':'Pastoral','Kids':'Kids','Ensino':'Ensino','Agenda':'Eventos','Espaços':'Zeladoria','Loja':'Eventos','Mercado Social':'Eventos','Almoxarifado':'Almoxarifado','Cafeteria':'Cafeteria','Restaurante':'Cozinha','Conteúdo':'Mídia','Comunicação':'Comunicação','Secretaria':'Secretaria','Financeiro':'Financeiro'};
 const modOn=nav=>{const m=MODMAP.find(x=>x[2]===nav);return !m||!!MODMIN[m[0]];};
 const SAREAS=[['Almoxarifado','box'],['Ministério de Louvor','music'],['Ministério Infantil','baby'],['Casa Norte — Lapa','home'],['Integração','userplus'],['Financeiro','wallet']];
 const SPERM={Visualizar:['Só consulta','eye','var(--ink-muted)','var(--surface-2)'],Editar:['Cria e altera','pen','var(--st-ace)','var(--st-ace-bg)'],Admin:['Líder da área — pode conceder acesso','shield','var(--st-rec)','var(--st-rec-bg)']};

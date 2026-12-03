@@ -52,4 +52,5 @@
 //#include ./screens-escalas-aceite.js
 //#include ./screens-zeladoria.js
 //#include ./screens-devocional.js
+//#include ./screens-ensino.js
 render();

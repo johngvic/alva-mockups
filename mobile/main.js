@@ -50,6 +50,7 @@
 //#include ./screens-loja.js
 //#include ./screens-aniversarios.js
 //#include ./screens-inscricoes.js
+//#include ./screens-ensino.js
 //#include ./core-rail-menu.js
 
 })();

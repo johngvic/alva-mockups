@@ -557,7 +557,7 @@ lede=function(){return '';};
 
 /* ---------- menu: ordem pelo fluxo de uso (visão geral primeiro, análises por último) ---------- */
 {const ORD={
- Geral:['Dashboard','Pessoas','Comunidade','Cuidado','Kids','Conteúdo'],
+ Geral:['Dashboard','Pessoas','Comunidade','Cuidado','Kids','Ensino','Conteúdo'],
  Operação:['Agenda','Espaços','Zeladoria','Almoxarifado','Cafeteria','Restaurante','Loja'],
  Gestão:['Secretaria','Financeiro','Comunicação','Relatórios','Administração']};
  const SUB={
@@ -565,6 +565,7 @@ lede=function(){return '';};
  Comunidade:['Casas de Apascentamento','Redes de casa','Ministérios'],
  Cuidado:['Discipulado','Acompanhamento','Pedidos de oração','Disciplina'],
  Kids:['Visão geral','Turmas','Salas','Times','Planejamento','Escalas'],
+ Ensino:['Visão geral','Cursos','Turmas','Fila de espera','Planejamento','Times','Escalas'],
  Conteúdo:['Pregações','Séries','Vídeos','Músicas','Cursos','Jornadas','Material de apoio'],
  Agenda:['Calendário','Cultos','Eventos','Inscrições','Escalas','Apresentações','Batismos','Consagrações','Casamentos'],
  Espaços:['Visão geral','Salas','Reservas'],

@@ -1,8 +1,8 @@
 /* ================= Agenda: Cultos, Eventos, Calendário, Inscrições ================= */
-const ETYPES=['Culto','Apresentação','Batismo','Consagração','Casamento','Retiro','Conferência','Evento especial','Integração'];
+const ETYPES=['Culto','Apresentação','Batismo','Consagração','Casamento','Retiro','Conferência','Evento especial','Integração',ENS_TIPO];
 /* só estes três têm inscrição, ingresso, voucher, pagamento e check-in; culto e cerimônias não */
 const SPECIAL=['Retiro','Conferência','Evento especial'];
-const ETONE={Culto:'ceu',Apresentação:'laranja',Batismo:'menta',Consagração:'salvia',Casamento:'rosado',Retiro:'lima',Conferência:'damasco','Evento especial':'rosado',Integração:'ceu'};/* Integração: dia da integração, criado pela ficha da Integração, nunca público */
+const ETONE={Culto:'ceu',Apresentação:'laranja',Batismo:'menta',Consagração:'salvia',Casamento:'rosado',Retiro:'lima',Conferência:'damasco','Evento especial':'rosado',Integração:'ceu',[ENS_TIPO]:'menta'};/* Integração: dia da integração, criado pela ficha da Integração, nunca público; Ensino: encontro das turmas do Ensino, gerado do Planejamento (screens-ensino.js) */
 let _eid=0;
 const R=(n,d,pay,val,vch)=>({id:'rg'+Math.random().toString(36).slice(2,8),n,d,pay,val,vch:vch||''});
 const EV=(o)=>Object.assign({id:'ev'+(++_eid),kind:'evento',st:'confirmado',time:'19h',place:'Templo principal',min:'',paid:false,price:0,cap:0,regs:[],vouchers:[],checkin:'off',periods:[],items:[],tickets:[],rep:'none',prev:''},o);
@@ -47,16 +47,16 @@ const minOpts=v=>`<option value="">Nenhum · evento geral da igreja</option>${MI
 /* ---------- list ---------- */
 function evList(kind){
  /* Eventos lista só Retiro, Conferência e Evento especial (filtrável por Tipo); cultos e cerimônias têm menu próprio */
- const only=kind==='cultos'?'Culto':kind==='integracoes'?'Integração':'',ig=kind==='integracoes',all=EVTS.filter(e=>only?e.type===only:SPECIAL.includes(e.type)),conf=all.filter(e=>e.st==='confirmado'&&!past(e)),regs=all.reduce((a,e)=>a+e.regs.length,0),paid=all.filter(e=>e.paid);
- return `<header class="ph rise"><div><p class="eb">Agenda</p><h1>${ig?'Integrações':only?'Cultos':'Eventos'}</h1><p class="lede">${ig?'O dia de cada integração, com quem foi aceito':only?'Cultos recorrentes da igreja':'Retiros, conferências e eventos especiais. Filtre pelo tipo.'}</p></div>
+ const only=kind==='cultos'?'Culto':kind==='integracoes'?'Integração':kind==='ag-ensino'?ENS_TIPO:'',ig=kind==='integracoes',au=kind==='ag-ensino',all=EVTS.filter(e=>only?e.type===only:SPECIAL.includes(e.type)),conf=all.filter(e=>e.st==='confirmado'&&!past(e)),regs=all.reduce((a,e)=>a+e.regs.length,0),paid=all.filter(e=>e.paid);
+ return `<header class="ph rise"><div><p class="eb">Agenda</p><h1>${ig?'Integrações':au?ENS_TIPO:only?'Cultos':'Eventos'}</h1><p class="lede">${ig?'O dia de cada integração, com quem foi aceito':au?'Os encontros das turmas do Ensino, com a modalidade e o local ou link':only?'Cultos recorrentes da igreja':'Retiros, conferências e eventos especiais. Filtre pelo tipo.'}</p></div>
   <div class="pact">${rpBtn('agenda','eventos')}${S.etype==='Apresentação'?`<button class="btn sec" data-a="bbRules">${ic('sliders',15)}Regras da apresentação</button>`:''}<button class="btn sec" data-a="export" data-v="o calendário (.ics)">Calendário (.ics)</button>
-  <button class="btn pri" data-a="evAdd" data-v="${ig?'integracao':only?'culto':'evento'}">${ic('plus',15,2.2)}${ig?'Novo evento de integração':only?'Novo culto':'Novo evento'}</button></div></header>
+  ${au?`<button class="btn pri" data-a="nav" data-v="ens-plano">${ic('calendar',15)}Abrir o Planejamento</button>`:`<button class="btn pri" data-a="evAdd" data-v="${ig?'integracao':only?'culto':'evento'}">${ic('plus',15,2.2)}${ig?'Novo evento de integração':only?'Novo culto':'Novo evento'}</button>`}</div></header>
  <section class="card kpis4 k3 ${only?'k1 ':''}rise" style="--d:1">
   <div class="k4"><span class="kl">Próximos confirmados</span><span class="kv">${conf.length}</span><span class="kd">${all.filter(e=>e.st==='previsao').length} em previsão</span></div>
   ${only?'':`<div class="k4"><span class="kl">Inscritos</span><span class="kv">${regs}</span><span class="kd">em ${all.filter(e=>e.regs.length).length} eventos</span></div>
   <div class="k4"><span class="kl">Arrecadado</span><span class="kv">${brl(paid.reduce((a,e)=>a+raised(e),0))}</span><span class="kd">${paid.length} eventos pagos</span></div>`}
- </section>${ig?`<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('info',13,2)}<span><b>Cada integração tem um só evento, e ele não é público.</b> <small>Os pedidos, as etapas e a fila ficam em <button class="lnk inl" data-a="nav" data-v="integracao">Pessoas › Integração</button>.</small></span></div>`:''}
- ${ig?'':qdRenewBanner(evRenewable(!!only),'evRenew')}
+ </section>${au?`<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('info',13,2)}<span><b>Os encontros nascem do Planejamento do Ensino.</b> <small>Data, professor e modalidade são marcados em <button class="lnk inl" data-a="nav" data-v="ens-plano">Ensino › Planejamento</button>; cancelar lá tira o evento daqui. Não têm inscrição nem ingresso.</small></span></div>`:''}${ig?`<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('info',13,2)}<span><b>Cada integração tem um só evento, e ele não é público.</b> <small>Os pedidos, as etapas e a fila ficam em <button class="lnk inl" data-a="nav" data-v="integracao">Pessoas › Integração</button>.</small></span></div>`:''}
+ ${ig||au?'':qdRenewBanner(evRenewable(!!only),'evRenew')}
  <section class="card mtab rise" style="--d:2"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="eq" placeholder="Buscar por título" value="${esc(S.eq)}" autocomplete="off"></label>
   <div class="chips">${[['todos','Todos'],['confirmado','Confirmados'],['previsao','Previsão']].map(c=>`<button class="chipf ${S.ef===c[0]?'on':''}" data-a="evF" data-v="${c[0]}">${c[1]}<small>${c[0]==='todos'?all.length:all.filter(e=>e.st===c[0]).length}</small></button>`).join('')}</div>
   ${only?'':`<div style="position:relative"><button class="btn sec sel" data-a="etMenu">${S.etype==='todos'?'Todos os tipos':S.etype}${ic('updown',14)}</button><div class="pop" id="etPop" style="right:0;top:calc(100% + 6px)">${['todos',...SPECIAL].map(t=>`<button class="pi" data-a="evT" data-v="${t}">${t==='todos'?'Todos os tipos':t}${S.etype===t?`<span class="ck">${ic('check',16,2.25)}</span>`:''}</button>`).join('')}</div></div>`}</div>
@@ -156,7 +156,7 @@ function calGrid(){
 function myAgenda(){
  return `<div class="pgrid"><section class="card pc"><div class="sh"><h2>Minhas escalas</h2><span class="who">${MYESC.filter(x=>!x.off).length} confirmadas</span></div>${myLimit()}
   <div class="clist">${MYESC.map((x,i)=>`<div class="dk" style="cursor:default${x.off?';opacity:.55':''}"><span class="edt"><small>${wd(x.d)}</small><b>${+x.d.slice(8)}</b><small>${MONTHS[+x.d.slice(5,7)-1].slice(0,3)}</small></span><span class="dkt"><b>${esc(x.t)}</b><span>${esc(x.role)} · ${inDays(x.d)<=7?'<b style="color:var(--st-sol)">em '+inDays(x.d)+' dias</b>':'em '+inDays(x.d)+' dias'}</span></span>${x.off?'<span class="stp" style="--c:var(--ink-muted);--b:var(--surface-2)"><i></i>Recusado</span>':`<button class="btn sec sm" data-a="escSwap" data-v="${i}">Pedir troca</button>`}</div>`).join('')}</div></section>
- <section class="card pc"><div class="sh"><h2>Meus bloqueios</h2><span class="who">${BLOCKS.length}</span></div>
+ <section class="card pc"><div class="sh"><h2>Meus bloqueios<span class="hcnt">${BLOCKS.length}</span></h2></div>
   <p class="who" style="margin:-6px 0 14px">Nesses dias você não é sugerido em nenhuma escala: Louvor, Kids, Recepção ou qualquer outro ministério.</p>
   ${BLOCKS.length?`<div class="clist">${BLOCKS.map((b,i)=>`<div class="dk blkr" style="cursor:default"><span class="kfi" style="flex:none">${ic('pause',15)}</span><span class="dkt"><b>${b.from===b.to?fmtD(b.from):`${fmtD(b.from)} a ${fmtD(b.to)}`}</b><span>${esc(b.why||'Sem motivo informado')}</span></span><button class="ibtn sm" data-a="blkDel" data-v="${i}" aria-label="Remover bloqueio">${ic('x',14)}</button></div>`).join('')}</div>`:'<p class="who" style="margin:0">Nenhum período bloqueado.</p>'}</section></div>`;
 }

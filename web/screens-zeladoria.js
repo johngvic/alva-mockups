@@ -160,9 +160,9 @@ function zelVis(){
   <div class="pgrid rise" style="--d:2"><div class="col">${zelRes()}</div><div class="col">
    <section class="card pc"><div class="sh"><h2>Precisam de atenção</h2><span class="who">${att.length} ${att.length===1?'item':'itens'}</span></div>
    ${att.length?`<ul class="zl-att">${attShow.map(a=>`<li><span class="zl-ai">${ic(a[1],16,2)}</span><span class="zl-at"><b>${esc(a[0].n)}</b><small>${esc(a[2])} · ${esc(a[3])}</small></span><button class="btn sec sm" data-a="zOpen" data-v="${a[0].id}">${a[4]}</button></li>`).join('')}</ul>${att.length>6?`<div class="zl-more"><button class="btn ghost sm" data-a="zAttToggle">${S.zatt?'Mostrar menos':'Ver todos ('+att.length+')'}</button></div>`:''}`:'<div class="mempty"><p>Nada esperando por você: tudo em dia.</p><span>Quando chegar um pedido ou faltar algo, aparece aqui.</span></div>'}</section>
-   <section class="card pc"><div class="sh"><h2>Em execução</h2><span class="who">${exec.length}</span></div>
+   <section class="card pc"><div class="sh"><h2>Em execução<span class="hcnt">${exec.length}</span></h2></div>
     ${exec.length?`<ul class="zl-xl">${execS.map(j=>`<li><button class="zl-xr" data-a="zOpen" data-v="${j.id}"><span class="zl-at"><b>${esc(j.n)}</b><small>${esc(j.local)} · ${esc(j.resp||'A definir')}${j.fim?` · previsão ${fmtD(j.fim)}`:''}</small></span><span class="zl-xm">${zLate(j)?'<em class="tag warn">Atrasada</em>':'<em class="tag">No prazo</em>'}</span><span class="zl-xb">${zBar(zGasto(j),zLib(j))}<small><b>${zR(zGasto(j))}</b> de ${zR(zLib(j))} · previsto ${zR(zPrev(j))}</small></span><span class="tc">${ic('chevR',16)}</span></button></li>`).join('')}</ul>`:'<div class="mempty"><p>Nenhuma obra em execução.</p></div>'}${exec.length>5?`<div class="zl-more"><button class="btn ghost sm" data-a="zGoList" data-v="execucao">Ver todas (${exec.length})</button></div>`:''}</section>
-   <section class="card pc"><div class="sh"><h2>Concluídos recentemente</h2><span class="who">${doneL.length}</span></div>
+   <section class="card pc"><div class="sh"><h2>Concluídos recentemente<span class="hcnt">${doneL.length}</span></h2></div>
     <ul class="zl-att">${doneS.map(j=>`<li><span class="zl-ai ok">${ic('check',16,2.4)}</span><span class="zl-at"><b>${esc(j.n)}</b><small>${esc(j.tipo)} · gasto ${zR(zGasto(j))}</small></span><button class="btn ghost sm" data-a="zOpen" data-v="${j.id}">Ver</button></li>`).join('')||'<li class="who">Nenhum ainda.</li>'}</ul>${doneL.length>5?`<div class="zl-more"><button class="btn ghost sm" data-a="zGoList" data-v="concluido">Ver todos (${doneL.length})</button></div>`:''}</section>
   </div></div>`;
 }
@@ -264,7 +264,7 @@ function zCaixa(j){
  return h;
 }
 function zCom(j){
- return `<section class="card pc"><div class="sh"><h2>Comentários</h2><span class="who">${j.cm.length}</span></div>
+ return `<section class="card pc"><div class="sh"><h2>Comentários<span class="hcnt">${j.cm.length}</span></h2></div>
   ${j.cm.length?`<ul class="zl-cms">${j.cm.map(c=>`<li>${pav(c[0],'ceu','')}<div><b>${esc(c[0])}</b><small>${fmtD(c[1])}</small><p>${esc(c[2])}</p></div></li>`).join('')}</ul>`:'<div class="mempty"><p>Nenhum comentário.</p><span>Use para combinar detalhes da obra com a equipe.</span></div>'}
   <form id="zcF" class="zl-cf"><textarea class="ta" name="t" rows="2" maxlength="500" placeholder="Escreva um comentário"></textarea><button class="btn pri sm" type="submit">Comentar</button></form></section>`;
 }

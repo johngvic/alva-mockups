@@ -245,7 +245,7 @@ function espVis(){
  </div><div class="col">
   <section class="card pc"><div class="sh"><h2>Precisam de atenção</h2><span class="who">${att.length} ${att.length===1?'item':'itens'}</span></div>
    ${att.length?`<ul class="zl-att">${att.map(a=>`<li><span class="zl-ai">${ic(a[0],16,2)}</span><span class="zl-at"><b>${esc(a[1])}</b><small>${esc(a[2])}</small></span><button class="btn sec sm" data-a="${a[4]}" data-v="${a[5]}">${a[3]}</button></li>`).join('')}</ul>`:'<div class="mempty"><p>Tudo em dia.</p><span>Item recusado pelo almoxarifado ou sala desativada com reserva aparecem aqui.</span></div>'}</section>
-  <section class="card pc"><div class="sh"><h2>Reservas de hoje</h2><span class="who">${hoje.length}</span></div>${hoje.length?`<ul class="zl-att">${hoje.map(r=>`<li><span class="zl-at"><b>${esc(r.why)}</b><small>${esc(slById(r.s).n)} · ${r.f}–${r.t} · ${esc(r.who)}</small></span><button class="btn ghost sm" data-a="rvView" data-v="${r.id}">Ver</button></li>`).join('')}</ul>`:'<div class="mempty"><p>Nenhuma reserva hoje.</p></div>'}</section>
+  <section class="card pc"><div class="sh"><h2>Reservas de hoje<span class="hcnt">${hoje.length}</span></h2></div>${hoje.length?`<ul class="zl-att">${hoje.map(r=>`<li><span class="zl-at"><b>${esc(r.why)}</b><small>${esc(slById(r.s).n)} · ${r.f}–${r.t} · ${esc(r.who)}</small></span><button class="btn ghost sm" data-a="rvView" data-v="${r.id}">Ver</button></li>`).join('')}</ul>`:'<div class="mempty"><p>Nenhuma reserva hoje.</p></div>'}</section>
  </div></div>`;
 }
 

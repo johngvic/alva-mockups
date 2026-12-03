@@ -97,7 +97,7 @@ function dResumo(){
     <span class="tpb ${d.paused?'pz':''}" style="width:96px"><i style="width:${dProg(d).p}%"></i></span><b class="trp">${dProg(d).p}%</b></button>`).join('')}</div>
    </section>
   <div class="col">
-   <section class="card pc"><div class="sh"><h2>Próximos encontros</h2><span class="who">${sched.length}</span></div>
+   <section class="card pc"><div class="sh"><h2>Próximos encontros<span class="hcnt">${sched.length}</span></h2></div>
     ${sched.length?`<ol class="upc">${sched.map(m=>`<li><span class="ud"><b>${fmtD(m.d).split(' ')[0]}</b><span>${fmtD(m.d).split(' ')[1]}</span></span><span class="ub"><b>${esc(m.who.n)}</b><span>${wd(m.d)} · ${m.time.replace(':00','h')} · ${m.mode==='Remoto'?'Remoto':'Presencial'}</span></span><span class="who">${inDays(m.d)===0?'hoje':'em '+inDays(m.d)+'d'}</span></li>`).join('')}</ol>`:'<p class="who">Nada agendado.</p>'}</section>
    <section class="card pc"><div class="sh"><h2>Contato atrasado</h2><span class="who">por dias além do ritmo</span></div>
     <ol class="late">${late.slice(0,4).map(d=>`<li><button class="lt" data-a="dOpen" data-v="${d.id}">${dAv(d)}<span><b>${esc(d.n)}</b><span>${RHY[d.rhythm]} · ${dLbl(d.last)}</span></span><em>+${d.last-d.rhythm}d</em></button></li>`).join('')}</ol></section>
