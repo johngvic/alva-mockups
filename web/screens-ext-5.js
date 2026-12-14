@@ -564,7 +564,7 @@ lede=function(){return '';};
  Pessoas:['Integração','Devocional','Membros'],
  Comunidade:['Casas de Apascentamento','Redes de casa','Ministérios'],
  Cuidado:['Discipulado','Acompanhamento','Pedidos de oração','Disciplina'],
- Kids:['Visão geral','Turmas','Salas','Times','Planejamento','Escalas'],
+ Kids:['Visão geral','Turmas','Salas','Times','Planejamento','Cursos','Escalas'],
  Ensino:['Visão geral','Cursos','Turmas','Fila de espera','Planejamento','Times','Escalas'],
  Conteúdo:['Pregações','Séries','Vídeos','Músicas','Cursos','Jornadas','Material de apoio'],
  Agenda:['Calendário','Cultos','Eventos','Inscrições','Escalas','Apresentações','Batismos','Consagrações','Casamentos'],

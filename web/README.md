@@ -53,6 +53,7 @@
 | `screens-parametros.js` | — | Parâmetros do sistema |
 | `screens-automacoes.js` | — | Administração › Automações (jobs da plataforma; dados de exemplo gerados na carga) |
 | `screens-kids-dia.js` | — | Kids › Dia do culto (salas ao vivo, balcão, entrada e entrega) e Kids › Crianças (a conferir, pedidos de responsável, contatos e a ficha); estilos `kd-` no fim do `style.css` |
+| `screens-kids-cursos.js` | — | Kids › Cursos (lista, o curso com as aulas, e as janelas de curso e de aula, com o texto do versículo e as dicas para quem ensina); estilos `kc-` no fim do `style.css` |
 
 Não existem mais arquivos `*-ajustes.js`: os ajustes de Casas (e do endereço do membro), Notificações e Conteúdo (comentários, série mista, aba Conteúdo do ministério, trilha do Acompanhamento) foram fundidos na tela dona. Ajuste novo vai direto no arquivo da tela, não em arquivo à parte.
 

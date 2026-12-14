@@ -61,7 +61,7 @@ if(!MINIS.some(m=>m.n==='Ensino'))MINIS.push(MN('Ensino','Marcos Lima',14,2,{ico
 Object.assign(S,{ensCurso:false,ensTurma:false,ensKeep:false,ensCTab:'aul',ensTTab:'det',ensMd:null,ensSit:'todas',ensF:'todas',ensEnc:null,ensPlTab:'',ensPlM:null,ensPlMore:{}});
 /* a ficha só continua aberta quando a ação veio daqui (ensRe); qualquer outro clique no menu volta para a lista */
 const ensPage=id=>{
- if(!S.ensKeep){S.ensCurso=false;S.ensTurma=false;S.ensEnc=null;}
+ if(!S.ensKeep){S.ensCurso=false;S.ensTurma=false;S.ensEnc=null;S.ensVolta='';}
  S.ensKeep=false;
  const P={'ens-visao':ensVisao,'ens-fila':ensFilaPage,'ens-times':ensTimes,'ens-plano':ensPlano,'ens-escalas':ensEscalas};
  if(P[id])return P[id]();
@@ -444,8 +444,10 @@ function ensCursosList(){
 function ensCursoFicha(){
  const cu=ensCursoBy(S.ensCurso);if(!cu){S.ensCurso=false;return ensCursosList();}
  const au=ensAulas(cu),T=S.ens.turmas.filter(t=>ensTemCurso(t,cu.k)),mat=T.reduce((s,t)=>s+ensOcup(t),0),cfg=ensModCfg(cu.k),tab=['mod','tur'].includes(S.ensCTab)||S.ensCTab==='prv'&&cfg.on?S.ensCTab:'aul';
- return ensHead({crumbs:ensCrumb('Ensino','Cursos','ensCursoBack',cu.c.n),title:cu.c.n,sub:`Curso do módulo Conteúdo · ${esc(ensVinculo(cu))}`,
-  pact:`<button class="btn sec" data-a="ensAbrirConteudo" data-v="${cu.k}">${ic('book',15)}Abrir no Conteúdo</button><button class="btn pri" data-a="ensCriarTurma" data-v="${cu.k}">${ic('plus',15,2.2)}Criar turma</button>`,
+ /* veio do botão Configurar da jornada (ou da prova travada da turma): a volta é para lá */
+ const [vt,vid]=String(S.ensVolta||'').split('^'),volta=vt==='j'?jById(vid):vt==='t'?ensTurmaBy(vid):null;
+ return ensHead({crumbs:volta?ensCrumb(vt==='j'?'Jornada':'Turma',esc(volta.n),'ensVolta',cu.c.n):ensCrumb('Ensino','Cursos','ensCursoBack',cu.c.n),title:cu.c.n,sub:`Curso do módulo Conteúdo · ${esc(ensVinculo(cu))}`,
+  pact:`${volta?`<button class="btn sec" data-a="ensVolta">${ic('chevL',15)}Voltar à ${vt==='j'?'jornada':'turma'}</button>`:''}<button class="btn sec" data-a="ensAbrirConteudo" data-v="${cu.k}">${ic('book',15)}Abrir no Conteúdo</button><button class="btn pri" data-a="ensCriarTurma" data-v="${cu.k}">${ic('plus',15,2.2)}Criar turma</button>`,
   kpis:[[au.length,'Aulas'],[T.length,'Turmas'],[mat,'Matriculados']],
   tabs:[['aul','Aulas','ensCTab',au.length],['mod','Módulo','ensCTab',null],...(cfg.on?[['prv','Prova','ensCTab',null]]:[]),['tur','Turmas','ensCTab',T.length]],tab})
  +`<div class="rise" style="--d:2">${tab==='aul'?ensAulasTab(cu,au):tab==='mod'?ensNote('<b>Regras do módulo.</b> <small>Cada turma nova nasce com uma cópia delas (e das provas) e pode ajustar só para si. Mudar aqui não altera turmas já criadas.</small>')+ensRegras('m~'+cu.k,cfg,cu):tab==='prv'?ensProvaEd('m~'+cu.k,cfg):ensCursoTurmas(cu,T)}</div>`;
@@ -667,7 +669,7 @@ function ensProgJor(t){
    const mods=ensMods(t).map(m=>{const s=ensModSit(t,a,m.k),d=ensCertMod(a,m.k),r='Módulo '+ENS_ROM[m.i];
     return d?`<button class="btn sec sm" data-a="ensVerDoc" data-v="${d.id}">${ic('award',13)}${r}: ver</button>`:ensProva(t,m.k).cert&&ensModOk(s.st)?`<button class="btn pri sm" data-a="ensEmitirMod" data-v="${a.id}|${m.i}">${ic('award',13)}${r}: emitir</button>`:`<span class="ens-lk" title="${ENS_MS[s.st][0]}">${ic('lock',12,2.2)}${r}</span>`;}).join('');
    return `<div class="ens-cr"><span class="tn">${avN(a.n)}<span><b>${esc(a.n)}</b><small>${ok} de ${n} módulos aprovados${p==null?'':' · presença '+p+'%'}</small></span></span><span class="ens-crm">${mods}</span>
-    <span class="ens-crm">${doc?`<button class="btn sec sm" data-a="ensVerCert" data-v="${a.id}">${ic('award',13)}Formação: ver</button>`:t.cert&&ensApto(t,a)?`<button class="btn pri sm" data-a="ensEmitir" data-v="${a.id}">${ic('award',13)}Formação: emitir</button>`:`<span class="ens-lk">${ic('lock',13,2)}${falta?'Falta'+(falta===1?' 1 módulo':'m '+falta+' módulos'):'Sem certificado'}</span>`}</span></div>`;}).join('')}`:ensEmpty('Ninguém matriculado.','Use a aba Matriculados.')}</section>`;
+    <span class="ens-crm">${doc?`<button class="btn sec sm" data-a="ensVerCert" data-v="${a.id}">${ic('award',13)}Formação: ver</button>`:t.cert&&ensApto(t,a)?`<button class="btn pri sm" data-a="ensEmitir" data-v="${a.id}">${ic('award',13)}Formação: emitir</button>`:`<span class="ens-lk">${ic('lock',13,2)}${falta?'Formação: falta'+(falta===1?' 1 módulo':'m '+falta+' módulos'):'Sem certificado'}</span>`}</span></div>`;}).join('')}`:ensEmpty('Ninguém matriculado.','Use a aba Matriculados.')}</section>`;
 }
 
 /* Detalhes: tudo da turma no mesmo lugar */
@@ -702,9 +704,14 @@ function ensProvaEd(ref,c){
  const ex=c.sub&&S.ensPvEx==='s'?'s':'n',Q=c.q[ex],tot=Math.round(Q.reduce((s,q)=>s+q.pts,0)*10)/10,fixo=ensTemResp(ref,ex);
  const chips=c.sub?`<div class="chips" role="tablist">${[['n','Prova'],['s','Substitutiva']].map(([k,l])=>`<button role="tab" class="chipf ${ex===k?'on':''}" aria-selected="${ex===k}" data-a="ensPvEx" data-v="${k}">${l}<small>${c.q[k].length}</small></button>`).join('')}</div>`:'<span class="who" style="margin:0"><b>Prova</b></span>';
  return `<section class="card pc sec"><div class="sh">${chips}${fixo?'':`<button class="btn pri sm" data-a="ensQNew" data-v="${ref}^${ex}">${ic('plus',14,2.2)}Adicionar pergunta</button>`}</div>
-  <p class="who" style="margin:0 0 8px">${Q.length} ${Q.length===1?'pergunta':'perguntas'} · ${ensNum(tot)} pontos (a nota sai de 0 a 10)${fixo?' · já há respostas nesta turma: as perguntas não mudam mais':''}</p>
+  ${fixo?ensTrava(ref,ex):''}<p class="who" style="margin:0 0 8px">${Q.length} ${Q.length===1?'pergunta':'perguntas'} · ${ensNum(tot)} pontos (a nota sai de 0 a 10)</p>
   ${Q.length?Q.map((q,i)=>{const v=`${ref}^${ex}^${q.id}`;return `<div class="ens-pm"><span class="ens-an">${i+1}</span><span class="kz-tx2"><b>${esc(q.t)}</b><small>${ENS_QT[q.tipo]} · ${ensNum(q.pts)} ${q.pts===1?'ponto':'pontos'}</small><small>${ensQResumo(q)}</small></span>${fixo?'':`<span class="iact"><button class="btn sec sm" data-a="ensQMv" data-v="${v}^-1" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn sec sm" data-a="ensQMv" data-v="${v}^1" ${i<Q.length-1?'':'disabled'} aria-label="Descer">↓</button><button class="btn sec sm" data-a="ensQEdit" data-v="${v}">${ic('pen',13)}Editar</button><button class="ibtn sm" data-a="ensQRm" data-v="${v}" aria-label="Remover pergunta">${ic('x',13)}</button></span>`}</div>`;}).join(''):ensEmpty('Nenhuma pergunta ainda.','Use Adicionar pergunta.')}</section>`;
 }
+/* com resposta de aluno, as perguntas da cópia da turma travam; o modelo do módulo continua sempre editável */
+function ensTrava(ref,ex){const [,tid,mk]=ref.split('~'),t=ensTurmaBy(tid),n=ensAlunosDe(tid).filter(a=>ensResp(a,mk,ex)).length,q=ex==='s'?'a substitutiva':'a prova',m=ensMulti(t)?'módulo':'curso';
+ return `<div class="ens-trava" role="status">${ic('lock',18,2)}<span><b>Perguntas travadas: ${n} ${n===1?'aluno desta turma já respondeu':'alunos desta turma já responderam'} ${q}.</b><small>Mudar agora deixaria a nota desigual. Datas e regras continuam editáveis. Para as próximas turmas, edite o modelo do ${m}, que nunca trava.</small></span><button class="btn sec sm" data-a="ensCfgMod" data-v="${mk}^prv^t^${tid}">${ic('pen',13)}Editar o modelo do ${m}</button></div>`;}
+/* módulo na tela da jornada: resumo das regras do modelo e o atalho para configurá-las */
+const ensModResumo=k=>{const c=ensModCfg(k);return `Presença mínima ${c.pmin}% · ${c.on?'com prova':'sem prova'} · ${c.on&&c.sub?'com substitutiva':'sem substitutiva'} · ${c.cert?'com certificado':'sem certificado'}`;};
 function ensTurmaRegras(t){
  const M=ensMods(t),i=S.ensMd!=null&&S.ensMd<M.length?S.ensMd:0,m=M[i];if(!m)return ensEmpty('Sem módulos.','O curso desta turma não está mais no Conteúdo.');
  const ref='t~'+t.id+'~'+m.k,c=ensProva(t,m.k);
@@ -1138,8 +1145,12 @@ function ensEmitirCert(a,mk){
  SX_DOCS.push(d);sxLog('Emitiu','Documento',(d.tit||d.t)+' nº '+d.num,a.n);return d;
 }
 Object.assign(A,{
- ensOpenCurso:v=>{S.active='ens-cursos';S.ensCurso=v;S.ensTurma=false;S.ensCTab='aul';ensRe(true);},
- ensCursoBack:()=>{S.ensCurso=false;S.ensKeep=true;render();window.scrollTo(0,0);},
+ ensCfgMod:v=>{const [k,tab,de,id]=v.split('^');S.active='ens-cursos';S.ensCurso=k;S.ensTurma=false;S.ensCTab=tab;S.ensVolta=de+'^'+id;ensRe(true);},
+ ensVolta:()=>{const [de,id]=String(S.ensVolta).split('^');S.ensVolta='';S.ensCurso=false;
+  if(de==='t'){S.active='ens-turmas';S.ensTurma=id;S.ensTTab='prv';ensRe(true);return;}
+  S.active='jornadas';S.cttK=null;S.aula=null;S.cur=null;S.jor=id;S.jtab='trilha';render();window.scrollTo({top:0});},
+ ensOpenCurso:v=>{S.ensVolta='';S.active='ens-cursos';S.ensCurso=v;S.ensTurma=false;S.ensCTab='aul';ensRe(true);},
+ ensCursoBack:()=>{S.ensVolta='';S.ensCurso=false;S.ensKeep=true;render();window.scrollTo(0,0);},
  ensCTab:v=>{S.ensCTab=v;ensRe();},
  ensCriarTurma:v=>ensTurmaForm(null,v),
  ensTurmaNew:()=>ensTurmaForm(null,S.ensCurso||''),

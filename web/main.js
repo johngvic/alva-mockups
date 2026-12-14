@@ -54,4 +54,5 @@
 //#include ./screens-devocional.js
 //#include ./screens-ensino.js
 //#include ./screens-kids-dia.js
+//#include ./screens-kids-cursos.js
 render();
