@@ -53,4 +53,5 @@
 //#include ./screens-zeladoria.js
 //#include ./screens-devocional.js
 //#include ./screens-ensino.js
+//#include ./screens-kids-dia.js
 render();

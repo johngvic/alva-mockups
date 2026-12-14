@@ -13,11 +13,16 @@ const ensTurmas=[
  {id:'at',t:'Introdução ao Antigo Testamento 2027',curso:'Introdução ao Antigo Testamento',d:'Visão geral dos livros do Antigo Testamento, o contexto de cada um e como apontam para Cristo.',ini:'09/03/2027',fim:'30/11/2027',preco:600,vagas:30,left:0,g:'brasa',mods:ensModsAT,ag:[ensEnc('09/03','19:30','Pentateuco','Pr. Adriel',false),ensEnc('16/03','19:30','Pentateuco','Pr. Adriel',true),ensEnc('23/03','19:30','Pentateuco','Pr. Adriel',false)]}
 ];
 const ensMeus=[
- {id:'x1',t:'Doutrinas Bíblicas 2026 — Noite',per:'10/03/2026 a 15/12/2026',n:4,done:3,pago:true,pres:84,cert:false,prox:ensEnc('08/12','19:30','Eclesiologia','Renan Ferreira',false)},
+ {id:'x1',t:'Doutrinas Bíblicas 2026 — Noite',per:'10/03/2026 a 15/12/2026',n:4,done:3,pago:true,pres:84,cert:false,provas:[
+   {id:'p1',mod:'Módulo I',d:'27/04',nota:8.5,com:'Boa prova. Respostas claras e com base no texto.',lib:true},
+   {id:'p2',mod:'Módulo II',online:true,de:'09/11',ate:'20/11',nota:5.5,com:'Revise a segunda parte antes da nova prova.',lib:true,
+    rec:{aula:'05/12 · 09:00 · Online',online:true,de:'07/12',ate:'13/12'}},
+   {id:'p3',mod:'Módulo III',online:true,de:'30/11',ate:'11/12'},
+   {id:'p4',mod:'Módulo IV',d:'01/12'}],prox:ensEnc('08/12','19:30','Eclesiologia','Renan Ferreira',false)},
  {id:'x3',t:'Introdução ao Novo Testamento 2027',per:'09/03/2027 a 30/11/2027',n:4,done:0,pago:false,pres:null,cert:false,prox:ensEnc('09/03','19:30','Os Evangelhos','Rodrigo Alves',true)},
  {id:'x2',t:'Panorama Bíblico 2025',per:'11/03/2025 a 02/12/2025',n:3,done:3,pago:true,pres:92,cert:true}
 ];
-const ensMin=75;
+const ensMin=75,ensNotaMin=7;
 S.ens={t:'manha',pay:'cartao',m:'x1'};
 const ensTurmaOf=()=>ensTurmas.find(x=>x.id===S.ens.t)||ensTurmas[0];
 const ensMeuOf=()=>ensMeus.find(x=>x.id===S.ens.m)||ensMeus[0];
@@ -27,7 +32,7 @@ const ensPagoSt=p=>p?ST2('ok','Pago'):ST2('warn','Não pago');
 V.ensino=()=>sub('Cursos e turmas','Ensino da igreja',`
  <section class="stack g3"><p class="eb2">Cursos abertos</p>${ensTurmas.map(t=>{const full=t.left===0;return `<article class="card" style="overflow:hidden"><div class="gr-${t.g}" style="height:10px"></div><div class="stack g3" style="padding:16px 18px 18px"><div class="row between g3" style="align-items:flex-start"><div class="stack" style="gap:2px"><span class="t3">${esc(t.t)}</span><span class="it-sub">${esc(t.curso)}</span><span class="it-sub">${ensPer(t)} · ${brl(t.preco)}</span></div>${full?status('warning','Lotada'):t.left<20?status('warning',t.left+(t.left===1?' vaga':' vagas')):''}</div><p class="it-sub" style="margin:0">À vista ou cartão em até 10x${full?'':' · '+t.left+(t.left===1?' vaga restante':' vagas restantes')+' de '+t.vagas}</p>${full?`<button class="btn outline md block" data-a="ensFila" data-v="${t.id}">Entrar na fila de espera</button><button type="button" class="tlink" data-a="ensAbrir" data-v="${t.id}">Ver turma</button>`:`<button class="btn primary md block split" data-a="ensAbrir" data-v="${t.id}"><span>Ver turma</span><span class="meta">${brl(t.preco)}</span></button>`}</div></article>`;}).join('')}
   <p class="foot" style="margin:0">A matrícula é confirmada quando o pagamento é confirmado.</p></section>
- <section class="stack g3"><p class="eb2">Meus cursos</p><div class="list">${ensMeus.map(m=>`<button class="item" data-a="ensMeu" data-v="${m.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">${m.per}</span><span class="it-sub">${m.done} de ${m.n} módulos${m.cert?' · Certificado disponível':''}</span>${m.prox?`<span class="it-sub">Próximo encontro: ${m.prox.d} · ${m.prox.h} · ${esc(m.prox.a)}</span><span class="it-sub">${esc(m.prox.p)} · ${ensOnde(m.prox)}</span>`:'<span class="it-sub">Curso concluído · sem próximos encontros</span>'}</span>${ensPagoSt(m.pago)}${ic('chevR',16,2.25)}</button>`).join('')}</div></section>`);
+ <section class="stack g3"><p class="eb2">Meus cursos</p><div class="list">${ensMeus.map(m=>`<button class="item" data-a="ensMeu" data-v="${m.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">${m.per}</span><span class="it-sub">${ensFeitosTxt(m)}${m.cert?' · Certificado disponível':''}</span>${m.prox?`<span class="it-sub">Próximo encontro: ${m.prox.d} · ${m.prox.h} · ${esc(m.prox.a)}</span><span class="it-sub">${esc(m.prox.p)} · ${ensOnde(m.prox)}</span>`:'<span class="it-sub">Curso concluído · sem próximos encontros</span>'}</span>${ensPagoSt(m.pago)}${ic('chevR',16,2.25)}</button>`).join('')}</div></section>`);
 
 V.ensTurma=()=>{const t=ensTurmaOf(),full=t.left===0;
  return sub(t.t,t.curso,`
@@ -53,14 +58,31 @@ V.ensConfirma=()=>{const t=ensTurmaOf(),g=S.ens;
   <div class="kv"><div class="kr"><span>Curso</span><span>${esc(t.curso)}</span></div><div class="kr"><span>Período</span><span>${ensPer(t)}</span></div><div class="kr"><span>Pagamento</span><span>${g.pay==='vista'?'À vista · '+brl(t.preco):'Cartão em 10x de '+brl(t.preco/10)}</span></div><div class="kr"><span>Situação</span><span>Pago</span></div></div>
   <div class="stack g3"><button class="btn primary block" data-a="ensIrMeus">Ver meus cursos</button></div>`);};
 
-V.ensMeu=()=>{const m=ensMeuOf(),p=Math.round(m.done/m.n*100),ok=m.pres!=null&&m.pres>=ensMin;
+/* provas: online = baixar o PDF e devolver foto ou arquivo; presencial = sem PDF. Nota e comentário só aparecem depois que o professor libera (lib).
+   Recuperação só para quem ficou abaixo da nota (nunca por falta): aula opcional e segunda prova; vale a maior nota. */
+const ensVirg=v=>String(v).replace('.',',');
+/* o módulo só conta como aprovado com a nota LIBERADA; curso sem prova segue o número de módulos feitos */
+const ensModAprov=p=>p.lib&&(p.nota>=ensNotaMin||!!(p.rec&&p.rec.lib&&p.rec.nota>=ensNotaMin));
+const ensFeitosTxt=m=>m.provas?m.provas.filter(ensModAprov).length+' de '+m.n+' módulos aprovados':m.done+' de '+m.n+' módulos';
+function ensProvaBox(k,p,tit){
+ const corpo=p.lib?`<div class="kv"><div class="kr"><span>Nota</span><span>${ensVirg(p.nota)}</span></div></div>${p.com?`<p class="callout" style="margin:0">${esc(p.com)}</p>`:''}`
+  :p.online?`${p.env?`<span class="it-sub">Enviado: ${esc(p.env)} · aguardando o professor</span>`:''}<button class="btn secondary block" data-a="ensBaixar" data-v="${esc(tit)}">Baixar a prova (PDF)</button><label class="btn primary block">${p.env?'Enviar outro':'Enviar foto ou arquivo'}<input type="file" hidden accept="image/*,.pdf,.doc,.docx" data-ensenv="${k}"></label>`
+  :'';
+ const espera=!p.lib&&(!p.online||p.env)?`<div class="row g3" style="align-items:center">${status('warning','Aguardando liberação')}</div><span class="it-sub">A nota aparece quando o professor liberar.</span>`:'';
+ return `<article class="card"><div class="stack g3" style="padding:16px"><div class="stack" style="gap:2px"><span class="it-title">${esc(tit)}</span><span class="it-sub">${p.online?'Online · de '+p.de+' até '+p.ate:'Presencial · '+p.d}</span></div>${espera}${corpo}</div></article>`;
+}
+const ensProvas=m=>(m.provas||[]).length?`<section class="stack g3"><p class="eb2">Provas</p>${m.provas.map(p=>ensProvaBox(p.id,p,'Prova · '+p.mod)+(p.lib&&p.nota<ensNotaMin&&p.rec?`<div class="svc-note warn"><span>${ic('alert',16,2)}</span><div><b>Recuperação · ${p.mod}</b><span>Sua nota ficou abaixo de ${ensNotaMin}. Aula de recuperação: ${p.rec.aula}. Vale a maior das duas notas.${p.rec.lib?' Nota final: '+ensVirg(Math.max(p.nota,p.rec.nota))+'.':''}</span></div></div>${ensProvaBox(p.id+'|rec',p.rec,'Segunda prova · '+p.mod)}`:'')).join('')}</section>`:'';
+phone.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ensenv,f=k&&e.target.files&&e.target.files[0];if(!f)return;const [id,r]=k.split('|'),p=(ensMeuOf().provas||[]).find(x=>x.id===id);if(!p)return;(r?p.rec:p).env=f.name;softRender();toast('success','Prova enviada',f.name);});
+
+V.ensMeu=()=>{const m=ensMeuOf(),p=Math.round((m.provas?m.provas.filter(ensModAprov).length:m.done)/m.n*100),ok=m.pres!=null&&m.pres>=ensMin;
  return sub(m.t,m.per,`
   <div class="kv"><div class="kr"><span>Pagamento</span>${ensPagoSt(m.pago)}</div></div>
   ${m.pago?'':`<div class="svc-note warn"><span>${ic('alert',16,2)}</span><div><b>Pagamento não confirmado</b><span>A matrícula é confirmada quando o pagamento é confirmado.</span></div></div>`}
-  <article class="card"><div class="stack g3" style="padding:16px"><div class="row between"><span class="callout">${m.done} de ${m.n} módulos</span><b style="font-variant-numeric:tabular-nums">${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div></div></article>
+  <article class="card"><div class="stack g3" style="padding:16px"><div class="row between"><span class="callout">${ensFeitosTxt(m)}</span><b style="font-variant-numeric:tabular-nums">${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div></div></article>
   <div class="kv"><div class="kr"><span>Presença</span><span>${m.pres==null?'—':m.pres+'%'}</span></div><div class="kr"><span>Mínimo para o certificado</span><span>${ensMin}%</span></div>${m.pres==null?'':`<div class="kr"><span>Situação</span>${ok?ST2('ok','Mínimo atingido'):ST2('warn','Abaixo do mínimo')}</div>`}</div>
   ${m.cert?`<div class="svc-note ok"><span>${ic('award',16,2)}</span><div><b>Certificado disponível</b><span>Seu certificado de conclusão já foi emitido.</span></div></div><button class="btn secondary block" data-a="sub" data-v="documentos">Ver em Meus documentos</button>`
-   :`<div class="svc-note"><span>${ic('award',16,2)}</span><div><b>Certificado em andamento</b><span>Fica disponível ao concluir os módulos, com presença mínima de ${ensMin}%.</span></div></div>`}
+   :`<div class="svc-note"><span>${ic('award',16,2)}</span><div><b>Certificado em andamento</b><span>Fica disponível ao concluir os módulos, com presença mínima de ${ensMin}%${m.provas?' e as notas liberadas pelo professor':''}.</span></div></div>`}
+  ${ensProvas(m)}
   <button class="btn outline block" data-a="ensConteudo">Ver conteúdo do curso</button>`);};
 
 Object.assign(A,{
@@ -71,7 +93,8 @@ Object.assign(A,{
  ensIrMeus:()=>{go('ensino');},
  ensFila:v=>{S.ens.t=v;toast('info','Fila de espera','Você será avisado se abrir uma vaga na turma.');},
  ensMeu:v=>{S.ens.m=v;go('ensMeu');},
- ensConteudo:()=>{A.openCourse('fund');}
+ ensConteudo:()=>{A.openCourse('fund');},
+ ensBaixar:v=>{toast('success','PDF baixado',v);}
 });
 APP.push('ensino','ensTurma','ensMatr','ensConfirma','ensMeu');SUBS.push('ensino','ensTurma','ensMatr','ensConfirma','ensMeu');
 [['ensino','Mais › Cursos e turmas'],['ensTurma','Mais › Cursos e turmas › Turma'],['ensMatr','Mais › Cursos e turmas › Matricular-me'],['ensConfirma','Mais › Cursos e turmas › Matrícula confirmada'],['ensMeu','Mais › Cursos e turmas › Meu curso']].forEach(r=>{if(!RAIL.some(x=>x[0]===r[0]))RAIL.push(r);});
