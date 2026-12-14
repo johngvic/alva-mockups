@@ -96,7 +96,11 @@ rgDlg=function(e,rid){
 evVch=function(e){
  evEnsure(e);const one=e.tickets.filter(t=>!t.off).length<2,ref=e.tickets.length?Math.min(...e.tickets.map(t=>+t.price||0)):e.price;
  return `<section class="card mtab"><div class="tbar"><span class="who" style="margin-right:auto">Códigos de desconto válidos só para este evento.${one?'':' O desconto vale para qualquer ingresso, sem passar do valor dele.'}</span><button class="btn pri sm" data-a="vAdd">${ic('plus',14,2.2)}Novo voucher</button></div>
-  ${e.vouchers.length?`<div class="vgrid">${e.vouchers.map((v,i)=>{const exp=v.exp&&inDays(v.exp)<0,pct=v.type==='pct',full=pct?v.disc>=100:one&&v.disc>=ref;return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.code)}</span><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
+  ${e.vouchers.length?`<div class="vgrid">${e.vouchers.map((v,i)=>{const exp=v.exp&&inDays(v.exp)<0,pct=v.type==='pct',full=pct?v.disc>=100:one&&v.disc>=ref;if(v.type==='q')return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.name)}</span><button class="ibtn sm" data-a="vQEdit" data-v="${i}" aria-label="Editar voucher">${ic('pen',14)}</button><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
+   <div class="vc2"><b>até ${Math.max(...v.faixas.map(f=>f.pct))}%</b><span>${vchFaixasTxt(v.faixas)} ingressos</span></div>
+   <div class="vc3"><span>${ic('users',13)}Entra sozinho, sem código</span><span>${v.uses} ${v.uses===1?'uso':'usos'}</span></div>
+   <div class="vc4 ${exp?'bad':''}">${v.exp?(exp?'Expirou em ':'Vale até ')+dBR(v.exp):'Nunca expira'}</div></article>`;
+   return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.code)}</span><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
    <div class="vc2"><b>${full?'100%':pct?v.disc+'%':'− '+brl(v.disc)}</b><span>${full?'bolsa integral':pct?'de desconto no ingresso':one?`paga ${brl(Math.max(0,ref-v.disc))}`:'de desconto no ingresso'}</span></div>
    <div class="vc3"><span>${v.mode==='liberado'?`${ic('users',13)}Qualquer pessoa`:`${ic('lock',13)}${esc(v.email)}`}</span><span>${v.uses}${v.limit?' de '+v.limit:''} ${(v.limit||v.uses)===1?'uso':'usos'}</span></div>
    <div class="vc4 ${exp?'bad':''}">${v.from&&inDays(v.from)>0?`Começa em ${dBR(v.from)}${v.exp?' · vale até '+dBR(v.exp):''}`:v.exp?(exp?`Expirou em ${dBR(v.exp)}`:`Vale até ${dBR(v.exp)}`):'Nunca expira'}</div></article>`;}).join('')}</div>`:`<div class="mempty"><p>Nenhum voucher.</p><span>Crie códigos de desconto ou bolsas para este evento.</span></div>`}</section>`;
@@ -184,10 +188,12 @@ Object.assign(A,{
   const qty=p=>(p.k==='t'?st.tk:st.buy)[p.id]||0;
   const email=()=>($('#rgE').value||'').trim().toLowerCase();
   const calc=()=>{const ps=prods(),tl=ps.filter(p=>p.k==='t'&&qty(p)),il=ps.filter(p=>p.k==='i'&&qty(p)),nT=tl.reduce((a,p)=>a+qty(p),0),nI=il.reduce((a,p)=>a+qty(p),0),tkTot=tl.reduce((a,p)=>a+p.price*qty(p),0),itTot=il.reduce((a,p)=>a+p.price*qty(p),0),
-    code=st.vc.trim().toUpperCase(),vc=code?e.vouchers.find(x=>x.code===code):null;let err='',vd=0;
+    code=st.vc.trim().toUpperCase(),vc=code?e.vouchers.find(x=>x.type!=='q'&&x.code===code):null;let err='',vd=0;
    if(code&&!vc)err='Voucher não encontrado neste evento';else if(vc&&vc.exp&&inDays(vc.exp)<0)err=`Expirou em ${dBR(vc.exp)}`;else if(vc&&vc.mode==='especifico'&&vc.email!==email())err=`Este voucher é só para ${vc.email}`;else if(vc)vd=vDisc(vc,tkTot);
+   /* desconto por quantidade: entra sozinho e não soma com o código; vale o maior */
+   const qv=e.vouchers.find(x=>x.type==='q'&&!evVchBlock(x)&&!(x.exp&&inDays(x.exp)<0)),qd=qv?Math.round(tkTot*vchQtdPct(qv.faixas,nT))/100:0,auto=!err&&qd>vd;if(auto)vd=qd;
    const base=Math.round((tkTot-vd+itTot)*100)/100,disc=mny?posDisc(st,base):0;
-   return {tl,il,nT,nI,tkTot,itTot,code,vc,err,vd,base,disc,tot:Math.round((base-disc)*100)/100};};
+   return {tl,il,nT,nI,tkTot,itTot,code:auto?qv.code:code,vc:auto?qv:vc,auto,err,vd,base,disc,tot:Math.round((base-disc)*100)/100};};
   openDlg(`${dlgHead('Adicionar inscrição','Escolha os ingressos e as compras, a forma de pagamento e confirme.')}<div class="pos"><div class="pos-l"><label class="sbox">${ic('search',16)}<input id="posQ" placeholder="Buscar ingresso ou compra" autocomplete="off"></label>
    ${adds.length?`<div class="chips pos-cats">${[['all','Todos'],['t','Ingressos'],['i','Compras adicionais']].map(([v,l])=>`<button type="button" class="chipf ${v==='all'?'on':''}" data-pc="${v}">${l}</button>`).join('')}</div>`:''}<div class="pos-g" id="posG"></div></div>
    <aside class="pos-r"><p class="fl">Carrinho</p><div id="evCart"></div>
@@ -201,9 +207,9 @@ Object.assign(A,{
    $('#posG').innerHTML=l.length?l.map(p=>{const n=qty(p);return `<button type="button" class="pos-p ${n?'in':''}" data-add="${p.k}|${p.id}" ${p.off?'disabled':''}><span class="ax-kt" style="--k:${POS_COR[p.k]};--s:44px">${ic(p.ic,20)}</span><span class="dkt"><b>${esc(p.n)}</b><span>${esc(p.sub)||'&nbsp;'}</span></span><b class="fd-v">${p.price?brl(p.price):'Grátis'}</b>${n?`<em class="pos-badge">${n}</em>`:`<span class="pos-plus">${ic('plus',13,2.4)}</span>`}</button>`;}).join(''):'<div class="mempty"><p>Nada encontrado.</p></div>';};
   const paintC=()=>{const c=calc(),ps=prods().filter(p=>qty(p));
    $('#evCart').innerHTML=ps.length?`<div class="pos-cart">${ps.map(p=>`<div class="pos-ln"><span class="dkt"><b>${esc(p.n)}</b><span>${p.price?brl(p.price)+' cada':'Grátis'}</span></span><span class="pos-q"><button type="button" data-q="${p.k}|${p.id}|-1" aria-label="Menos">${ic('minus',12,2.4)}</button><b>${qty(p)}</b><button type="button" data-q="${p.k}|${p.id}|1" aria-label="Mais">${ic('plus',12,2.4)}</button></span><b class="fd-v">${brl(p.price*qty(p))}</b><button type="button" class="ibtn sm" data-rm="${p.k}|${p.id}" aria-label="Tirar ${esc(p.n)}">${ic('x',12)}</button></div>`).join('')}</div>`:`<div class="pos-empty">${ic('ticket',18)}<span>Toque nos ingressos para adicionar.</span></div>`;
-   const rows=[];if(mny&&c.nT)rows.push(`<div><span>Subtotal</span><b>${brl(c.tkTot+c.itTot)}</b></div>`);if(c.vd)rows.push(`<div><span>Voucher ${esc(c.code)}</span><b>− ${brl(c.vd)}</b></div>`);if(c.disc)rows.push(`<div><span>Desconto</span><b>− ${brl(c.disc)}</b></div>`);
+   const rows=[];if(mny&&c.nT)rows.push(`<div><span>Subtotal</span><b>${brl(c.tkTot+c.itTot)}</b></div>`);if(c.vd)rows.push(`<div><span>${c.auto?'Desconto por quantidade ('+vchQtdPct(c.vc.faixas,c.nT)+'%)':'Voucher '+esc(c.code)}</span><b>− ${brl(c.vd)}</b></div>`);if(c.disc)rows.push(`<div><span>Desconto</span><b>− ${brl(c.disc)}</b></div>`);
    $('#posTot').innerHTML=rows.join('')+(mny?`<div class="big"><span>Total · ${st.m}</span><b>${c.nT?brl(c.tot):"—"}</b></div>`:`<div class="big"><span>Inscrições</span><b>${c.nT}</b></div>`);
-   const rv=$('#rv'),h=$('#rvH');if(rv){rv.classList.toggle('bad',!!c.err&&!!c.code);h.textContent=c.code?(c.err||'Voucher aplicado.'):'';}
+   const rv=$('#rv'),h=$('#rvH');if(rv){rv.classList.toggle('bad',!!c.err&&!!c.code);h.textContent=c.auto?(st.vc.trim()?'O desconto por quantidade é maior: vale só ele.':'Desconto por quantidade aplicado.'):c.code?(c.err||'Voucher aplicado.'):'';}
    const ok=$('#evPosOk');ok.disabled=!c.nT;ok.textContent=c.nT?(mny?`Confirmar venda · ${brl(c.tot)}`:`Confirmar ${c.nT===1?'inscrição':c.nT+' inscrições'}`):'Confirmar venda';};
   const act=d=>{const [k,id,dl]=String(d.add||d.q||d.rm||'').split('|'),m=k==='t'?st.tk:st.buy;
    if(d.pc!=null){st.cat=d.pc;$$('.pos-cats .chipf').forEach(x=>x.classList.toggle('on',x.dataset.pc===d.pc));}

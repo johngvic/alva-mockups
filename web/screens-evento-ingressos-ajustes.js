@@ -8,7 +8,7 @@ const tkOffers=(e,t)=>(e.items||[]).filter(i=>itOff(e,i,t));
 const itTkName=(e,it)=>{const t=(e.tickets||[]).find(x=>x.id===it.tk);return t?t.n:'';};
 regTot=function(e,r){const t=tkOf(e,r);return (+r.val||0)+buyOf(e,r).reduce((a,i)=>a+itPx(e,i,t),0)-(+r.cd||0);};
 regCalc=function(e,st,m){
- const t=e.tickets.find(x=>x.id===st.tk),base=t?tkPrice(e,t):0,code=(st.vc||'').trim().toUpperCase(),vc=code?e.vouchers.find(x=>x.code===code):null;
+ const t=e.tickets.find(x=>x.id===st.tk),base=t?tkPrice(e,t):0,code=(st.vc||'').trim().toUpperCase(),vc=code?e.vouchers.find(x=>x.type!=='q'&&x.code===code):null;
  let err='',disc=0;
  if(code&&!vc)err='Voucher não encontrado neste evento';else if(vc&&evVchBlock(vc))err=evVchBlock(vc);
  else if(vc&&vc.exp&&inDays(vc.exp)<0)err=`Expirou em ${dBR(vc.exp)}`;
