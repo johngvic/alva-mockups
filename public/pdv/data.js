@@ -99,7 +99,8 @@ const MAQS = [
   { code: 'MQ-NOVA-01', nome: 'Moderninha nova (recém-cadastrada)', tipo: 'nuvem', adq: 'Mercado Pago', terminal: 'NEWLAND_N950__000111222', centro: null, igrejaId: 'sede', ativo: true, usedBy: [] },
   { code: 'MQ-NORTE-01', nome: 'Moderninha da Norte', tipo: 'nuvem', adq: 'Mercado Pago', terminal: 'NEWLAND_N950__222333444', centro: 'norte', igrejaId: 'norte', ativo: true, usedBy: [] }
 ];
-/* Vouchers por loja (cadastro no Alva; o PDV baixa só os ativos). dias = dias até vencer (negativo = já venceu); limite null = sem limite de usos */
+/* Vouchers por loja (cadastro no Alva). O PDV baixa os ativos, os pausados e os ainda não iniciados; o caixa recusa estes dois na hora.
+   dias = dias até vencer (negativo = já venceu); inicio = dias até começar a valer; ativo false = pausado; limite null = sem limite de usos */
 const VOUCHERS = {
   sede: [
     { code: 'BEMVINDO10', nome: 'Boas-vindas · 10%', tipo: 'p', valor: 10, dias: 40, ativo: true, limite: null, usos: 12 },
@@ -107,12 +108,18 @@ const VOUCHERS = {
     { code: 'VOLUNTARIO20', nome: 'Voluntários · 20%', tipo: 'p', valor: 20, dias: 120, ativo: true, limite: null, usos: 4 },
     { code: 'NATAL15', nome: 'Natal · 15%', tipo: 'p', valor: 15, dias: -3, ativo: true, limite: null, usos: 60 },
     { code: 'PAUSADO30', nome: 'Promoção pausada · 30%', tipo: 'p', valor: 30, dias: 60, ativo: false, limite: null, usos: 0 },
+    { code: 'VERAO10', nome: 'Férias de verão · 10%', tipo: 'p', valor: 10, inicio: 15, dias: 60, ativo: true, limite: null, usos: 0 },
     { code: 'UNICO50', nome: 'Cortesia · R$ 50 (1 uso)', tipo: 'v', valor: 50, dias: 30, ativo: true, limite: 1, usos: 1 }
   ],
   social: [{ code: 'SOCIAL5', nome: 'Mercado · R$ 5', tipo: 'v', valor: 5, dias: 20, ativo: true, limite: null, usos: 8 }],
   norte: [{ code: 'NORTE10', nome: 'Norte · 10%', tipo: 'p', valor: 10, dias: 25, ativo: true, limite: null, usos: 2 }]
 };
 const PIX_MANUAL_S = 12; /* parâmetro do PDV: segundos até aparecer "confirmar à mão" no Pix (padrão real: 30) */
+const PIN_LEN = 6; /* números do PIN do operador */
+const PIN_TRIES = 5; /* parâmetro do PDV (pdv.pinMaxAttempts): erros de PIN antes de pedir e-mail e senha */
+const IDLE_MIN = 15; /* parâmetro do PDV (pdv.idleLockMinutes): minutos parado até bloquear */
+const PARCELAS_MAX = 12; /* limite de parcelas configurado para a igreja (sales.installmentsMax) */
+const MOTIVO_MAX = 200; /* limite de caracteres do motivo de cancelamento (system.reasonMaxChars) */
 /* Modelo do comprovante (parâmetro da igreja sales.receipt.template): texto com marcas. O PDV leva este padrão e baixa o da igreja na sincronização. */
 const RECEIPT_DEFAULT = '{{igreja}}\nCNPJ {{cnpj}}\n{{loja}} · {{pdv}}\nCOMPROVANTE · NÃO É DOCUMENTO FISCAL\n--------------------------------\nVenda {{numero}}\n{{data}} {{hora}}\n--------------------------------\n{{#itens}}\n{{qtd}}x {{nome}}   {{valor}}\n{{/itens}}\n--------------------------------\nSubtotal   {{subtotal}}\n{{voucher}}\n{{desconto}}\nTOTAL      {{total}}\n--------------------------------\n{{pagamento}}\nObrigado e que Deus abençoe!';
 const RECEIPT_ALT = RECEIPT_DEFAULT.replace('Obrigado e que Deus abençoe!', 'Obrigado e que Deus abençoe!\nInstagram @alvasede');

@@ -574,7 +574,7 @@ lede=function(){return '';};
  Restaurante:['Visão geral','Itens','Categorias','Vendas','Caixa diário','Movimentações'],
  Loja:['Visão geral','Itens','Categorias','Vendas','Pedidos do app','Caixa diário','Movimentações'],
  Secretaria:['Visão geral','Atos','Documentos','Cargos e mandatos'],
- Financeiro:['Visão geral','Caixa de entrada','Lançamentos','Contas a pagar e a receber','Aprovações','Importar e conciliar','Exportação contábil','Doações','Caixas e vendas','Informe anual','DRE','Fechamentos','Contas financeiras','Plano e centros de custo','Contatos','Mensagens'],
+ Financeiro:['Visão geral','Caixa de entrada','Lançamentos','Contas a pagar e a receber','Estornos','Aprovações','Importar e conciliar','Exportação contábil','Doações','Caixas e vendas','Informe anual','DRE','Fechamentos','Contas financeiras','Plano e centros de custo','Contatos','Mensagens'],
  Comunicação:['Notícias','Banners','Notificações','Transmissões'],
  Relatórios:['Integração','Membros','Casas de Apascentamento','Ministérios','Discipulado','Acompanhamento','Pedidos de oração','Kids','Conteúdo','Agenda e eventos','Escalas','Espaços','Zeladoria','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Secretaria','Financeiro','Doações','Comunicação','Multi-igreja'],
  Administração:['Usuários e permissões','Superusuários','Visitantes','Recursos habilitados','Parâmetros do sistema','Multi-igreja','Auditoria e LGPD']};

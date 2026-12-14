@@ -13,7 +13,7 @@ const AJ=[
   ['Como altero a situação de um membro (afastado, transferido…)?','Na lista ou na ficha, use Alterar situação. Data e motivo são obrigatórios, exceto ao voltar a Ativo. Afastado suspende o acesso ao app até voltar a Ativo. Afastado, Transferido, Desligado e Falecido encerram o acesso e os mandatos da pessoa; o Afastado pode ser reativado sem nova integração, mas volta sem nada. Antes de confirmar, você vê o impacto no Cuidado. Antes de confirmar, você vê o impacto no Cuidado.','situação afastado transferido desligado falecido ativo'],
   ['Como tiro a lista de membros em PDF ou planilha?','Vá em Relatórios › Membros, filtre o que precisa e use Gerar PDF ou Exportar CSV. Só sai o que está filtrado e as colunas escolhidas.','exportar lista planilha csv pdf relatório membros']]},
  {id:'integ',n:'Integração',ic:'users',go:'integracao',lede:'O caminho de quem chega até virar membro.',f:[
-  ['Como crio uma integração?','Em Pessoas › Integração, clique em Nova integração e informe nome, data e horário, limite (opcional), grupo de WhatsApp e responsável. Marque “atual” para ela receber os pedidos novos.','criar nova integração turma'],
+  ['Como crio uma integração?','Em Pessoas › Integração, clique em Nova integração e siga os passos: Sobre (nome, responsável e grupo de WhatsApp), Pedidos (abertura, fechamento, limite e “integração atual”), Dia e local (data, horário e sala ou endereço) e Revisão. O dia já vira um evento na Agenda.','criar nova integração turma dia local evento'],
   ['Por que só pode haver uma integração atual?','Os pedidos feitos pelo app precisam de um destino. Ao definir outra como atual, a anterior deixa de receber pedidos novos.','integração atual pedidos'],
   ['O que são as Regras da integração?','O botão Regras guarda os padrões da igreja: limite de pessoas, prazo para pedir (dias antes do início), aceite manual ou automático e certificado de conclusão.','regras limite prazo aceite automático certificado'],
   ['O que acontece quando a integração lota?','Ela não aceita mais. Quem pede entra na Fila de espera, aba ao lado de Integrações. Também entra na fila quem pede fora do prazo ou quando não há integração aberta.','lotada lotou fila de espera vagas limite'],
@@ -78,6 +78,7 @@ const AJ=[
  {id:'fin',n:'Financeiro',ic:'wallet',go:'fvis',lede:'Lançamentos, contas e análises.',f:[
   ['O que é o card Financeiro do evento?','No detalhe do evento, mostra o vendido bruto, o recebido líquido e o que falta receber das inscrições pagas. Clicar nele abre o relatório Financeiro do evento.','financeiro evento card receita inscrições'],
   ['O dinheiro de um evento entra sozinho no Financeiro?','Não. O evento não lança nada no Financeiro: o card mostra só o vendido, o recebido líquido e o que falta receber das inscrições. O dinheiro entra na conta pelo extrato, e o Financeiro lança ou importa por lá. O caixa do evento não soma as inscrições.','inscrição receita líquido taxa lançamento evento'],
+  ['Onde acompanho os estornos?','Em Financeiro › Estornos. O que foi pago pelo app ou link é devolvido pelo provedor, sem ação sua. O que foi pago no balcão (dinheiro, maquininha ou Pix), e o que falhar no provedor, fica esperando: devolva e use Marcar como devolvido, que lança a saída no Financeiro. Entram na lista as compras, vendas, pedidos, doações e matrículas estornadas. Ao excluir um evento pago, entram as compras ainda ativas e pagas; quem já tinha cancelado fica como está.','estorno estornos devolução reembolso evento excluído balcão'],
   ['Como emito o informe de contribuições?','Em Financeiro › Análises, escolha o ano-calendário. O informe só inclui doadores identificados com cadastro e CPF, e dá para gerar por pessoa ou de uma vez para todos.','informe contribuições imposto de renda cpf doador'],
   ['Onde estão o DRE e o fluxo de caixa?','Em Financeiro › Análises. São visões gerenciais por período; as listas exportáveis ficam em Relatórios.','dre fluxo de caixa análises']]},
  {id:'sec',n:'Secretaria',ic:'file',go:'sec-vis',lede:'Atos, documentos, mandatos e a vida formal da igreja.',f:[
@@ -119,11 +120,12 @@ const AJ_GUIDE={
   warn:'Cadastrar não é o mesmo que ser membro. A pessoa só vira **membro integrado** depois de concluir a Integração.'},
  'integ|Como crio uma integração?':{steps:[
   ['Abra **Pessoas › Integração** e clique em **Nova integração**.'],
-  ['Informe o **Nome da integração**, a **Data de início** e o **Horário**.','integ-nova'],
-  ['Se quiser, defina o **Limite de membros** (o padrão vem das **Regras**) e o **Link do grupo** de WhatsApp.'],
-  ['Escolha o **Responsável**. O contato é preenchido sozinho.'],
+  ['Em **Sobre**, informe o **Nome da integração**, o **Responsável** (o contato é preenchido sozinho) e, se quiser, o **Link do grupo** de WhatsApp.'],
+  ['Em **Pedidos**, informe quando os pedidos **abrem** e **fecham** e, se quiser, o **Limite de membros** (o padrão vem das **Regras**).'],
   ['Deixe **Definir como integração atual** ligado para ela receber os pedidos novos; a anterior deixa de receber.'],
-  ['Clique em **Criar integração**.']]},
+  ['Em **Dia e local**, escolha a data, o início e o término e uma ou mais salas livres, ou um endereço fora da igreja.'],
+  ['Confira a **Revisão** e clique em **Criar integração**. O dia vira um evento na Agenda, com a sala reservada.']],
+  tip:'Se o evento do dia for excluído, abra a integração e use **Informar o dia**.'},
  'integ|O que são as Regras da integração?':{steps:[
   ['Em **Pessoas › Integração**, clique em **Regras**.'],
   ['Ajuste o **Limite de pessoas** e o **Prazo para pedir** com os botões − e +. O símbolo ∞ significa sem limite.','integ-regras'],
@@ -528,7 +530,7 @@ FLW.push(
    ['s','alva','Envia o ingresso com código','Cada inscrição tem o seu código QR e o seu check-in. Uma compra com 3 ingressos gera 3 inscrições.'],
    ['f','Se a pessoa cancelar',[
      [['s','pessoa','Compra pendente','Cancela com reembolso de 100%.']],
-     [['s','pessoa','Compra paga','Reembolso conforme a política do evento. O estorno sai sempre pelo provedor.']]]],
+     [['s','pessoa','Compra paga','Reembolso conforme a política do evento. Pago pelo app ou link, o provedor devolve sozinho; pago no balcão, o Financeiro devolve e registra em Estornos.']]]],
    ['x','echeck','Continua em Check-in e vendas no dia.']]},
  {id:'echeck',area:'evt',n:'Check-in e vendas no dia',go:['eventos','Abrir Eventos'],
   lede:'No dia, o check-in confirma quem entrou. A aba Check-in acompanha tudo em tempo real.',
@@ -560,7 +562,7 @@ FLW.push(
   lede:'A Integração é o período em que quem já tem cadastro pede para se tornar membro. O dia em que ela acontece é um evento interno.',
   rules:['A pessoa pede pelo app, com ou sem conta (sem conta, comprova o e-mail por um código).','Sem integração aberta, sem vaga ou fora do prazo de pedidos, o pedido vai para a fila de espera.','Recusar exige motivo, escrito em texto livre.','Concluir não exige todas as etapas: a lista é informativa.'],
   nodes:[
-   ['s','lider','Cria a integração','Nome, período de pedidos, limite de vagas, grupo de WhatsApp e responsável.'],
+   ['s','lider','Cria a integração','Nome, período de pedidos, limite de vagas, grupo de WhatsApp, responsável, dia e local.'],
    ['s','pessoa','Toca em Quero ser membro','No app. Se ainda não tem cadastro, o Alva cria um com a situação Em integração.'],
    ['f','O Alva verifica o pedido',[
      [['s','alva','Sem integração, sem vaga ou fora do prazo','A pessoa entra na fila de espera.']],
@@ -575,14 +577,14 @@ FLW.push(
    ['x','sato','Veja Ato de outra igreja, na Secretaria.']]},
  {id:'ifila',area:'int',n:'Fila de espera e dia da integração',go:['integracao','Abrir Integração'],
   lede:'Quem pede sem vaga espera na fila. Quem é aceito entra automaticamente no evento do dia da integração.',
-  rules:['A pessoa na fila vê a posição e pode sair quando quiser.','A equipe chama uma pessoa, ou os próximos N até as vagas livres.','O dia da integração é um evento do tipo Integração, nunca público.','Cada pessoa aceita vira uma inscrição interna e gratuita nesse evento.'],
+  rules:['A pessoa na fila vê a posição e pode sair quando quiser.','A equipe chama uma pessoa, ou os próximos N até as vagas livres.','O dia da integração é um evento do tipo Integração, fora da agenda pública. Com os pedidos abertos, o convite no app mostra data, horário e local a quem ainda não é membro.','Cada pessoa aceita vira uma inscrição interna e gratuita nesse evento.'],
   nodes:[
    ['h','Fila de espera'],
    ['s','pessoa','Entra na fila','Automático, quando o pedido não tem vaga, prazo ou integração aberta.'],
    ['s','lider','Chama da fila','Uma pessoa, ou os próximos N, até o número de vagas livres.'],
    ['s','alva','Vira pedido','A pessoa chamada segue o fluxo normal de aceite.'],
    ['h','Dia da integração'],
-   ['s','lider','Cria o evento do dia','Na ficha da integração: data e horário (café, apresentação dos pastores e líderes, almoço).'],
+   ['s','lider','Informa o dia ao criar a integração','Data, horário e local (café, apresentação dos pastores e líderes, almoço). O Alva cria o evento e reserva a sala.'],
    ['s','alva','Inscreve os aceitos','Cada pessoa aceita ganha uma inscrição interna e gratuita. Isso dá a contagem para o almoço.'],
    ['s','lider','Faz o check-in','No dia, a presença é marcada como em qualquer evento.'],
    ['e','Integrado','O processo da pessoa (etapas e conclusão) continua sendo da Integração.']]},

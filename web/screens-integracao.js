@@ -180,6 +180,7 @@ function saveISec(e){e.preventDefault();const f=e.target,g=ibyId(S.integ),k=f.da
  const n=f.querySelector('[name=n]');if(n&&!n.value.trim()){n.closest('.fld').classList.add('bad');n.parentNode.querySelector('.err').textContent='Informe um nome';n.focus();return;}
  const l=f.querySelector('[name=link]');if(l&&l.value&&!/^https:\/\/chat\.whatsapp\.com\//.test(l.value)){l.closest('.fld').classList.add('bad');l.parentNode.querySelector('.err').textContent='Use um link de convite do WhatsApp (chat.whatsapp.com/…)';l.focus();return;}
  const dt=f.querySelector('[name=date]'),cl=f.querySelector('[name=close]');if(dt&&cl&&dt.value&&cl.value&&cl.value<dt.value){cl.closest('.fld').classList.add('bad');cl.parentNode.querySelector('.err').textContent='O fechamento não pode ser antes da abertura';cl.focus();return;}
+ const day=g.ev&&eById(g.ev)?eById(g.ev).d:'';if(cl&&day&&cl.value>=day){cl.closest('.fld').classList.add('bad');cl.parentNode.querySelector('.err').textContent=`As inscrições têm que fechar antes do dia da integração (${dBR(day)})`;cl.focus();return;}
  const b=f.querySelector('button[type=submit]');b.classList.add('busy');
  setTimeout(()=>{ISECS[k].f.forEach(x=>{if(fd.has(x[0]))g[x[0]]=fd.get(x[0]);});S.iedit=null;render();toast(`${ISECS[k].t} atualizadas`);},800);}
 function curToggle(e){const g=ibyId(S.integ),on=e.target.checked,other=INTEGS.find(x=>x.current&&x!==g);
@@ -190,11 +191,8 @@ function curToggle(e){const g=ibyId(S.integ),on=e.target.checked,other=INTEGS.fi
 /* ---------- evento do dia da integração (tipo "Integração" na Agenda, não público) ----------
    Quem foi aceito entra como inscrito do evento; a lista é lida da integração (aceitar, remover e chamar da fila refletem sozinhos). */
 const igIn=g=>g.ppl.filter(p=>p.st!=='pendente');
-/* integrações que podem receber um evento: atuais e ainda sem evento ativo (uma por integração) */
-const igOpenList=()=>INTEGS.filter(g=>g.current&&!(g.ev&&eById(g.ev)));
-const igPick=F=>{const l=igOpenList();return l.length?`<label class="fld wide"><span class="fl">Integração</span><span class="selw"><select data-k="ig">${l.map(g=>`<option value="${g.id}" ${F.ig===g.id?'selected':''}>${esc(g.n)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="hint">Cada integração tem um só evento. Quem for aceito entra como inscrito.</span></label>`:`<p class="hint wide">${ic('info',13,2)} Não há integração atual sem evento. Crie uma em Pessoas › Integração ou exclua o evento da atual.</p>`;};
 const igiCount=e=>{const g=ibyId(e.ig);return g?igIn(g).length:0;};
-const igEvBtn=g=>g.ev&&eById(g.ev)?`<button class="btn sec" data-a="igEvOpen" data-v="${g.id}">${ic('calendar',15)}Ver evento</button>`:g.current?`<button class="btn sec" data-a="igEvNew">${ic('calendar',15)}Criar evento da integração</button>`:'';
+const igEvBtn=g=>g.ev&&eById(g.ev)?`<button class="btn sec" data-a="igEvOpen" data-v="${g.id}">${ic('calendar',15)}Ver evento</button>`:`<button class="btn sec" data-a="igDay">${ic('calendar',15)}Informar o dia</button>`;
 function igiTab(e){
  const g=ibyId(e.ig);if(!g)return '<section class="card pc"><div class="soft-empty"><p>Integração não encontrada.</p></div></section>';
  const l=igIn(g);
@@ -202,20 +200,72 @@ function igiTab(e){
   ${l.length?`<div class="trow im thead"><span>Pessoa</span><span></span><span>Situação na integração</span><span></span></div>${l.map(p=>`<div class="trow im"><span class="tn">${pAv(p)}<span><b>${esc(p.n)}</b></span></span><span></span><span class="ts"><span class="stp" style="--c:${IST[p.st][1]};--b:${IST[p.st][2]}"><i></i>${IST[p.st][0]}</span></span><span></span></div>`).join('')}`:`<div class="mempty"><p>Ninguém aceito ainda.</p><span>Quem for aceito na integração entra aqui sozinho.</span></div>`}
   <div class="tfoot"><span>Quem é aceito entra como inscrito; quem é removido sai. Para mudar a lista, use a Integração.</span></div></section>`;
 }
+/* "Nova integração" (e "Informar o dia", só o passo Dia e local): passo a passo e componentes do Novo evento; horário e local vêm de screens-agenda.js */
+function igDayEvent(g,F){const t='Integração '+g.n,ev=EV({kind:'evento',t,type:'Integração',d:F.start,time:hm(F.f),end:F.to,place:evPlaceOf(F),rooms:F.rooms.slice(),min:'Integração',ig:g.id});EVTS.push(ev);g.ev=ev.id;
+ F.rooms.forEach(id=>RESERVAS.push(Object.assign(RV(id,F.start,F.f,F.to,+g.limit||0,'Evento · Integração',t),{ev:ev.id})));return ev;}
+function igWizard(g){
+ const cur=INTEGS.find(x=>x.current);
+ const F=Object.assign(qdInit({f:'08:00',to:'13:00'}),{n:'Outubro/2026',resp:'',contact:'',link:'',date:'2026-10-16',close:'2026-10-31',limit:INTR.max||'',cur:true,rooms:[],other:false,addr:''});
+ const steps=g?[['day','Dia e local']]:[['about','Sobre'],['req','Pedidos'],['day','Dia e local'],['rev','Revisão']];
+ let i=0,reach=0;
+ const HINT={about:'Nome, responsável e grupo',req:'Quando a integração recebe pedidos',day:'Quando e onde a integração acontece',rev:'Confira antes de salvar'};
+ const body=k=>{
+  if(k==='about')return `<div class="evs-g">
+   <label class="fld wide"><span class="fl">Nome da integração</span><input data-k="n" value="${esc(F.n)}" autocomplete="off"><span class="err"></span></label>
+   <label class="fld"><span class="fl">Responsável</span><span class="selw"><select data-k="resp"><option value="">Sem responsável</option>${MEMBERS.filter(m=>m.tit&&m.ph).map(m=>`<option value="${m.id}" ${F.resp===m.id?'selected':''}>${esc(m.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>
+   <label class="fld"><span class="fl">Contato</span><input data-k="contact" type="url" value="${esc(F.contact)}" placeholder="Preenchido pelo responsável"></label>
+   <label class="fld wide"><span class="fl">Link do grupo <small>opcional</small></span><input data-k="link" type="url" value="${esc(F.link)}" placeholder="https://chat.whatsapp.com/…"><span class="err"></span></label></div>`;
+  if(k==='req')return `<div class="evs-g">
+   <label class="fld"><span class="fl">Pedidos abrem em</span><input data-k="date" type="date" value="${F.date}"><span class="err"></span></label>
+   <label class="fld"><span class="fl">Pedidos fecham em</span><input data-k="close" type="date" value="${F.close}"><span class="err"></span></label>
+   <label class="fld wide"><span class="fl">Limite de membros <small>opcional</small></span><input data-k="limit" type="number" min="1" inputmode="numeric" placeholder="Sem limite" value="${esc(F.limit)}"></label>
+   <label class="tog wide"><input type="checkbox" data-cur ${F.cur?'checked':''}><span class="sw"></span><span><b>Definir como integração atual</b><small>${cur?`${esc(cur.n)} deixará de receber novos pedidos`:'Novos pedidos entram nesta integração'}</small></span></label></div>`;
+  if(k==='day')return `${qdBlock(F,{noFreq:true,min:[EVTODAY,igAdd(g?g.close:F.close||EVTODAY,1)].sort()[1],time:evTimeRow(F)})}${evWhereHtml(F)}`;
+  const m=byId(F.resp);
+  return `${F.rooms.length?`<div class="sx-note sm" style="--c:var(--st-int)">${ic('check',13,2.4)}<span><small>A reserva das salas é criada em Espaços.</small></span></div>`:''}<div class="evrv"><p class="fl">Revisão</p>
+   ${[['Nome',esc(F.n),'about'],['Responsável',m?esc(m.n):'Sem responsável','about'],['Grupo',F.link?esc(F.link.replace('https://','')):'Não informado','about'],['Pedidos',`${dBR(F.date)} a ${dBR(F.close)}${F.limit?' · até '+esc(F.limit)+' pessoas':' · sem limite'}${F.cur?' · integração atual':''}`,'req'],['Dia',esc(evRecTxt(F,false)),'day'],['Local',esc(evPlaceOf(F)),'day']].map(([l,v,go])=>`<div class="evrv-r"><span>${l}</span><b>${v}</b><button type="button" class="lnk" data-jump="${go}">Editar</button></div>`).join('')}</div>`;};
+ openDlg(`<div id="igW"></div>`,'lg evs');
+ const W=$('#igW');
+ const draw=()=>{const k=steps[i][0],last=i===steps.length-1;
+  W.innerHTML=`${dlgHead(g?'Informar o dia':'Nova integração',g?esc(g.n):HINT[k])}
+   ${g?'':`<div class="evs-steps">${steps.map(([,l],n)=>`<button type="button" class="evs-st ${n<i?'done':''} ${n===i?'on':''}" data-go="${n}" ${n>reach?'disabled':''}><span>${n<i?ic('check',11,3):n+1}</span><em>${l}</em></button>`).join('<i class="evs-ln"></i>')}</div>`}
+   <div class="evs-body">${body(k)}</div>
+   <div class="dfoot evs-foot"><button type="button" class="btn sec" ${i?'data-back':'data-a="closeDlg"'}>${i?ic('chevL',14,2)+'Voltar':'Cancelar'}</button><button type="button" class="btn pri" data-next>${last?(g?'Salvar':'Criar integração'):'Continuar'+ic('arrowR',14,2)}</button></div>`;};
+ /* devolve [campo, mensagem] do primeiro problema do passo, ou null */
+ const check=k=>{
+  if(k==='about'){const n=F.n.trim();if(!n)return ['[data-k=n]','Informe um nome'];if(INTEGS.some(x=>norm(x.n)===norm(n)))return ['[data-k=n]','Já existe uma integração com esse nome'];if(F.link&&!/^https:\/\/chat\.whatsapp\.com\//.test(F.link))return ['[data-k=link]','Use um link de convite do WhatsApp'];}
+  if(k==='req'){if(!F.date)return ['[data-k=date]','Escolha a data de abertura'];if(!F.close)return ['[data-k=close]','Escolha a data de fechamento'];if(F.close<F.date)return ['[data-k=close]','O fechamento não pode ser antes da abertura'];}
+  if(k==='day'){if(!F.start)return ['[data-k=start]','Escolha a data'];if(F.start<EVTODAY)return ['[data-k=start]','A data não pode ser anterior a hoje'];const cl=g?g.close:F.close;if(F.start<=cl)return ['[data-k=start]',`Escolha uma data depois do fim das inscrições (${dBR(cl)})`];if(!F.f||!F.to||mm(F.to)<=mm(F.f))return ['[data-k=to]','Termina antes de começar'];
+   if(!F.rooms.length&&!F.other)return ['','Escolha onde vai ser'];if(F.other&&!F.addr.trim())return ['[data-k=addr]','Informe o endereço'];if(F.rooms.some(id=>evRoomSt2(slById(id),F).k==='bad'))return ['.evf-sum',''];}
+  return null;};
+ const show=([sel,msg])=>{if(!sel)return toast(msg);const el=W.querySelector(sel);if(!el)return;if(sel==='.evf-sum'){el.classList.remove('shk');void el.offsetWidth;el.classList.add('shk');return;}const fl=el.closest('.fld');fl.classList.add('bad');const er=fl.querySelector('.err');if(er)er.textContent=msg;el.focus();};
+ const save=bt=>{bt.classList.add('busy');setTimeout(()=>{
+  if(g){igDayEvent(g,F);closeDlg();render();toast(`Dia informado: ${dBR(F.start)}`);return;}
+  const n=F.n.trim(),ng=mkInteg(n,F.date,F.f,0,0,{close:F.close,aceitos:0,pend:0,link:F.link,resp:F.resp,contact:F.contact,limit:F.limit});if(F.cur){INTEGS.forEach(x=>x.current=false);ng.current=true;}INTEGS.unshift(ng);igDayEvent(ng,F);
+  let called=0;const waiting=IGFILA.length;if(ng.current&&waiting&&INTR.aceite==='auto')called=igCallIds(IGFILA.map(x=>x.id));closeDlg();S.active='integracao';S.evt=null;S.integ=ng.id;S.itab='det';render();window.scrollTo({top:0});
+  toast(`${n} criada${ng.current?' e definida como atual':''}.${waiting?(called?` ${called} ${called===1?'pessoa foi chamada':'pessoas foram chamadas'} da fila (aceite automático).`:ng.current?` ${waiting} ${waiting===1?'pessoa espera':'pessoas esperam'} na fila: chame em Fila de espera.`:''):''}`);},700);};
+ W.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.go!=null){i=+t.dataset.go;draw();return;}
+  if(t.dataset.jump){i=steps.findIndex(x=>x[0]===t.dataset.jump);draw();return;}
+  if(t.hasAttribute('data-back')){i--;draw();return;}
+  if(t.hasAttribute('data-next')){const r=check(steps[i][0]);if(r)return show(r);
+   if(i<steps.length-1){i++;reach=Math.max(reach,i);draw();W.closest('.dlg').scrollTop=0;return;}
+   const bad=steps.findIndex(x=>check(x[0]));if(bad>=0){i=bad;draw();return show(check(steps[bad][0]));}
+   save(t);}});
+ W.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.room){F.rooms=t.checked?[...F.rooms,t.dataset.room]:F.rooms.filter(x=>x!==t.dataset.room);draw();return;}
+  if(t.hasAttribute('data-other')){F.other=t.checked;draw();return;}
+  if(t.hasAttribute('data-cur')){F.cur=t.checked;return;}
+  const k=t.dataset.k;if(!k)return;
+  if(k==='f'&&F.f&&F.to){const dur=mm(F.to)-mm(F.f);F.f=t.value;if(dur>0&&t.value)F.to=tt(Math.min(1439,mm(t.value)+dur));}else F[k]=t.value;
+  if(k==='resp'){const m=byId(t.value);F.contact=m?'https://wa.me/55'+m.ph.replace(/\D/g,''):'';W.querySelector('[data-k=contact]').value=F.contact;}
+  if(['start','f','to'].includes(k))draw();});
+ W.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;F[k]=t.value;t.closest('.fld')?.classList.remove('bad');
+  if(k==='addr'){const s2=W.querySelector('#evSum2');if(s2)s2.innerHTML=evWhereSum(F);}});
+ draw();setTimeout(()=>W.querySelector('[data-k=n]')?.focus(),80);
+}
 const IA={
- igEvNew:()=>{const g=ibyId(S.integ);if(!g)return;const n=igIn(g).length;
-  openDlg(`${dlgHead('Criar evento da integração',`É o dia em que a integração acontece. Não aparece no app nem no site. ${n===1?'A pessoa aceita entra':'As '+n+' pessoas aceitas entram'} como inscrita${n===1?'':'s'}.`)}
-   <form class="fgrid" id="igEvF" novalidate style="grid-template-columns:1fr 1fr">
-    <label class="fld wide"><span class="fl">Título</span><input name="t" value="Integração ${esc(g.n)}" autocomplete="off"><span class="err"></span></label>
-    <label class="fld"><span class="fl">Data</span><input name="d" type="date" value="${igAdd(g.close,7)}"><span class="err"></span></label>
-    <label class="fld"><span class="fl">Horário</span><input name="time" type="time" value="${g.time||'08:00'}"></label>
-    <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Criar evento</button></div></form>`,'sm');
-  const f=$('#igEvF');f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));
-  f.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(f),d=fd.get('d'),t=fd.get('t').trim();
-   const bad=(nm,m)=>{const i=f.querySelector(`[name=${nm}]`);i.closest('.fld').classList.add('bad');i.closest('.fld').querySelector('.err').textContent=m;i.focus();};
-   if(!t)return bad('t','Informe o título');if(!d)return bad('d','Escolha a data');if(d<CE_TODAY)return bad('d','A data não pode ser anterior a hoje');
-   f.querySelector('[type=submit]').classList.add('busy');
-   setTimeout(()=>{const ev=EV({kind:'evento',t,type:'Integração',d,time:(fd.get('time')||'08:00').replace(':00','h').replace(/^0/,''),place:'Salão social',min:'Integração',ig:g.id});EVTS.push(ev);g.ev=ev.id;closeDlg();render();toast(`Evento criado para ${dBR(d)} com ${igIn(g).length} ${igIn(g).length===1?'inscrito':'inscritos'}`);},600);});},
+ igDay:()=>{const g=ibyId(S.integ);if(g&&!(g.ev&&eById(g.ev)))igWizard(g);},
  igEvOpen:v=>{const g=ibyId(v),e=g&&eById(g.ev);if(!e)return;S.evFrom='calendario';S.evt=e.id;S.etab='det';S.active='calendario';render();window.scrollTo({top:0});},
  igGoto:v=>{S.active='integracao';S.integ=v;S.itab='membros';S.evt=null;render();window.scrollTo({top:0});},
  igFamOk:v=>toast('Pedido aprovado (demonstração)'),igFamNo:v=>{const p=IGFAM.find(x=>x.id===v);sxDlg('Recusar pedido',esc(p.n)+' · '+(p.k==='vinculo'?'vínculo':'remoção')+' pedido por '+esc(p.q),sxF('Motivo','<input name="w" maxlength="200" placeholder="Ex.: não conseguimos confirmar o parentesco" autocomplete="off">','O motivo fica registrado no pedido.'),sxOk('Recusar pedido'));const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();sxClr(f);if(!f.w.value.trim())return sxErr(f,'w','Informe o motivo');closeDlg();toast('Pedido recusado (demonstração)');};},
@@ -249,24 +299,6 @@ const IA={
    <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Criar etapa</button></div></form>`,'sm');
   $('#stF').addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(e.target),t=fd.get('t').trim();if(!t){const i=e.target.querySelector('[name=t]');i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent='Dê um nome à etapa';i.focus();return;}
    const b=e.target.querySelector('[type=submit]');b.classList.add('busy');setTimeout(()=>{const g=ibyId(S.integ);g.steps.push({id:g.id+'s'+Date.now(),t,w:fd.get('w')||'—',date:fd.get('date')});closeDlg();render();toast(`Etapa “${t}” criada`);},600);});},
- addInteg:()=>{const next='Outubro/2026';openDlg(`${dlgHead('Nova integração','Os novos pedidos feitos pelo app entram na integração atual.')}
-  <form class="fgrid" id="igF" novalidate style="grid-template-columns:1fr 1fr">
-   <label class="fld wide"><span class="fl">Nome da integração</span><input name="n" value="${next}" autocomplete="off"><span class="err"></span></label>
-   <label class="fld"><span class="fl">Pedidos abrem em</span><input name="date" type="date" value="2026-10-16"><span class="err"></span></label>
-   <label class="fld"><span class="fl">Pedidos fecham em</span><input name="close" type="date" value="2026-10-31"><span class="err"></span></label>
-   <label class="fld wide"><span class="fl">Limite de membros <small>opcional</small></span><input name="limit" type="number" min="1" inputmode="numeric" placeholder="Sem limite" value="${INTR.max||''}"><span class="err"></span></label>
-   <p class="fsec wide">${ic('message',15)}Comunicação via WhatsApp</p>
-   <label class="fld wide"><span class="fl">Link do grupo <small>opcional</small></span><input name="link" type="url" placeholder="https://chat.whatsapp.com/…"><span class="err"></span></label>
-   <label class="fld"><span class="fl">Responsável</span><span class="selw"><select name="resp" id="igResp"><option value="">Sem responsável</option>${MEMBERS.filter(m=>m.tit&&m.ph).map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>
-   <label class="fld"><span class="fl">Contato</span><input name="contact" id="igCt" type="url" placeholder="Preenchido pelo responsável"></label>
-   <label class="tog wide"><input type="checkbox" name="cur" id="igCur" checked><span class="sw"></span><span><b>Definir como integração atual</b><small id="igCurNote">${INTEGS.find(g=>g.current)?`${INTEGS.find(g=>g.current).n} deixará de receber novos pedidos`:'Novos pedidos entram nesta integração'}</small></span></label>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Criar integração</button></div></form>`);
-  const f=$('#igF');$('#igResp').addEventListener('change',e=>{const m=byId(e.target.value);$('#igCt').value=m?'https://wa.me/55'+m.ph.replace(/\D/g,''):'';});
-  f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));
-  f.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(f);let ok=true;const bad=(n,m)=>{const i=f.querySelector(`[name=${n}]`);i.closest('.fld').classList.add('bad');i.closest('.fld').querySelector('.err').textContent=m;if(ok)i.focus();ok=false;};
-   const n=fd.get('n').trim();if(!n)bad('n','Informe um nome');else if(INTEGS.some(g=>norm(g.n)===norm(n)))bad('n','Já existe uma integração com esse nome');
-   if(!fd.get('date'))bad('date','Escolha a data de abertura');if(!fd.get('close'))bad('close','Escolha a data de fechamento');else if(fd.get('date')&&fd.get('close')<fd.get('date'))bad('close','O fechamento não pode ser antes da abertura');const lk=fd.get('link');if(lk&&!/^https:\/\/chat\.whatsapp\.com\//.test(lk))bad('link','Use um link de convite do WhatsApp');if(!ok)return;
-   const b=f.querySelector('[type=submit]');b.classList.add('busy');
-   setTimeout(()=>{const g=mkInteg(n,fd.get('date'),'08:00',0,0,{close:fd.get('close'),aceitos:0,pend:0,link:lk,resp:fd.get('resp'),contact:fd.get('contact'),limit:fd.get('limit')});if(fd.get('cur')){INTEGS.forEach(x=>x.current=false);g.current=true;}INTEGS.unshift(g);let called=0;const waiting=IGFILA.length;if(g.current&&waiting&&INTR.aceite==='auto')called=igCallIds(IGFILA.map(x=>x.id));closeDlg();S.integ=g.id;S.itab='det';render();toast(`${n} criada${g.current?' e definida como atual':''}.${waiting?(called?` ${called} ${called===1?'pessoa foi chamada':'pessoas foram chamadas'} da fila (aceite automático).`:g.current?` ${waiting} ${waiting===1?'pessoa espera':'pessoas esperam'} na fila: chame em Fila de espera.`:''):''}`);},900);});},
+ addInteg:()=>igWizard(),
 };
 

@@ -34,6 +34,7 @@ const IC = {
   ticket: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   out: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -41,7 +42,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] |
 /* ---------- estado e persistência ---------- */
 const KEY = 'alva-pdv-v1';
 const S = {
-  screen: 'login', loginStep: 'cred', loginErr: '', tema: 'noite', online: true, user: null, lojaId: null,
+  screen: 'login', loginStep: 'cred', loginErr: '', tema: 'noite', online: true, user: null, userEmail: null, ops: [], pin: null, locked: false, lojaId: null,
   itemsByLoja: null, cat: 'Todos', q: '', cart: [], disc: { t: 'v', v: 0 }, sales: [], seq: 0, cache: null,
   cfg: { printer: 'none', paper: '80', mach: 'none', maq: '', tested: {}, head: 'Alva Sede', foot: 'Obrigado e que Deus abençoe!', askEmail: true },
   scanSel: '', synclog: [], catver: 0, lastSales: null, lastCheck: null, nextAt: Date.now() + SYNC_S * 1000, sending: false, pdvs: null, maqs: null, blockWhy: 'removed', term: null, setup: null, regOk: true, hi: 0, test: null, protoFail: false, panel: 'cart', discOpen: false, priceEdit: null, railOpen: false, lastSale: null, afterSync: 'sale', filter: 'todas', pq: '', pcat: 'Todas', lastScan: '', pay: null, modal: null, voucher: null, vErr: '', vTry: '', vouchers: null, vAt: null, clock: { off: 0, at: null, bad: false, logged: false }, protoDrift: false, tpl: null, tplAt: null, ver: APP_VER, updCheck: null, protoTpl: false, protoAdmin: true, protoUpd: 'none', refundQ: []
@@ -49,7 +50,7 @@ const S = {
 function load() {
   try {
     const j = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (j) { S.tema = j.tema || 'noite'; S.sales = j.sales || []; S.seq = j.seq || 0; S.cache = j.cache || null; S.cfg = Object.assign(S.cfg, j.cfg || {}); S.itemsByLoja = j.itemsByLoja || null; S.user = j.user || null; S.term = j.term || null; S.pdvs = j.pdvs || null; S.maqs = j.maqs || null; S.synclog = j.synclog || []; S.catver = j.catver || 0; S.lastSales = j.lastSales || null; S.vouchers = j.vouchers || null; S.vAt = j.vAt || null; S.tpl = j.tpl || null; S.tplAt = j.tplAt || null; S.ver = j.ver || APP_VER; }
+    if (j) { S.tema = j.tema || 'noite'; S.sales = j.sales || []; S.seq = j.seq || 0; S.cache = j.cache || null; S.cfg = Object.assign(S.cfg, j.cfg || {}); S.itemsByLoja = j.itemsByLoja || null; S.user = j.user || null; S.userEmail = j.userEmail || null; S.ops = j.ops || []; S.term = j.term || null; S.pdvs = j.pdvs || null; S.maqs = j.maqs || null; S.synclog = j.synclog || []; S.catver = j.catver || 0; S.lastSales = j.lastSales || null; S.vouchers = j.vouchers || null; S.vAt = j.vAt || null; S.tpl = j.tpl || null; S.tplAt = j.tplAt || null; S.ver = j.ver || APP_VER; }
   } catch (e) { /* sem armazenamento: segue em memória */ }
   if (!S.itemsByLoja) seedItems();
   if (!S.vouchers) S.vouchers = {};
@@ -62,7 +63,7 @@ function seedItems() {
   S.itemsByLoja = {};
   for (const k of Object.keys(CATALOG)) S.itemsByLoja[k] = CATALOG[k].map(([code, name, cat, price, stock]) => ({ id: code, code, name, cat, price, stock }));
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ tema: S.tema, sales: S.sales, seq: S.seq, cache: S.cache, cfg: S.cfg, itemsByLoja: S.itemsByLoja, user: S.user, term: S.term, pdvs: S.pdvs, maqs: S.maqs, synclog: S.synclog, catver: S.catver, lastSales: S.lastSales, vouchers: S.vouchers, vAt: S.vAt, tpl: S.tpl, tplAt: S.tplAt, ver: S.ver })); } catch (e) { /* ok */ } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ tema: S.tema, sales: S.sales, seq: S.seq, cache: S.cache, cfg: S.cfg, itemsByLoja: S.itemsByLoja, user: S.user, userEmail: S.userEmail, ops: S.ops, term: S.term, pdvs: S.pdvs, maqs: S.maqs, synclog: S.synclog, catver: S.catver, lastSales: S.lastSales, vouchers: S.vouchers, vAt: S.vAt, tpl: S.tpl, tplAt: S.tplAt, ver: S.ver })); } catch (e) { /* ok */ } }
 const items = () => S.itemsByLoja[S.lojaId || (S.setup && S.setup.lojaId)] || [];
 const loja = () => LOJAS.find(l => l.id === S.lojaId) || LOJAS[0];
 function logSync(kind, ok, msg) { S.synclog.unshift({ at: Date.now(), kind, ok, msg }); if (S.synclog.length > 80) S.synclog.length = 80; save(); }
@@ -88,7 +89,10 @@ function calc() {
   const d = S.disc.t === 'p' ? round2(base * Math.min(100, S.disc.v) / 100) : Math.min(base, S.disc.v);
   return { sub, vd, disc: d, total: round2(base - d), qty: S.cart.reduce((a, l) => a + l.qty, 0) };
 }
-const vouchersAtivos = lojaId => (VOUCHERS[lojaId] || []).filter(v => v.ativo && v.dias >= 0 && (v.limite == null || v.usos < v.limite)).map(v => Object.assign({}, v, { ate: Date.now() + v.dias * 864e5 }));
+/* o PDV baixa ativos, pausados e ainda não iniciados (vencidos e esgotados não precisam) */
+const vouchersBaixados = lojaId => (VOUCHERS[lojaId] || []).filter(v => v.dias >= 0 && (v.limite == null || v.usos < v.limite)).map(v => Object.assign({}, v, { de: Date.now() + (v.inicio || 0) * 864e5, ate: Date.now() + v.dias * 864e5 }));
+/* motivo da recusa de um voucher baixado ('' = pode usar) */
+const vRecusa = v => !v.ativo ? 'Este voucher está pausado.' : v.de > Date.now() ? 'Este voucher só começa a valer em ' + dmy0(v.de) + '.' : v.ate < Date.now() ? 'Este voucher venceu em ' + dmy0(v.ate) + '.' : '';
 const dateFromDias = d => { const t = new Date(Date.now() + d * 864e5); return pad(t.getDate(), 2) + '/' + pad(t.getMonth() + 1, 2) + '/' + t.getFullYear(); };
 const fmtOff = off => { const a = Math.abs(off), s = off >= 0 ? '+' : '−'; return s + (a >= 60000 ? Math.floor(a / 60000) + ' min ' + Math.round((a % 60000) / 1000) + ' s' : (a / 1000).toFixed(1).replace('.', ',') + ' s'); };
 function clockCheck(manual) {
@@ -104,26 +108,26 @@ function validateVoucher(raw) {
   if (!S.cart.length) return;
   if (!code) { S.vErr = 'Digite o código do voucher.'; render(); return; }
   const lj = S.lojaId;
-  { const lv = ((S.vouchers || {})[lj] || []).find(x => x.code === code); if (lv && lv.ate >= Date.now()) return applyVoucher(lv, 'lista baixada'); }
-  if (S.online) {
+  const lv = ((S.vouchers || {})[lj] || []).find(x => x.code === code);
+  if (lv) {
+    S.vErr = vRecusa(lv);
+    if (!S.vErr) return applyVoucher(lv, S.online ? 'lista baixada' : 'lista baixada, sem internet');
+  } else if (S.online) {
     const v = (VOUCHERS[lj] || []).find(x => x.code === code);
     if (!v) S.vErr = 'Voucher não encontrado nesta loja.';
     else if (!v.ativo) S.vErr = 'Este voucher está pausado.';
+    else if (v.inicio > 0) S.vErr = 'Este voucher só começa a valer em ' + dateFromDias(v.inicio) + '.';
     else if (v.dias < 0) S.vErr = 'Este voucher venceu em ' + dateFromDias(v.dias) + '.';
     else if (v.limite != null && v.usos >= v.limite) S.vErr = 'Este voucher já foi usado o máximo de vezes.';
     else return applyVoucher(v, 'conferido no Alva');
-  } else {
-    const v = ((S.vouchers || {})[lj] || []).find(x => x.code === code);
-    if (!v) S.vErr = 'Sem internet: este código não está na lista baixada' + (S.vAt ? ' em ' + dmy(S.vAt) : '') + '.';
-    else if (v.ate < Date.now()) S.vErr = 'Este voucher venceu.';
-    else return applyVoucher(v, 'lista baixada, sem internet');
-  }
+  } else S.vErr = 'Sem internet: este código não está na lista baixada' + (S.vAt ? ' em ' + dmy(S.vAt) : '') + '.';
   render();
 }
 function autoVoucher(raw) {
   const code = String(raw || '').trim().toUpperCase(); if (code.length < 3 || !S.cart.length || S.voucher) return;
   const list = (S.vouchers || {})[S.lojaId] || [], ex = list.find(x => x.code === code);
-  if (!ex || ex.ate < Date.now() || list.some(x => x.code !== code && x.code.startsWith(code))) return;
+  if (!ex || list.some(x => x.code !== code && x.code.startsWith(code))) return;
+  if (vRecusa(ex)) { validateVoucher(code); const i = $('#vcode'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   applyVoucher(ex, 'lista baixada');
 }
 const bgNote = () => { if (!S.term) return ''; const p = pending(); return 'Sincronização em segundo plano ativa' + (p ? ': ' + p + (p === 1 ? ' venda aguardando envio' : ' vendas aguardando envio') : '.') + (S.online ? '' : ' Sem internet: tenta de novo sozinha.'); };
@@ -164,12 +168,15 @@ function render() {
   document.documentElement.setAttribute('data-tema', S.tema);
   renderProto();
   const app = $('#app');
-  if (S.screen === 'login') app.innerHTML = loginView();
+  if (S.locked && !APP_SCREENS.includes(S.screen)) S.locked = false;
+  if (S.locked) app.innerHTML = lockView();
+  else if (S.screen === 'login') app.innerHTML = loginView();
   else if (S.screen === 'setup') app.innerHTML = setupView();
   else if (S.screen === 'blocked') app.innerHTML = blockedView();
   else if (S.screen === 'sync') { app.innerHTML = syncView(); runSync(); }
   else app.innerHTML = shell(S.screen === 'sale' ? saleView() : S.screen === 'sales' ? salesView() : S.screen === 'products' ? productsView() : S.screen === 'cats' ? catsView() : S.screen === 'vouchers' ? vouchersView() : S.screen === 'synclog' ? syncLogView() : configView());
   if (S.screen === 'sale') { const c = $('#code'); if (c) { c.value = S.q; if (!S.modal) c.focus(); } }
+  { const p = $('#pin') || $('#pin1'); if (p) p.focus(); }
 }
 function renderProto() {
   const sel = (items() && items().length ? items() : S.itemsByLoja.sede);
@@ -182,6 +189,8 @@ function renderProto() {
    <span class="sw" role="switch" aria-pressed="${S.protoTpl}" tabindex="0" data-a="toggleTpl"><i></i>Modelo do comprovante alterado no Alva</span>
    <button class="pb" data-a="toggleUpd" type="button">Atualização: ${S.protoUpd === 'none' ? 'em dia' : S.protoUpd === 'opt' ? 'nova versão' : 'obrigatória'}</button>
    <button class="pb" data-a="movePdv" type="button">Simular: PDV registrado em outra máquina</button>
+   <button class="pb" data-a="idleSim" type="button">Simular: caixa parado</button>
+   <button class="pb" data-a="pinExpire" type="button">Simular: acesso vencido</button>
    <span>Leitor:</span><select id="scanSel" aria-label="Produto para passar no leitor">${sel.map(i => `<option value="${i.code}" ${S.scanSel === i.code ? 'selected' : ''}>${esc(i.name)} · ${i.code}</option>`).join('')}</select>
    <button class="pb" data-a="scanSim" type="button">Passar no leitor</button><button class="pb" data-a="scanBad" type="button">Código desconhecido</button>
    <span class="grow"></span>
@@ -216,16 +225,74 @@ function termCard() {
   return `<div class="termcard"><span class="ti">${ic('box')}</span><div><b>${esc(loja().nome)}</b><small>${esc(igrejaNome())} · ${esc(S.term.org)}</small></div><code>${esc(S.term.code)}</code></div>`;
 }
 function loginView() {
-  const cached = S.cache && S.user;
   const card = S.term ? termCard() : `<div class="termcard off"><span class="ti">${ic('box')}</span><div><b>Terminal ainda não configurado</b><small>O modo demonstração já vem pronto. Para vender de verdade, configure o terminal.</small></div></div>`;
-  return `<div class="login">${heroHTML()}<div class="form"><h2>Entrar</h2>${card}
-      ${!S.online ? `<div class="banner">${ic('wifioff')}<span>${cached ? 'Sem internet. Dá para entrar com os dados do último acesso.' : 'Sem internet. O primeiro acesso precisa de conexão.'}</span></div>` : ''}
-      ${S.loginErr ? `<div class="banner">${ic('x')}<span>${esc(S.loginErr)}</span></div>` : ''}
-      <div class="field"><label for="em">E-mail</label><input class="inp" id="em" type="email" autocomplete="username" placeholder="voce@${esc(igrejaObj().dominio)}"></div>
-      <div class="field"><label for="pw">Senha</label><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Qualquer senha, é um protótipo"></div>
-      <button class="btn pri lg" data-a="login">Entrar</button><button class="btn lg" data-a="demo">${ic('spark')}Entrar com conta demo</button>
+  return `<div class="login">${heroHTML()}<div class="form">${entryForm(card)}
       ${S.term ? `<p class="note">Só usuários da ${esc(igrejaNome())} entram neste terminal.</p><p class="note bg" id="bgnote">${esc(bgNote())}</p>` : ''}
       <div class="sep2"><button class="btn sm" data-a="reconfig">${ic('gear')}${S.term ? 'Reconfigurar este terminal' : 'Configurar este terminal'}</button></div></div></div>`;
+}
+
+/* ---------- entrar, PIN e bloqueio ----------
+   Primeiro acesso: e-mail e senha (com internet) e criação do PIN. Depois (Sair, fechar o programa ou caixa parado):
+   escolhe o nome e digita o PIN, com ou sem internet. E-mail e senha de novo só se o acesso venceu, se errou o PIN demais ou se esqueceu. */
+const APP_SCREENS = ['sale', 'sales', 'products', 'cats', 'vouchers', 'config', 'synclog'];
+let lastAct = Date.now();
+const opDe = email => S.ops.find(o => o.email === email);
+const nomeDe = email => email.split('@')[0].replace(/\./g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+/* só no protótipo: no app o PIN fica no aparelho, com hash lento e sal, nunca o número em texto */
+const pinHash = (email, pin) => { let h = 5381; for (const c of email + ':' + pin) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+function pinSt() {
+  if (!S.pin) { const o = opDe(S.userEmail) || S.ops[0]; S.pin = { mode: o ? 'pin' : 'email', sel: o ? o.email : '', val: '', n1: '', n2: '', em: '', forgot: '', novo: null }; }
+  return S.pin;
+}
+const precisaSenha = o => !o ? '' : o.venceu ? 'O acesso de ' + o.nome + ' venceu. Entre com e-mail e senha.' : o.tries >= PIN_TRIES ? 'PIN errado ' + PIN_TRIES + ' vezes. Entre com e-mail e senha e crie um PIN novo.' : '';
+const pinField = (id, label, v) => `<div class="field"><label for="${id}">${label}</label><input class="inp pin" id="${id}" type="password" inputmode="numeric" autocomplete="off" maxlength="${PIN_LEN}" value="${esc(v)}"></div>`;
+const senhaFields = email => `<div class="field"><label for="em">E-mail</label><input class="inp" id="em" type="email" autocomplete="username" value="${esc(pinSt().em || email || '')}" placeholder="voce@${esc(igrejaObj().dominio)}" ${S.online ? '' : 'disabled'}></div>
+  <div class="field"><label for="pw">Senha</label><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Qualquer senha, é um protótipo" ${S.online ? '' : 'disabled'}></div>
+  <button class="btn pri lg" data-a="login" ${S.online ? '' : 'disabled'}>Entrar</button>`;
+function entryForm(top) {
+  const P = pinSt(), aviso = t => `<div class="banner">${ic('wifioff')}<span>${t}</span></div>`;
+  const err = S.loginErr ? `<div class="banner">${ic('x')}<span>${esc(S.loginErr)}</span></div>` : '';
+  const back = `<button class="btn ghost sm" data-a="pinBack" style="align-self:flex-start">Voltar</button>`;
+  if (P.mode === 'novo') return `<h2>Crie o seu PIN</h2>${top}
+      <p class="note">${esc(P.novo.nome)}, com este PIN de ${PIN_LEN} números você volta ao caixa, mesmo sem internet. Ele fica só neste computador.</p>${err}
+      ${pinField('pin1', 'Novo PIN (' + PIN_LEN + ' números)', P.n1)}${pinField('pin2', 'Repita o PIN', P.n2)}
+      <button class="btn pri lg" data-a="pinCreate">Salvar o PIN e entrar</button>${back}`;
+  if (P.mode === 'pin') {
+    const o = opDe(P.sel), why = precisaSenha(o);
+    return `<h2>${S.locked ? 'Caixa bloqueado' : 'Entrar'}</h2>${top}
+      ${!S.online ? aviso(why ? 'Sem internet. E-mail e senha só funcionam com conexão.' : 'Sem internet. Entre com o seu PIN.') : ''}
+      <div class="field"><label>Quem vai usar o caixa?</label><div class="lojas">${S.ops.map(x => `<button class="opt" data-a="pinSel" data-v="${esc(x.email)}" aria-pressed="${P.sel === x.email}"><span class="rad"></span><span style="flex:1;min-width:0"><b>${esc(x.nome)}</b><span class="d">${esc(x.email)}</span></span>${precisaSenha(x) ? '<span class="tg wait">Pede e-mail e senha</span>' : ''}</button>`).join('')}</div></div>
+      ${why ? `<div class="banner">${ic('lock')}<span>${esc(why)}</span></div>${err}${senhaFields(o.email)}` : `${err}${pinField('pin', 'PIN', P.val)}<button class="btn pri lg" data-a="pinOk">${S.locked ? 'Desbloquear' : 'Entrar'}</button>`}
+      <div class="tb">${why ? '' : '<button class="btn ghost sm" data-a="pinForgot">Esqueci o PIN</button>'}<span class="grow"></span><button class="btn ghost sm" data-a="pinOther">Outro operador (primeiro acesso)</button></div>`;
+  }
+  return `<h2>${P.forgot ? 'Criar um PIN novo' : 'Entrar'}</h2>${top}
+      ${!S.online ? aviso(S.ops.length ? 'Sem internet. E-mail e senha só funcionam com conexão. Quem já tem PIN neste computador entra com ele.' : 'Sem internet. O primeiro acesso precisa de conexão. Depois dele, dá para entrar com o PIN.') : ''}
+      ${P.forgot ? '<p class="note">Entre com e-mail e senha para criar outro PIN.</p>' : ''}${err}${senhaFields('')}
+      ${P.forgot ? '' : `<button class="btn lg" data-a="demo" ${S.online ? '' : 'disabled'}>${ic('spark')}Entrar com conta demo</button>`}${S.ops.length ? back : ''}`;
+}
+function lockView() {
+  const t = calc();
+  const top = `<p class="note">O caixa ficou parado e bloqueou.${S.cart.length ? ' A venda aberta continua guardada: ' + t.qty + (t.qty === 1 ? ' item, ' : ' itens, ') + brl(t.total) + '.' : ''}</p>`;
+  return `<div class="sync lockwrap"><div class="box">${entryForm(top)}</div></div>`;
+}
+function lockNow() {
+  if (S.locked || !S.term || !S.ops.length || !APP_SCREENS.includes(S.screen)) return false;
+  S.locked = true; S.pin = null; S.loginErr = ''; S.railOpen = false; S.modal = null;
+  const m = $('#modal'); m.classList.remove('on'); m.innerHTML = '';
+  render(); return true;
+}
+/* entra (ou desbloqueia) já conferido; ao desbloquear, volta para a mesma tela, com a venda aberta */
+function enterAs(o) {
+  o.tries = 0; S.user = o.nome; S.userEmail = o.email; S.pin = null; S.loginErr = ''; lastAct = Date.now();
+  if (S.locked) { S.locked = false; save(); render(); return; }
+  enterApp();
+}
+/* e-mail e senha aceitos: renova o acesso; sem PIN neste computador (ou esquecido, ou errado demais), cria um */
+function senhaOk(email, nome) {
+  const P = pinSt(), o = opDe(email); S.loginErr = '';
+  if (o) o.venceu = false;
+  if (!o || P.forgot === email || o.tries >= PIN_TRIES) { Object.assign(P, { mode: 'novo', novo: { email, nome }, n1: '', n2: '' }); save(); return render(); }
+  enterAs(o);
 }
 function setupView() {
   const st = S.setup, steps = ['Super operador', 'Loja', 'PDV deste computador', 'Equipamentos', 'Conclusão'], idx = { cred: 0, target: 1, code: 2, equip: 3, done: 4 }[st.step];
@@ -278,7 +345,7 @@ function blockedView() {
 function enterApp() { S.cat = 'Todos'; S.q = ''; S.hi = 0; S.afterSync = 'sale'; S.screen = 'sync'; save(); render(); }
 function syncView() {
   const n = items().length, c = (CATS[S.lojaId] || []).length;
-  const mq = S.maqs.find(x => x.code === S.cfg.maq), st = [['Configurações', 'PDV, maquininha' + (mq ? ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : '') + ', parâmetros e modelo do comprovante'], ['Categorias', c + ' categorias'], ['Produtos', n + ' itens, com preço e estoque'], ['Vouchers', vouchersAtivos(S.lojaId).length + ' ativos']];
+  const mq = S.maqs.find(x => x.code === S.cfg.maq), st = [['Configurações', 'PDV, maquininha' + (mq ? ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : '') + ', parâmetros e modelo do comprovante'], ['Categorias', c + ' categorias'], ['Produtos', n + ' itens, com preço e estoque'], ['Vouchers', vouchersBaixados(S.lojaId).length + ' vouchers']];
   return `<div class="sync"><div class="box"><div><h2>Baixando os dados da loja</h2><p style="color:var(--muted);margin:6px 0 0">${esc(loja().nome)}. Mudanças no cadastro (maquininha, parâmetros) só valem depois deste download. Depois dele, o PDV vende mesmo sem internet.</p></div>
    ${st.map((s, i) => `<div class="step" id="st${i}"><div class="h"><span>${s[0]}</span><span>${s[1]}</span></div><div class="bar"><i></i></div></div>`).join('')}</div></div>`;
 }
@@ -293,7 +360,7 @@ function runSync() {
   let i = 0;
   const step = () => {
     if (S.screen !== 'sync') return;
-    const el = $('#st' + i); if (!el) { S.cache = { at: Date.now(), loja: S.lojaId }; S.catver++; { const vs = vouchersAtivos(S.lojaId); S.vouchers[S.lojaId] = vs; S.vAt = Date.now(); logSync('Vouchers', true, 'Vouchers ativos baixados: ' + vs.length + ' (pausados, vencidos e esgotados ficam de fora)'); clockCheck(false); } { const mq = S.maqs.find(x => x.code === S.cfg.maq); S.tpl = S.protoTpl ? RECEIPT_ALT : RECEIPT_DEFAULT; S.tplAt = Date.now(); logSync('Configurações', true, 'Configurações baixadas: PDV ' + termCode() + ', maquininha ' + (mq ? mq.code + ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : 'nenhuma') + ', parâmetros do PDV e modelo do comprovante (' + (S.protoTpl ? 'alterado pela igreja' : 'padrão') + ')'); } logSync('Produtos', true, 'Catálogo v' + S.catver + ' baixado: ' + items().length + ' itens (com preço e estoque) e ' + (CATS[S.lojaId] || []).length + ' categorias'); save(); S.screen = S.afterSync || 'sale'; S.afterSync = 'sale'; render(); toast('ok', 'Produtos atualizados.'); return; }
+    const el = $('#st' + i); if (!el) { S.cache = { at: Date.now(), loja: S.lojaId }; S.catver++; { const vs = vouchersBaixados(S.lojaId); S.vouchers[S.lojaId] = vs; S.vAt = Date.now(); logSync('Vouchers', true, 'Vouchers baixados: ' + vs.length + ' (com os pausados e os que ainda não começaram)'); clockCheck(false); } { const mq = S.maqs.find(x => x.code === S.cfg.maq); S.tpl = S.protoTpl ? RECEIPT_ALT : RECEIPT_DEFAULT; S.tplAt = Date.now(); logSync('Configurações', true, 'Configurações baixadas: PDV ' + termCode() + ', maquininha ' + (mq ? mq.code + ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : 'nenhuma') + ', parâmetros do PDV e modelo do comprovante (' + (S.protoTpl ? 'alterado pela igreja' : 'padrão') + ')'); } logSync('Produtos', true, 'Catálogo v' + S.catver + ' baixado: ' + items().length + ' itens (com preço e estoque) e ' + (CATS[S.lojaId] || []).length + ' categorias'); save(); S.screen = S.afterSync || 'sale'; S.afterSync = 'sale'; render(); toast('ok', 'Produtos atualizados.'); return; }
     $('i', el).style.width = '100%'; el.classList.add('done'); i++; syncTimer = setTimeout(step, 520);
   };
   syncTimer = setTimeout(step, 250);
@@ -379,7 +446,7 @@ const payRem = () => Math.max(0, round2(calc().total - payPaid()));
 const payAmt = () => { const a = num(S.pay.amt); return a > 0 ? Math.min(round2(a), payRem()) : payRem(); };
 function openPay() {
   const t = calc(); if (!S.cart.length) return;
-  S.pay = { parts: [], method: 'cash', amt: fmtN(t.total), recv: fmtN(t.total), pix: { state: 'idle' }, tipo: 'Crédito', parc: 1, nsu: '', l4: '', cloud: { state: 'idle' }, manualPix: false, forceSolta: false, tok: 0 };
+  S.pay = { parts: [], method: 'cash', amt: fmtN(t.total), recv: fmtN(t.total), pix: { state: 'idle' }, tipo: 'Crédito', parc: 1, cloud: { state: 'idle' }, manualPix: false, forceSolta: false, tok: 0 };
   S.panel = 'pay'; S.discOpen = false; S.priceEdit = null; renderPay();
 }
 const num = s => { const n = parseFloat(String(s).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
@@ -409,8 +476,7 @@ function payBody() {
       else body += `<div class="wait"><div class="badmark">${ic('x')}</div><b>Pagamento recusado</b><span style="color:var(--muted)">O cartão não foi aprovado. Tente outro cartão ou outra forma.</span><button class="btn pri" data-a="cloudSend">Tentar de novo</button></div>`;
     } else {
       body += `<div class="field"><label>Como o cliente pagou?</label><div class="seg" role="group"><button data-a="tipo" data-v="Crédito" aria-pressed="${p.tipo === 'Crédito'}">Crédito</button><button data-a="tipo" data-v="Débito" aria-pressed="${p.tipo === 'Débito'}">Débito</button></div></div>
-       ${p.tipo === 'Crédito' ? `<div class="field"><label for="parc">Parcelas</label><select class="inp" id="parc">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${p.parc === n ? 'selected' : ''}>${n}x de ${brl(amt / n)}</option>`).join('')}</select></div>` : ''}
-       <div class="two"><div class="field"><label for="nsu">Autorização ou NSU (opcional)</label><input class="inp" id="nsu" value="${esc(p.nsu)}" placeholder="Do comprovante da máquina"></div><div class="field"><label for="l4">Final do cartão (opcional)</label><input class="inp" id="l4" maxlength="4" value="${esc(p.l4)}" placeholder="0000"></div></div>
+       ${p.tipo === 'Crédito' ? `<div class="field"><label for="parc">Parcelas</label><select class="inp" id="parc">${Array.from({ length: PARCELAS_MAX }, (_, i) => i + 1).map(n => `<option value="${n}" ${p.parc === n ? 'selected' : ''}>${n}x de ${brl(amt / n)}</option>`).join('')}</select></div>` : ''}
        <p style="margin:0;color:var(--muted);font-size:12.5px">Maquininha solta: o cliente passa o cartão na máquina e você só registra aqui. Funciona sem internet.</p>`;
     }
   }
@@ -465,12 +531,12 @@ function payInfo0() {
   if (p.method === 'cash') { const r = num(p.recv); return { method: 'Dinheiro', amount: amt, recv: r, troco: round2(r - amt) }; }
   if (p.method === 'pix') return { method: 'Pix', amount: amt, manual: !!p.manualPix, why: p.manualPix ? String(p.pix.why || '').trim() : '' };
   if ((S.cfg.mach === 'nuvem' || S.cfg.mach === 'tef') && !p.forceSolta) return { method: 'Cartão', amount: amt, via: S.cfg.mach === 'tef' ? 'TEF (pinpad)' : 'Mercado Pago Point (nuvem)', tipo: p.cloud.info.tipo, parc: p.cloud.info.parc, brand: p.cloud.info.brand, ref: p.cloud.info.id };
-  return { method: 'Cartão', amount: amt, via: 'Maquininha solta', tipo: p.tipo, parc: p.tipo === 'Crédito' ? p.parc : 1, nsu: p.nsu, l4: p.l4 };
+  return { method: 'Cartão', amount: amt, via: 'Maquininha solta', tipo: p.tipo, parc: p.tipo === 'Crédito' ? p.parc : 1 };
 }
 function addPart() {
   const part = payInfo(), p = S.pay; p.parts.push(part); const rem = payRem();
   if (rem <= 0.004) { finalize(); return; }
-  p.tok++; p.method = 'cash'; p.pix = { state: 'idle' }; p.amt = fmtN(rem); p.recv = fmtN(rem); p.cloud = { state: 'idle' }; p.manualPix = false; p.forceSolta = false; p.nsu = ''; p.l4 = '';
+  p.tok++; p.method = 'cash'; p.pix = { state: 'idle' }; p.amt = fmtN(rem); p.recv = fmtN(rem); p.cloud = { state: 'idle' }; p.manualPix = false; p.forceSolta = false;
   toast('ok', brl(part.amount) + ' registrado em ' + part.method.toLowerCase() + '. Faltam ' + brl(rem) + '.'); renderPay();
 }
 function finalize() {
@@ -534,7 +600,8 @@ function salesView() {
 function openSale(id) {
   const s = S.sales.find(x => x.id === id); if (!s) return;
   openModal(dlg('Venda ' + esc(s.no), `<div class="recbox">${paperHTML(s)}<div class="side">
-    <div>${s.canc ? `<span class="tg bad">Cancelada: ${esc(s.canc.why)}</span>` : ''} ${(!s.sent) ? '<span class="tg wait">Aguardando envio</span>' : '<span class="tg ok">Enviada</span>'}</div>
+    <div>${s.canc ? '<span class="tg bad">Cancelada</span>' : ''} ${(!s.sent) ? '<span class="tg wait">Aguardando envio</span>' : '<span class="tg ok">Enviada</span>'}</div>
+    ${s.canc ? `<div class="divs"><b>Motivo do cancelamento</b><span class="why">${esc(s.canc.why)}</span></div>` : ''}
     ${saleExtra(s)}
     <button class="btn" data-a="receipt" data-v="${s.id}">${ic('printer')}Reimprimir ou enviar por e-mail</button>
     ${s.canc ? '' : `<button class="btn bad" data-a="cancelAsk" data-v="${s.id}">${ic('x')}Cancelar esta venda</button>`}</div></div>`, null), 780);
@@ -542,8 +609,9 @@ function openSale(id) {
 function cancelAsk(id) {
   const s = S.sales.find(x => x.id === id);
   openModal(dlg('Cancelar a venda ' + esc(s.no) + '?', `<p style="margin:0;color:var(--muted)">Os itens voltam ao estoque. ${S.online ? '' : 'Sem internet, o cancelamento também fica aguardando envio.'}</p>
-   <div class="field"><label for="why">Motivo</label><select class="inp" id="why">${['Cliente desistiu', 'Erro de digitação', 'Produto com defeito', 'Outro'].map(x => `<option>${x}</option>`).join('')}</select></div>`,
-   `<button class="btn" data-a="closeModal">Voltar</button><button class="btn bad" data-a="cancelDo" data-v="${s.id}">Cancelar a venda</button>`), 480);
+   <div class="field"><label for="why">Motivo do cancelamento</label><textarea class="inp" id="why" rows="3" maxlength="${MOTIVO_MAX}" placeholder="Escreva por que a venda está sendo cancelada"></textarea><small class="hint2" id="whyn">Obrigatório · 0 de ${MOTIVO_MAX} caracteres</small></div>`,
+   `<button class="btn" data-a="closeModal">Voltar</button><button class="btn bad" id="cancelok" data-a="cancelDo" data-v="${s.id}" disabled>Cancelar a venda</button>`), 480);
+  setTimeout(() => { const w = $('#why'); if (w) w.focus(); }, 30);
 }
 
 /* ---------- produtos ---------- */
@@ -567,12 +635,13 @@ function catsView() {
    ${cs.map(c => { const l = items().filter(i => i.cat === c); return `<tr class="click" data-a="catGo" data-v="${esc(c)}"><td><b>${esc(c)}</b></td><td class="r">${l.length}</td><td class="r">${l.reduce((a, i) => a + Math.max(0, i.stock), 0)}</td><td class="r"><button class="btn sm" data-a="catGo" data-v="${esc(c)}">Ver produtos</button></td></tr>`; }).join('') || `<tr><td colspan="4" class="empty" style="padding:30px;text-align:center">Nenhuma categoria.</td></tr>`}</tbody></table></div></div>`;
 }
 function vouchersView() {
-  const q = (S.vq || '').toLowerCase(), all = (S.vouchers || {})[S.lojaId] || [], vs = all.filter(v => !q || (v.code + ' ' + v.nome).toLowerCase().includes(q)), dd = t => { const d = new Date(t); return pad(d.getDate(), 2) + '/' + pad(d.getMonth() + 1, 2) + '/' + d.getFullYear(); };
-  return `<div class="pg"><h1>Catálogo</h1>${ctabs('vouchers')}<p class="sub">${all.length} vouchers ativos de ${esc(loja().nome)}, baixados ${S.vAt ? 'em ' + dmy(S.vAt) : 'ainda não'}. Pausados, vencidos e esgotados não vêm. A pausa é no Alva Web.</p>
+  const q = (S.vq || '').toLowerCase(), all = (S.vouchers || {})[S.lojaId] || [], vs = all.filter(v => !q || (v.code + ' ' + v.nome).toLowerCase().includes(q));
+  const sit = v => !v.ativo ? '<span class="tg mut">Pausado</span>' : v.de > Date.now() ? '<span class="tg wait">Começa em ' + dmy0(v.de) + '</span>' : v.ate < Date.now() ? '<span class="tg bad">Vencido</span>' : '<span class="tg ok">Ativo</span>';
+  return `<div class="pg"><h1>Catálogo</h1>${ctabs('vouchers')}<p class="sub">${all.length} vouchers de ${esc(loja().nome)}, baixados ${S.vAt ? 'em ' + dmy(S.vAt) : 'ainda não'}. Pausados e os que ainda não começaram aparecem aqui, e o caixa recusa na hora, dizendo o motivo. A pausa é no Alva Web.</p>
    ${S.online ? '' : `<div class="banner">${ic('wifioff')}<span><b>Ajustes só com internet.</b> O PDV confere os vouchers por esta lista.</span></div>`}
    <div class="tb"><label class="srch">${ic('search')}<input id="vq" placeholder="Buscar por código ou campanha" value="${esc(S.vq || '')}"></label><button class="btn" data-a="syncNow" ${S.online ? '' : 'disabled'}>${ic('refresh')}Atualizar agora</button><span class="grow"></span><button class="btn pri" data-a="newVou" ${S.online && S.protoAdmin ? '' : 'disabled'}>${ic('plus')}Novo voucher</button></div>
-   <div class="panel"><table class="tbl"><thead><tr><th>Código</th><th>Campanha</th><th>Desconto</th><th>Vale até</th><th class="r">Usos</th></tr></thead><tbody>
-   ${vs.map(v => `<tr><td style="font-family:var(--mono)"><b>${esc(v.code)}</b></td><td>${esc(v.nome)}</td><td>${v.tipo === 'p' ? v.valor + '%' : brl(v.valor)}</td><td>${dd(v.ate)}${v.ate - Date.now() < 7 * 864e5 ? ' <span class="tg wait">vence em breve</span>' : ''}</td><td class="r">${v.usos}${v.limite != null ? ' de ' + v.limite : ''}</td></tr>`).join('') || `<tr><td colspan="5" class="empty" style="padding:30px;text-align:center">Nenhum voucher ativo.</td></tr>`}</tbody></table></div></div>`;
+   <div class="panel"><table class="tbl"><thead><tr><th>Código</th><th>Campanha</th><th>Desconto</th><th>Vale até</th><th>Situação</th><th class="r">Usos</th></tr></thead><tbody>
+   ${vs.map(v => `<tr><td style="font-family:var(--mono)"><b>${esc(v.code)}</b></td><td>${esc(v.nome)}</td><td>${v.tipo === 'p' ? v.valor + '%' : brl(v.valor)}</td><td>${dmy0(v.ate)}${!vRecusa(v) && v.ate - Date.now() < 7 * 864e5 ? ' <span class="tg wait">vence em breve</span>' : ''}</td><td>${sit(v)}</td><td class="r">${v.usos}${v.limite != null ? ' de ' + v.limite : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="empty" style="padding:30px;text-align:center">Nenhum voucher baixado.</td></tr>`}</tbody></table></div></div>`;
 }
 function editCat() { openModal(dlg('Nova categoria', `<div class="field"><label for="cn">Nome da categoria</label><input class="inp" id="cn" maxlength="40" placeholder="Ex.: Infantil"></div><p style="margin:0;color:var(--muted);font-size:12.5px">Vai direto para o cadastro da loja no Alva. Só o Admin da loja cria categorias.</p>`, `<button class="btn" data-a="closeModal">Cancelar</button><button class="btn pri" data-a="saveCat">Salvar</button>`), 460); }
 function editVou() {
@@ -653,7 +722,7 @@ function syncLogView() {
    ${S.clock.bad ? `<div class="banner">${ic('x')}<span><b>O relógio deste computador está ${fmtOff(S.clock.off)} do servidor.</b> As vendas guardam também a hora corrigida, mas acerte a hora do Windows.</span></div>` : ''}
    <div class="cards c3"><div class="card"><b>${S.online ? 'Online' : 'Sem internet'}</b><span>Conexão</span></div>
     <div class="card"><b>${S.cache ? dmy(S.cache.at) : 'nunca'}</b><span>Produtos · catálogo v${S.catver} · ${items().length} itens</span></div>
-    <div class="card"><b>${((S.vouchers || {})[S.lojaId] || []).length}</b><span>Vouchers ativos baixados · ${S.vAt ? dmy(S.vAt) : 'nunca'}</span></div>
+    <div class="card"><b>${((S.vouchers || {})[S.lojaId] || []).length}</b><span>Vouchers baixados · ${S.vAt ? dmy(S.vAt) : 'nunca'}</span></div>
     <div class="card"><b>${S.lastSales ? dmy(S.lastSales) : 'nunca'}</b><span>Vendas · ${p} ${p === 1 ? 'aguardando envio' : 'aguardando envio'}</span></div>
     <div class="card"><b id="clockv">${S.clock.at ? fmtOff(S.clock.off) : '—'}</b><span>Relógio vs. servidor · ${S.clock.bad ? 'acerte a hora do Windows' : S.clock.at ? 'conferido às ' + hhmm(S.clock.at) : 'sem conferência'}</span></div>
     <div class="card"><b id="nextin">${left} s</b><span>Próxima verificação · última às <span id="lastcheck">${S.lastCheck ? hhmm(S.lastCheck) + ':' + pad(new Date(S.lastCheck).getSeconds(), 2) : '—'}</span></span></div></div>
@@ -670,16 +739,40 @@ const A = {
   scanSim() { S.scanSel = $('#scanSel').value; scan(S.scanSel); },
   scanBad() { scan('7899999999999'); },
   login() {
-    const em = ($('#em').value || '').trim(), dom = igrejaObj().dominio;
+    let em = ($('#em').value || '').trim().toLowerCase(); const dom = igrejaObj().dominio;
+    if (!S.online) { S.loginErr = 'Sem internet. E-mail e senha só funcionam com conexão.'; return render(); }
     if (!em) { S.loginErr = 'Informe o e-mail.'; return render(); }
     if (!S.term) { S.loginErr = 'Este terminal ainda não foi configurado. Use "Configurar este terminal" abaixo, ou entre com a conta demo.'; return render(); }
-    if (em.includes('@') && em.split('@')[1].toLowerCase() !== dom) { S.loginErr = 'Este usuário não é da ' + igrejaNome() + '. Só usuários da ' + igrejaNome() + ' entram neste terminal.'; return render(); }
-    if (!S.online && !(S.cache && S.user)) { S.loginErr = 'Sem internet. O primeiro acesso precisa de conexão.'; return render(); }
-    S.user = em.split('@')[0].replace(/\./g, ' ').replace(/\b\w/g, c => c.toUpperCase()); S.loginErr = ''; enterApp();
+    if (em.includes('@') && em.split('@')[1] !== dom) { S.loginErr = 'Este usuário não é da ' + igrejaNome() + '. Só usuários da ' + igrejaNome() + ' entram neste terminal.'; return render(); }
+    if (!em.includes('@')) em += '@' + dom;
+    senhaOk(em, nomeDe(em));
+  },
+  pinSel(v) { Object.assign(pinSt(), { sel: v, val: '', em: '' }); S.loginErr = ''; render(); },
+  pinOk() {
+    const P = pinSt(), o = opDe(P.sel); if (!o || precisaSenha(o)) return;
+    if (P.val.length !== PIN_LEN) { S.loginErr = 'Digite os ' + PIN_LEN + ' números do PIN.'; return render(); }
+    if (pinHash(o.email, P.val) !== o.pin) { o.tries++; save(); P.val = ''; const r = PIN_TRIES - o.tries; S.loginErr = r > 0 ? 'PIN errado. ' + (r === 1 ? 'Resta 1 tentativa.' : 'Restam ' + r + ' tentativas.') : ''; return render(); }
+    enterAs(o);
+  },
+  pinForgot() { const P = pinSt(); Object.assign(P, { mode: 'email', forgot: P.sel, em: P.sel }); S.loginErr = ''; render(); },
+  pinOther() { Object.assign(pinSt(), { mode: 'email', forgot: '', em: '' }); S.loginErr = ''; render(); },
+  pinBack() { S.pin = null; S.loginErr = ''; render(); },
+  pinCreate() {
+    const P = pinSt();
+    if (P.n1.length !== PIN_LEN) { S.loginErr = 'O PIN tem ' + PIN_LEN + ' números.'; return render(); }
+    if (P.n1 !== P.n2) { S.loginErr = 'Os dois PINs não são iguais. Digite de novo.'; P.n1 = ''; P.n2 = ''; return render(); }
+    let o = opDe(P.novo.email); if (!o) { o = { email: P.novo.email, nome: P.novo.nome }; S.ops.push(o); }
+    o.pin = pinHash(o.email, P.n1); o.venceu = false; toast('ok', 'PIN criado.'); enterAs(o); save();
+  },
+  idleSim() { if (!S.locked && !lockNow()) toast('warn', 'Entre no caixa primeiro.'); },
+  pinExpire() {
+    const o = opDe(S.userEmail); if (!o) return toast('warn', 'Entre no caixa primeiro.');
+    o.venceu = true; save(); render(); toast('warn', 'Simulado: o acesso de ' + o.nome + ' venceu. O caixa não para; no próximo bloqueio pede e-mail e senha.');
   },
   demo() {
+    if (!S.online) { S.loginErr = 'Sem internet. E-mail e senha só funcionam com conexão.'; return render(); }
     if (!S.term) { const p = S.pdvs.find(x => x.code === 'PDV-SEDE-01'); p.inst = { maquina: MAQUINA, ip: IP, desde: Date.now(), visto: 'agora' }; S.term = { org: ORG.nome, igrejaId: 'sede', lojaId: 'sede', code: 'PDV-SEDE-01', nome: p.nome, at: Date.now(), by: 'Configuração demo', demo: true }; S.lojaId = 'sede'; if (!S.cfg.maq) { S.cfg.maq = 'MQ-LOJA-02'; S.cfg.mach = 'solta'; } syncMaqUse(); }
-    S.user = 'Operador Demo'; S.loginErr = ''; enterApp();
+    senhaOk('operador.demo@' + igrejaObj().dominio, 'Operador Demo');
   },
   setupLogin() {
     const em = ($('#em').value || '').trim(), st = S.setup;
@@ -690,7 +783,7 @@ const A = {
   setupDemo() { const st = S.setup; if (!S.online) { st.err = 'Sem internet. O setup precisa de conexão.'; return render(); } st.err = ''; st.user = 'Super Operador Demo'; st.step = 'target'; render(); },
   setupNext() { S.setup.err = ''; S.setup.step = 'code'; render(); },
   setupBack() { const st = S.setup; st.err = ''; st.step = st.step === 'code' ? 'target' : st.step === 'equip' ? 'code' : st.step === 'done' ? 'equip' : 'cred'; render(); },
-  setupCancel() { S.screen = 'login'; S.setup = null; render(); },
+  setupCancel() { S.screen = 'login'; S.setup = null; S.pin = null; S.loginErr = ''; render(); },
   setupPick(v) { S.setup.code = v; S.setup.err = ''; render(); },
   setupValidate() {
     const st = S.setup; st.err = '';
@@ -704,8 +797,9 @@ const A = {
     if (S.term && S.term.code !== st.code) { const old = S.pdvs.find(x => x.code === S.term.code); if (old && old.inst && old.inst.maquina === MAQUINA) old.inst = null; }
     p.inst = { maquina: MAQUINA, ip: IP, desde: Date.now(), visto: 'agora' }; if (was) toast('warn', 'PDV desregistrado de ' + was + ' e registrado neste computador.'); logSync('Registro', true, 'PDV ' + st.code + ' registrado neste computador (' + MAQUINA + ', IP ' + IP + ')' + (was ? '; desregistrado de ' + was : ''));
     { const mq = S.maqs.find(x => x.code === S.cfg.maq); if (mq && mq.centro !== st.lojaId) { S.cfg.maq = ''; S.cfg.mach = 'none'; untest('maq'); toast('warn', 'A maquininha escolhida é de outro centro de custo e foi desligada deste PDV.'); } }
+    if (S.term && S.term.igrejaId !== st.igrejaId) { S.ops = []; S.userEmail = null; }
     S.term = { org: ORG.nome, igrejaId: st.igrejaId, lojaId: st.lojaId, code: st.code, nome: p.nome, at: Date.now(), by: st.user };
-    S.lojaId = st.lojaId; S.cat = 'Todos'; S.q = ''; S.cart = []; S.cache = null; S.user = null; syncMaqUse(); S.regOk = true; S.blockWhy = 'removed'; S.setup = null; S.afterSync = 'login'; S.screen = 'sync'; save(); render();
+    S.lojaId = st.lojaId; S.cat = 'Todos'; S.q = ''; S.cart = []; S.cache = null; S.user = null; S.pin = null; S.loginErr = ''; syncMaqUse(); S.regOk = true; S.blockWhy = 'removed'; S.setup = null; S.afterSync = 'login'; S.screen = 'sync'; save(); render();
   },
   reconfig() {
     const p = pending(); if (S.term && p) { toast('bad', 'Há ' + p + (p === 1 ? ' venda aguardando envio' : ' vendas aguardando envio') + '. Envie antes de reconfigurar.'); return; }
@@ -717,7 +811,7 @@ const A = {
     logSync('Registro', false, 'PDV ' + p.code + ' foi registrado em outra máquina (CAIXA-LIVRARIA-02, IP 192.168.0.41)'); toast('warn', 'Simulado: o PDV foi registrado em outra máquina.'); if (S.online && S.term && ['sale', 'sales', 'products', 'cats', 'vouchers', 'config', 'synclog'].includes(S.screen)) S.screen = 'blocked'; render();
   },
   toggleReg() { S.blockWhy = 'removed'; if (!S.regOk) { const p = S.pdvs.find(x => S.term && x.code === S.term.code); if (p && p.inst && p.inst.maquina !== MAQUINA) p.inst = { maquina: MAQUINA, ip: IP, desde: Date.now(), visto: 'agora' }; } S.regOk = !S.regOk; toast(S.regOk ? 'ok' : 'warn', S.regOk ? 'PDV cadastrado de novo no Alva Web.' : 'PDV removido do cadastro no Alva Web.'); if (!S.regOk && S.online && S.term && ['sale', 'sales', 'products', 'cats', 'vouchers', 'config', 'synclog'].includes(S.screen)) S.screen = 'blocked'; if (S.regOk && S.screen === 'blocked') S.screen = 'sale'; render(); },
-  logout() { S.screen = 'login'; S.loginStep = 'cred'; S.cart = []; resetDisc(); S.panel = 'cart'; S.pay = null; S.railOpen = false; render(); },
+  logout() { S.screen = 'login'; S.loginStep = 'cred'; S.pin = null; S.loginErr = ''; S.cart = []; resetDisc(); S.panel = 'cart'; S.pay = null; S.railOpen = false; render(); },
   go(v) { S.screen = v; S.railOpen = false; render(); },
   cat(v) { S.cat = v; render(); }, add(v) { const it = items().find(x => x.id === v); if (it) addItem(it); },
   inc(v) { const l = S.cart.find(x => x.id === v); if (l) l.qty++; render(); },
@@ -748,7 +842,7 @@ const A = {
   vrm() { S.voucher = null; S.vErr = ''; S.vTry = ''; render(); },
   toggleDrift() { S.protoDrift = !S.protoDrift; if (S.online) clockCheck(true); else toast('warn', 'Sem internet: o relógio só é conferido com conexão.'); render(); },
   receipt(v) { openReceipt(v, false); }, openSale(v) { openSale(v); }, cancelAsk,
-  cancelDo(v) { const s = S.sales.find(x => x.id === v); s.canc = { at: Date.now(), why: $('#why').value, sent: S.online }; s.lines.forEach(l => { const it = items().find(x => x.id === l.id); if (it) it.stock += l.qty; }); save(); closeModal(); render(); toast('ok', 'Venda cancelada. Os itens voltaram ao estoque.'); },
+  cancelDo(v) { const s = S.sales.find(x => x.id === v), why = $('#why').value.trim(); if (!why) return toast('bad', 'Escreva o motivo do cancelamento.'); s.canc = { at: Date.now(), why, sent: S.online }; s.lines.forEach(l => { const it = items().find(x => x.id === l.id); if (it) it.stock += l.qty; }); save(); closeModal(); render(); toast('ok', 'Venda cancelada. Os itens voltaram ao estoque.'); },
   filter(v) { S.filter = v; render(); },
   printSale(v) { const x = IMPRESSORAS.find(i => i.id === S.cfg.printer); toast('ok', 'Enviado para ' + x.nome.split(' · ')[0] + '.'); },
   mailSale(v) { const s = S.sales.find(x => x.id === v), e = ($('#rmail').value || '').trim(); if (!/^\S+@\S+\.\S+$/.test(e)) return toast('bad', 'E-mail inválido.'); s.emailTo = e; s.emailSent = S.online; save(); toast(S.online ? 'ok' : 'warn', S.online ? 'Comprovante enviado para ' + e + '.' : 'Sem internet: o e-mail sai quando a conexão voltar.'); if (S.panel === 'done') render(); else openReceipt(v, false); },
@@ -783,7 +877,7 @@ const A = {
     if (!(dias > 0)) return toast('bad', 'Informe por quantos dias vale.');
     if (lim !== null && !(lim > 0)) return toast('bad', 'O limite de usos tem de ser maior que zero.');
     (VOUCHERS[lj] || (VOUCHERS[lj] = [])).push({ code, nome, tipo, valor, dias, ativo: true, limite: lim, usos: 0 });
-    S.vouchers[lj] = vouchersAtivos(lj); S.vAt = Date.now(); logSync('Vouchers', true, 'Voucher ' + code + ' criado neste PDV e baixado'); save(); closeModal(); render(); toast('ok', 'Voucher ' + code + ' criado.');
+    S.vouchers[lj] = vouchersBaixados(lj); S.vAt = Date.now(); logSync('Vouchers', true, 'Voucher ' + code + ' criado neste PDV e baixado'); save(); closeModal(); render(); toast('ok', 'Voucher ' + code + ' criado.');
   },
   catGo(v) { S.pcat = v; S.pq = ''; S.screen = 'products'; render(); },
   toggleAdmin() { S.protoAdmin = !S.protoAdmin; toast(S.protoAdmin ? 'ok' : 'warn', S.protoAdmin ? 'Perfil Admin da loja: pode criar e ajustar no Catálogo.' : 'Perfil só vende: o Catálogo fica só para consulta.'); render(); },
@@ -797,6 +891,7 @@ const A = {
 };
 Object.assign(A, equipActions());
 function scan(code) {
+  if (S.locked) return toast('warn', 'O caixa está bloqueado. Entre com o PIN.');
   if (leitorRead(code)) return;
   S.lastScan = code;
   if (S.screen === 'sale' && !S.modal) handleCode(code);
@@ -821,7 +916,9 @@ document.addEventListener('input', e => {
   else if (id === 'pamt') { S.pay.amt = e.target.value; updPay(); }
   else if (id === 'vcode') { S.vTry = e.target.value; if (S.vErr) { S.vErr = ''; const er = $('.verr'); if (er) er.remove(); } autoVoucher(e.target.value); }
   else if (id === 'pixwhy') { S.pay.pix.why = e.target.value; updPay(); }
-  else if (id === 'nsu') S.pay.nsu = e.target.value; else if (id === 'l4') S.pay.l4 = e.target.value;
+  else if (id === 'pin' || id === 'pin1' || id === 'pin2') { const v = e.target.value.replace(/\D/g, '').slice(0, PIN_LEN); e.target.value = v; pinSt()[{ pin: 'val', pin1: 'n1', pin2: 'n2' }[id]] = v; }
+  else if (id === 'em' && S.screen !== 'setup') pinSt().em = e.target.value;
+  else if (id === 'why') { const n = e.target.value.length, c = $('#whyn'), b = $('#cancelok'); if (c) c.textContent = 'Obrigatório · ' + n + ' de ' + MOTIVO_MAX + ' caracteres'; if (b) b.disabled = !e.target.value.trim(); }
   else if (id === 'parc') { S.pay.parc = parseInt(e.target.value, 10); }
   else if (id === 'pq') { S.pq = e.target.value; const b = $('.tbl tbody'); render(); const x = $('#pq'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }
   else if (id === 'cq' || id === 'vq') { if (id === 'cq') S.cq = e.target.value; else S.vq = e.target.value; render(); const x = $('#' + id); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }
@@ -835,6 +932,10 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   const tg = e.target, inInput = tg && (tg.tagName === 'INPUT' || tg.tagName === 'SELECT' || tg.tagName === 'TEXTAREA');
+  if (e.key === 'Enter' && (S.locked || S.screen === 'login') && ['pin', 'pin1', 'pin2', 'em', 'pw'].includes(tg.id)) {
+    e.preventDefault(); if (tg.id === 'pin') A.pinOk(); else if (tg.id === 'pin1') $('#pin2').focus(); else if (tg.id === 'pin2') A.pinCreate(); else A.login(); return;
+  }
+  if (S.locked) return; /* bloqueado: nenhum atalho funciona */
   if (e.key === 'Escape') {
     if (S.modal) closeModal(); else if (S.railOpen) A.railToggle(); else if (S.screen === 'sale') { if (S.panel === 'pay') A.payBack(); else if (S.panel === 'done') A.newSale(); else if (S.priceEdit) { S.priceEdit = null; render(); } else if (S.discOpen) A.dok(); else if (S.cart.length) A.clear(); }
     return;
@@ -863,6 +964,10 @@ load();
 if (S.term) S.lojaId = S.term.lojaId;
 S.screen = 'login';
 render();
+
+/* caixa parado: depois de IDLE_MIN sem uso, bloqueia (quem está usando não é interrompido) */
+['pointerdown', 'pointermove', 'keydown', 'input', 'wheel'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, true));
+setInterval(() => { if (Date.now() - lastAct >= IDLE_MIN * 60000) lockNow(); }, 1000);
 
 /* relógio do processo de sincronização */
 setInterval(() => { const el = $('#nextin'); const left = Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)); if (el) el.textContent = left + ' s'; if (Date.now() >= S.nextAt) syncTick(); }, 1000);

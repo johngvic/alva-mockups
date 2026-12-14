@@ -67,7 +67,7 @@ const ITG_ST={pe:['warning','Pendente'],ac:['info','Aceito'],em:['off','Em etapa
 const ITG_WHY={lo:['warning','Integração lotada'],pz:['info','Fora do prazo'],se:['off','Sem integração aberta']};
 function itgMk(id,n,from,to,cur,lim,seq,off,o){return Object.assign({id,n,from,to,cur,lim,ppl:seq.map((st,i)=>({id:id+'p'+i,n:ITG_PO[(i*5+off)%24],st,step:st==='ok'?5:st==='em'?(i%4)+1:0}))},o||{});}
 const ITG=[
- itgMk('i1','Setembro/2026','18 set','3 out',true,16,['pe','pe','pe','ac','ac','em','em','em','em','em','ok','ok','ok','ok'],0,{link:'https://chat.whatsapp.com/grupo-do-zap',resp:'Daniela Rocha',contact:'https://wa.me/5511987542201'}),
+ itgMk('i1','Setembro/2026','18 set','3 out',true,16,['pe','pe','pe','ac','ac','em','em','em','em','em','ok','ok','ok','ok'],0,{link:'https://chat.whatsapp.com/grupo-do-zap',resp:'Daniela Rocha',contact:'https://wa.me/5511987542201',open:[20260918,20261003],day:{d:'Sáb, 17 out',h:'8h às 13h',p:'Espaço Multiuso'}}),
  itgMk('i2','Agosto/2026','18 ago','2 set',false,30,['em','em','ok','ok','ok','ok','ok','ok','ok'],7,{link:'https://chat.whatsapp.com/agosto',resp:'Marina Costa'}),
  itgMk('i3','Julho/2026','18 jul','2 ago',false,0,['ok','ok','ok','ok','ok','ok'],11),
  itgMk('i4','Abril/2026','17 abr','2 mai',false,0,['em','ok','ok','ok','ok','ok'],3)

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Alva Print Server · protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="proto" id="proto"></div>
+<div class="desk">
+  <div class="win" id="win">
+    <div class="titlebar"><span class="tb-l"><svg viewBox="0 0 48 32" height="14" width="21" aria-hidden="true"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M5 28.5h38"/><path d="M14 25a10 10 0 0 1 20 0"/></g></svg><span id="wintitle">Alva Print Server</span></span><span class="tb-r"><button type="button" data-a="hideWin" aria-label="Minimizar para a bandeja">&#8211;</button><button type="button" aria-label="Maximizar" tabindex="-1">&#9633;</button><button type="button" class="x" data-a="hideWin" aria-label="Fechar (vai para a bandeja)">&#10005;</button></span></div>
+    <div id="app"></div>
+  </div>
+  <div id="tray"></div>
+</div>
+<div id="modal"></div>
+<div id="toasts" aria-live="polite"></div>
+<script src="./data.js"></script>
+<script src="./main.js"></script>
+</body>
+</html>

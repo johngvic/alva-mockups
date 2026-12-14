@@ -18,12 +18,15 @@ V.home=()=>{const up=upcoming();const r=ROLES[S.role];return{sb:'var(--ink)',tab
   </div></section>
 <section class="pad stack g3">
    <div class="row g3" style="align-items:stretch">
-    ${S.role==='visitante'?`<div class="cta gr-lima grow" style="color:#010f12">${S.igFila?`<div><h3>Você está na fila</h3><p>${S.igFila}º para a próxima integração</p></div><button class="btn dark md" data-a="igLeave">Sair da fila</button>`:`<div><h3>Quero fazer parte</h3><p>Conheça o caminho para ser membro</p></div><button class="btn dark md" data-a="wantMember">Começar</button>`}</div>`:`<div class="cta gr-lima grow" style="color:#010f12"><div><h3>Contribuir</h3><p>Dízimos, ofertas e missões</p></div><button class="btn dark md" data-a="sub" data-v="contribuir">Contribuir</button></div>`}
+    ${S.role==='visitante'?`<div class="cta gr-lima grow" style="color:#010f12">${S.igFila?`<div><h3>Você está na fila</h3><p>${S.igFila}º para a próxima integração</p></div><button class="btn dark md" data-a="igLeave">Sair da fila</button>`:`<div><h3>Quero fazer parte</h3><p>Conheça o caminho para ser membro</p>${igDayTxt()}</div><button class="btn dark md" data-a="wantMember">Começar</button>`}</div>`:`<div class="cta gr-lima grow" style="color:#010f12"><div><h3>Contribuir</h3><p>Dízimos, ofertas e missões</p></div><button class="btn dark md" data-a="sub" data-v="contribuir">Contribuir</button></div>`}
     <div class="cta gr-vinho grow" style="color:#fff"><div><h3>Pedido de oração</h3><p>Nossa equipe ora por você</p></div><button class="btn onmedia md" data-a="prayer">Pedir oração</button></div>
    </div>
    <div class="card row g3" style="padding:16px;border-radius:var(--r-md)"><span class="iconbox" style="${tone('salvia')}">${ic('message',22)}</span><div class="grow stack" style="gap:2px"><span class="it-title">Assistente no WhatsApp</span><span class="it-sub">Tire dúvidas a qualquer hora</span></div><button class="btn secondary sm" data-a="whats">Conversar</button></div>
   </section>
  </div>`};};
+
+/* dia da integração no convite ao visitante: só com os pedidos abertos */
+const igDayTxt=()=>{const g=itgCur();return g&&g.day&&todayKey>=g.open[0]&&todayKey<=g.open[1]?`<p><b>${g.day.d}</b> · ${g.day.h}<br>${esc(g.day.p)}</p>`:'';};
 
 /* agenda */
 const MK={petroleo:'var(--mk-menta)',damasco:'var(--mk-warn)',ambar:'var(--mk-warn)',rosado:'var(--mk-rosa)',salvia:'var(--mk-menta)',brasa:'var(--pal-brasa)',menta:'var(--mk-menta)',oceano:'var(--mk-oceano)',vinho:'var(--mk-vinho)',lima:'var(--mk-lima)',laranja:'var(--pal-laranja)',ceu:'var(--mk-oceano)'};

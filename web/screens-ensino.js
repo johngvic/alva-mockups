@@ -3,6 +3,12 @@
    a ficha abre, as abas conversam. Sem regra de negócio real: o Asaas e o Financeiro aparecem só como texto. Todos os nomes daqui começam com "ens".
    NOMENCLATURA: o protótipo mantém "curso" e "aula"; o Tiago acha que o certo seria "curso e matéria" e vai revisar depois (trocar só os textos).
 
+   MÓDULOS: a turma nasce de uma JORNADA do Ministério de Ensino (t.jor, t.mods = cursos na ordem) ou de um curso avulso (t.cur = um módulo só). Quem se
+   matricula faz todos os módulos. Por módulo, t.prova[chave] = { on, min, pdf }: com prova há mais um encontro (aula 'prova:chave') no fim do módulo.
+   Aluno: a.ini = módulo em que começou, a.apro = módulos já feitos em outra turma, a.notas[chave] = { nota, rec, dec }; dec = aprovação do professor
+   abaixo do mínimo { por, em, motivo, nota, pres }. Situação: ensModSit. Transferência: a MESMA matrícula muda de a.turma e a.de guarda por onde passou;
+   a.turma '' = aguardando turma. Certificado de módulo (SX_DOCS com ensMk) é separado do de formação (sem ensMk).
+
    A AULA é do módulo Conteúdo e só tem nome, ordem e material (o Ensino só lê; editar é no Conteúdo, link "Editar no Conteúdo").
    Do ENSINO são: o Nº DE ENCONTROS de cada aula (atributo do CURSO, em S.ens.cursoCfg, padrão 1, de 1 a 6; a turma herda), a RECORRÊNCIA da turma
    (t.rec) e, por turma, os PROFESSORES de cada encontro e as datas (no Planejamento; ali a turma pode acrescentar ou tirar encontros, como exceção local).
@@ -49,7 +55,7 @@
 })();
 /* ministério vinculado: aparece na lista de Ministérios como os demais; ficha, membros, times, quadro e caixa são os genéricos */
 if(!MINIS.some(m=>m.n==='Ensino'))MINIS.push(MN('Ensino','Marcos Lima',14,2,{icon:'book',tone:'ceu',desc:'Cursos e turmas da igreja, com o professor de cada aula.'}));
-Object.assign(S,{ensCurso:false,ensTurma:false,ensKeep:false,ensCTab:'aul',ensTTab:'det',ensSit:'todas',ensF:'todas',ensEnc:null,ensPlTab:'',ensPlM:null,ensPlMore:{}});
+Object.assign(S,{ensCurso:false,ensTurma:false,ensKeep:false,ensCTab:'aul',ensTTab:'det',ensMd:null,ensSit:'todas',ensF:'todas',ensEnc:null,ensPlTab:'',ensPlM:null,ensPlMore:{}});
 /* a ficha só continua aberta quando a ação veio daqui (ensRe); qualquer outro clique no menu volta para a lista */
 const ensPage=id=>{
  if(!S.ensKeep){S.ensCurso=false;S.ensTurma=false;S.ensEnc=null;}
@@ -80,19 +86,78 @@ const ensEncontrosDe=id=>S.ens.enc.filter(e=>e.turma===id).sort((a,b)=>a.ai-b.ai
 const ensOcup=t=>ensAlunosDe(t.id).filter(a=>a.sit!=='ca').length;
 /* situação pelo período de inscrição e pelas vagas: bre = em breve, ab = aberta, lot = lotada, enc = encerrada */
 const ensSit=t=>NOWD>t.fe?'enc':NOWD<t.ab?'bre':ensOcup(t)>=t.vagas?'lot':'ab';
+/* ---------- módulos: cada curso da turma é um módulo ---------- */
+const ENS_NOTA_MIN=7,ENS_ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const ensJornadas=()=>JORNS.filter(j=>j.min==='Ensino'&&j.st==='ativa'&&j.courses.some(c=>c.on));
+const ensCursoKey=c=>{const r=ensCursos().find(x=>x.c.id===c.id);return r?r.k:'';};
+const ensJorKeys=j=>j?j.courses.filter(c=>c.on).map(ensCursoKey).filter(Boolean):[];
+const ensModKeys=t=>t.mods&&t.mods.length?t.mods:[t.cur];
+const ensMods=t=>ensModKeys(t).map((k,i)=>{const cu=ensCursoBy(k);return cu?{k,i,cu,n:cu.c.n}:null;}).filter(Boolean);
+const ensMulti=t=>ensModKeys(t).length>1;
+const ensModRot=(t,i)=>ensMulti(t)?'Módulo '+(ENS_ROM[i]||i+1):'Curso';
+const ensTemCurso=(t,k)=>ensModKeys(t).includes(k);
+const ensOrig=t=>t.jor||t.cur;
+const ensAulasT=t=>ensMods(t).flatMap(m=>ensAulas(m.cu).map(a=>Object.assign({},a,{mk:m.k})));
+const ensClasses=tid=>ensEncontrosDe(tid).filter(e=>!e.prova);
+const ensProva=(t,mk)=>t&&t.prova&&t.prova[mk]||{on:false,min:ENS_NOTA_MIN,pdf:null};
+const ensProvaCfg=(t,mk)=>{t.prova=t.prova||{};return t.prova[mk]||(t.prova[mk]={on:false,min:ENS_NOTA_MIN,pdf:null});};
+const ensMkDe=(t,aula)=>{if(aula.startsWith('prova:'))return aula.slice(6);const a=ensAulasT(t).find(x=>x.id===aula);return a?a.mk:ensModKeys(t)[0];};
+const ensProvaTit=(t,mk)=>ensMulti(t)?'Prova do '+ensModRot(t,ensModKeys(t).indexOf(mk)):'Prova';
+/* a prova é mais uma data do módulo: entra depois da última aula dele (quem chama sincroniza a Agenda) */
+function ensProvaSet(t,mk,on){const c=ensProvaCfg(t,mk);c.on=!!on;const id='prova:'+mk,i=S.ens.enc.findIndex(e=>e.turma===t.id&&e.aula===id);
+ if(on&&i<0){let u=-1;ensAulasT(t).forEach((a,x)=>{if(a.mk===mk)u=x;});S.ens.enc.push(ensEncNovo(t,id,u+.5,ensProvaTit(t,mk),1,1));}
+ if(!on&&i>=0)S.ens.enc.splice(i,1);}
+/* primeiro se planeja o módulo 1, depois os seguintes: devolve o motivo da trava ('' = liberado) */
+function ensModTrava(t,mk){const K=ensModKeys(t),i=K.indexOf(mk);for(let j=0;j<i;j++)if(ensEncontrosDe(t.id).some(e=>e.mk===K[j]&&e.st==='resolver'))return `Planeje primeiro o ${ensModRot(t,j)}`;return '';}
+/* aulas que o diálogo de planejar oferece: as dos módulos liberados, com a prova ao fim de cada um */
+const ensAulasPlan=t=>ensMods(t).filter(m=>!ensModTrava(t,m.k)).flatMap(m=>{const a=ensAulasT(t).filter(x=>x.mk===m.k);if(ensEncontrosDe(t.id).some(e=>e.aula==='prova:'+m.k&&e.st==='resolver'))a.push({id:'prova:'+m.k,t:ensProvaTit(t,m.k),mk:m.k,prova:true});return a;});
+/* preenche de uma vez, com as datas vazias da repetição, os encontros sem data do módulo (na ordem das aulas, a prova por último) */
+function ensPreencher(tid,i){const t=ensTurmaBy(tid),mk=ensModKeys(t)[i],rc=t.rec;if(!rc||rc.freq==='none'||ensModTrava(t,mk))return [];
+ const L=ensEncontrosDe(tid).filter(e=>e.mk===mk&&e.st==='resolver'),D=ensVazias(t),feitos=[];let k=0;
+ for(const e of L){while(k<D.length&&ensDataErro(e,D[k]))k++;if(k>=D.length)break;const mod=e.prova?'presencial':rc.mod;Object.assign(e,{d:D[k++],hora:rc.hora,mod,loc:mod==='online'?rc.link:rc.end,st:'agendado'});feitos.push(e);}
+ return feitos;}
+/* ---------- aluno por módulo: presença, nota e situação ---------- */
+const ensCursa=(t,a,mk)=>ensModKeys(t).indexOf(mk)>=(a.ini||0)&&!(a.apro&&a.apro[mk]);
+const ensModAbertos=t=>ensMods(t).filter(m=>!ensEncontrosDe(t.id).some(e=>e.mk===m.k&&e.d&&e.d<NOWD));
+function ensPresMod(t,a,mk){const r=ensRealizados(t.id).filter(e=>e.mk===mk);return r.length?Math.round(r.filter(e=>e.pres[a.id]).length/r.length*100):null;}
+const ENS_MS={aprovado:['Aprovado','var(--st-int)','var(--st-int-bg)'],aprov_ant:['Aproveitado','var(--brand-text)','var(--brand-soft)'],andamento:['Em andamento','var(--ink-muted)','var(--surface-2)'],cursar:['A cursar','var(--ink-muted)','var(--surface-2)'],fora:['Não cursou','var(--ink-muted)','var(--surface-2)'],semnota:['Aguardando nota','var(--st-sol)','var(--st-sol-bg)'],reprovado:['Nota abaixo do mínimo','var(--st-rec)','var(--st-rec-bg)'],presenca:['Presença abaixo do mínimo','var(--st-sol)','var(--st-sol-bg)']};
+function ensModSit(t,a,mk){
+ const i=ensModKeys(t).indexOf(mk),pv=ensProva(t,mk),ap=a.apro&&a.apro[mk],nt=a.notas&&a.notas[mk]||{},L=[nt.nota,nt.rec].filter(x=>x!=null),fin=L.length?Math.max(...L):null;
+ const p=ap?(ap.p==null?null:ap.p):ensPresMod(t,a,mk),C=ensClasses(t.id).filter(e=>e.mk===mk),fim=C.length>0&&C.every(e=>e.st==='realizado'&&e.pres);
+ const baixa=!ap&&p!=null&&p<t.pmin,notaBaixa=!ap&&pv.on&&fin!=null&&fin<pv.min,dec=ap?ap.dec:nt.dec;
+ const st=ap?'aprov_ant':i<(a.ini||0)?'fora':!fim?(p==null?'cursar':'andamento'):pv.on&&fin==null?'semnota':notaBaixa&&!(dec&&dec.nota)?'reprovado':baixa&&!(dec&&dec.pres)?'presenca':'aprovado';
+ return {p,nt,fin:ap?ap.nota:fin,pv,ap,baixa,notaBaixa,dec,fim,st};
+}
+const ensModOk=s=>s==='aprovado'||s==='aprov_ant';
+const ensNAprov=(t,a)=>ensMods(t).filter(m=>ensModOk(ensModSit(t,a,m.k).st)).length;
+/* certificado: jornada (ou curso com prova) exige todos os módulos aprovados; curso avulso sem prova segue pela presença, como antes */
+const ensPorModulo=t=>ensMulti(t)||ensMods(t).some(m=>ensProva(t,m.k).on);
+const ensApto=(t,a)=>ensPorModulo(t)?ensMods(t).every(m=>ensModOk(ensModSit(t,a,m.k).st)):ensAtingiu(t,a)||!!(a.notas&&a.notas[t.cur]&&a.notas[t.cur].dec);
+/* módulos que o membro já venceu em turma anterior */
+function ensAproDe(n,t){const o={};ensModKeys(t).forEach(mk=>{const h=S.ens.hist.find(x=>x.n===n&&x.mk===mk);if(h){o[mk]={turma:h.turma,nota:h.nota};return;}
+ for(const a of S.ens.alu){if(a.n!==n||a.sit==='ca')continue;if(a.apro&&a.apro[mk]){o[mk]=a.apro[mk];break;}const o2=a.turma&&a.turma!==t.id&&ensTurmaBy(a.turma);if(!o2||!ensTemCurso(o2,mk))continue;const s=ensModSit(o2,a,mk);if(s.st==='aprovado'){o[mk]={turma:o2.n,nota:s.fin,p:s.p,dec:s.dec};break;}}});return o;}
+/* ---------- transferência: a MESMA matrícula muda de turma; leva o que já foi aprovado e o resto é feito inteiro ---------- */
+const ensUltDe=a=>a.de&&a.de[a.de.length-1];
+const ensJorDe=a=>a.turma?(ensTurmaBy(a.turma)||{}).jor:(ensUltDe(a)||{}).jor;
+function ensFeitos(a){const t=a.turma&&ensTurmaBy(a.turma);if(!t)return Object.assign({},a.apro);const o={};ensModKeys(t).forEach(mk=>{const s=ensModSit(t,a,mk);if(ensModOk(s.st))o[mk]=s.ap||{turma:t.n,nota:s.fin,p:s.p,dec:s.dec};});return o;}
+/* turmas da mesma jornada, com vaga e com algum módulo pendente que ainda não começou */
+const ensDestinos=(a,f)=>{const jor=ensJorDe(a);return S.ens.turmas.filter(t=>t.jor&&t.jor===jor&&t.id!==a.turma&&ensOcup(t)<t.vagas&&ensModAbertos(t).some(m=>!f[m.k]));};
+/* dest '' = fica aguardando uma turma */
+function ensTransferir(a,dest){const f=ensFeitos(a),o=a.turma&&ensTurmaBy(a.turma);
+ if(o)a.de=[...(a.de||[]),{turma:o.id,jor:o.jor,em:NOWD,para:''}];
+ const h=ensUltDe(a),t=dest&&ensTurmaBy(dest);a.apro=f;a.notas={};a.turma=t?t.id:'';a.ini=t?ensModAbertos(t).find(m=>!f[m.k]).i:0;if(t){a.sit='ma';h.para=t.id;}}
 /* cada encontro nasce "a resolver" (sem data, professor nem modalidade); quantos encontros cada aula tem vem do CURSO (ensEncN) */
-const ensEncNovo=(t,aula,ai,at,n,tot)=>({id:ensId('e'),turma:t.id,aula,ai,at,n,tot,d:'',hora:t.hora,profs:[],mod:'',loc:'',st:'resolver',pres:null,np:0,why:{},desc:''});
+const ensEncNovo=(t,aula,ai,at,n,tot)=>({id:ensId('e'),turma:t.id,aula,mk:ensMkDe(t,aula),prova:aula.startsWith('prova:'),ai,at,n,tot,d:'',hora:t.hora,profs:[],mod:'',loc:'',st:'resolver',pres:null,np:0,why:{},desc:''});
 const ENS_ENC_MAX=6;
 /* nº de encontros de uma aula = atributo do CURSO no Ensino (aba Aulas do curso); padrão 1 */
 const ensEncN=(cur,aid)=>{const c=S.ens.cursoCfg[cur];return c&&c[aid]&&c[aid].enc||1;};
 const ensEncTotal=cu=>ensAulas(cu).reduce((s,a)=>s+ensEncN(cu.k,a.id),0);
 /* "curso: N" so quando os encontros projetados da turma diferem do total do curso (excecao local); senao '' */
-const ensCursoTxt=t=>{const c=ensCursoBy(t.cur);if(!c)return '';const n=ensEncTotal(c);return n!==ensEncontrosDe(t.id).length?'curso: '+n:'';};
-function ensProjetar(t){const au=ensAulas(ensCursoBy(t.cur));au.forEach((a,ai)=>{const N=ensEncN(t.cur,a.id);for(let n=1;n<=N;n++)S.ens.enc.push(ensEncNovo(t,a.id,ai,a.t,n,N));});return S.ens.enc.filter(e=>e.turma===t.id).length;}
+const ensCursoTxt=t=>{const M=ensMods(t);if(!M.length)return '';const n=M.reduce((s,m)=>s+ensEncTotal(m.cu),0);return n!==ensClasses(t.id).length?(t.jor?'jornada: ':'curso: ')+n:'';};
+function ensProjetar(t){ensAulasT(t).forEach((a,ai)=>{const N=ensEncN(a.mk,a.id);for(let n=1;n<=N;n++)S.ens.enc.push(ensEncNovo(t,a.id,ai,a.t,n,N));});ensMods(t).forEach(m=>{if(ensProva(t,m.k).on)ensProvaSet(t,m.k,true);});return ensEncontrosDe(t.id).length;}
 /* muda o nº de encontros da aula no curso; as turmas SEM encontro agendado nessa aula atualizam, as outras ficam como estão (exceção local) */
 function ensCfgSet(cur,aid,n){n=Math.max(1,Math.min(ENS_ENC_MAX,+n||1));const c=S.ens.cursoCfg[cur]||(S.ens.cursoCfg[cur]={});c[aid]={enc:n};
- const au=ensAulas(ensCursoBy(cur)),ai=au.findIndex(a=>a.id===aid);
- if(ai>=0)S.ens.turmas.filter(t=>t.cur===cur).forEach(t=>{const L=ensDeAula(t.id,aid);if(L.some(e=>e.st!=='resolver'))return;
+ S.ens.turmas.filter(t=>ensTemCurso(t,cur)).forEach(t=>{const au=ensAulasT(t),ai=au.findIndex(a=>a.id===aid),L=ensDeAula(t.id,aid);if(ai<0||L.some(e=>e.st!=='resolver'))return;
   while(L.length>n){const e=L.pop();S.ens.enc.splice(S.ens.enc.indexOf(e),1);}
   while(L.length<n){const e=ensEncNovo(t,aid,ai,au[ai].t,L.length+1,n);S.ens.enc.push(e);L.push(e);}
   L.forEach((e,i)=>{e.n=i+1;e.tot=n;});});
@@ -129,25 +194,27 @@ function ensDifTxt(t,datas){if(!t.rec||t.rec.freq==='none')return '';const D=(da
 const ensRecResumo=r=>{if(!r||r.freq==='none')return 'Sem recorrência';const dn=r.days.slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(w=>DOWS[w]).join(', '),h=r.hora;return (r.freq==='semanal'?'Toda semana':r.freq==='quinzenal'?'A cada 15 dias':'Todo mês')+' · '+dn+' · '+h;};
 function ensTurmaNova(d){
  const cu=ensCursoBy(d.cur),rec=ensRecNorm(d.rec);
- const t={id:d.id||ensId('t'),n:d.n,s:d.s||ensTag(d.n),tone:d.tone||TONES[S.ens.turmas.length%6],cur:d.cur,cn:cu?cu.c.n:(d.cn||''),desc:d.desc||'',ab:d.ab,fe:d.fe,ini:d.ini,fim:d.fim,vagas:+d.vagas||0,valor:+d.valor||0,pmin:d.pmin==null?75:+d.pmin,cert:d.cert!==false,bolsa:d.bolsa||'',tel:d.tel||'',link:d.link||'',hora:rec.freq!=='none'?rec.hora:(d.hora||ENS_HORA),rec};
+ const j=d.jor?jById(d.jor):null;
+ const t={id:d.id||ensId('t'),n:d.n,s:d.s||ensTag(d.n),tone:d.tone||TONES[S.ens.turmas.length%6],cur:j?'':d.cur,jor:j?j.id:'',mods:j?ensJorKeys(j):[d.cur],prova:d.prova||{},cn:j?j.n:cu?cu.c.n:(d.cn||''),desc:d.desc||'',ab:d.ab,fe:d.fe,ini:d.ini,fim:d.fim,vagas:+d.vagas||0,valor:+d.valor||0,pmin:d.pmin==null?75:+d.pmin,cert:d.cert!==false,bolsa:d.bolsa||'',tel:d.tel||'',link:d.link||'',hora:rec.freq!=='none'?rec.hora:(d.hora||ENS_HORA),rec};
  S.ens.turmas.unshift(t);ensProjetar(t);return t;
 }
 function ensTurmaSalvar(id,d){const t=ensTurmaBy(id);if(!t)return null;['n','desc','ab','fe','ini','fim','bolsa','tel','link'].forEach(k=>{if(d[k]!=null)t[k]=d[k];});t.vagas=+d.vagas||t.vagas;t.valor=+d.valor||0;t.pmin=+d.pmin;t.cert=!!d.cert;t.s=ensTag(t.n);
  if(d.rec){t.rec=ensRecNorm(Object.assign({},t.rec,d.rec));if(t.rec.freq!=='none')t.hora=t.rec.hora;}return t;}
-function ensTurmaExcluir(id){S.ens.turmas=S.ens.turmas.filter(t=>t.id!==id);S.ens.enc=S.ens.enc.filter(e=>e.turma!==id);S.ens.alu=S.ens.alu.filter(a=>a.turma!==id);S.ens.fila=S.ens.fila.filter(f=>f.turma!==id);ensSync();}
+function ensTurmaExcluir(id){S.ens.alu.filter(a=>a.turma===id&&a.de&&a.de.length&&a.sit!=='ca').forEach(a=>{ensTransferir(a,'');a.de.pop();ensUltDe(a)&&(ensUltDe(a).para='');});S.ens.turmas=S.ens.turmas.filter(t=>t.id!==id);S.ens.enc=S.ens.enc.filter(e=>e.turma!==id);S.ens.alu=S.ens.alu.filter(a=>a.turma!==id);S.ens.fila=S.ens.fila.filter(f=>f.turma!==id);ensSync();}
 const ensMail=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]/g,'').trim().split(/\s+/).join('.')+'@email.com';
 const ensDiasFila=p=>Math.max(0,ensDifDias(NOWD,p.since));
 /* matricula; sem vaga, o membro entra na fila de espera (devolve 'fila') */
-function ensMatricular(tid,n,forma,pago){const t=ensTurmaBy(tid);if(ensOcup(t)>=t.vagas){S.ens.fila.push({id:ensId('f'),turma:tid,n,ph:'(11) 9'+String(7000+S.ens.seq*53).slice(0,4)+'-'+String(1000+S.ens.seq*91).slice(-4),em:ensMail(n),mot:'Pedido feito com a turma lotada',since:NOWD,sit:'espera',de:'',conv:''});return 'fila';}
- S.ens.alu.push({id:ensId('a'),turma:tid,n,sit:'ma',pago:!!pago,forma});return 'ok';}
+function ensMatricular(tid,n,forma,pago,ini){const t=ensTurmaBy(tid);if(ensOcup(t)>=t.vagas){S.ens.fila.push({id:ensId('f'),turma:tid,n,ph:'(11) 9'+String(7000+S.ens.seq*53).slice(0,4)+'-'+String(1000+S.ens.seq*91).slice(-4),em:ensMail(n),mot:'Pedido feito com a turma lotada',since:NOWD,sit:'espera',de:'',conv:''});return 'fila';}
+ S.ens.alu.push({id:ensId('a'),turma:tid,n,sit:'ma',pago:!!pago,forma,ini:ini||0,apro:ensAproDe(n,t),notas:{}});return 'ok';}
 /* presença e progresso são derivados das chamadas já registradas */
 const ensRealizados=tid=>ensEncontrosDe(tid).filter(e=>e.st==='realizado'&&e.pres);
-function ensPresAl(a){const r=ensRealizados(a.turma);return r.length?Math.round(r.filter(e=>e.pres[a.id]).length/r.length*100):null;}
-function ensAulasOk(t,a){const cu=ensCursoBy(t.cur),enc=ensEncontrosDe(t.id);return ensAulas(cu).filter(au=>{const l=enc.filter(e=>e.aula===au.id);return l.length&&l.every(e=>e.st==='realizado'&&e.pres)&&l.filter(e=>e.pres[a.id]).length>=Math.ceil(l.length*t.pmin/100);}).length;}
+function ensPresAl(a){const t=ensTurmaBy(a.turma);if(!t)return null;const r=ensRealizados(a.turma).filter(e=>ensCursa(t,a,e.mk));return r.length?Math.round(r.filter(e=>e.pres[a.id]).length/r.length*100):null;}
+function ensAulasOk(t,a){const enc=ensEncontrosDe(t.id);return ensAulasT(t).filter(au=>{const l=enc.filter(e=>e.aula===au.id);return l.length&&l.every(e=>e.st==='realizado'&&e.pres)&&l.filter(e=>e.pres[a.id]).length>=Math.ceil(l.length*t.pmin/100);}).length;}
 const ensAtingiu=(t,a)=>{const p=ensPresAl(a);return p!=null&&p>=t.pmin;};
 /* já não alcança a presença mínima nem comparecendo a todos os encontros que faltam (os realizados + os que ainda virão) */
-const ensPerdeu=(t,a)=>{const E=ensEncontrosDe(t.id),R=ensRealizados(t.id);if(!R.length)return false;return (R.filter(e=>e.pres[a.id]).length+E.length-R.length)/E.length*100<t.pmin;};
-const ensCertDoc=a=>SX_DOCS.find(d=>d.ens===a.id&&d.st==='valido');
+const ensPerdeu=(t,a)=>{const E=ensClasses(t.id).filter(e=>ensCursa(t,a,e.mk)),R=ensRealizados(t.id).filter(e=>ensCursa(t,a,e.mk));if(!R.length)return false;return (R.filter(e=>e.pres[a.id]).length+E.length-R.length)/E.length*100<t.pmin;};
+const ensCertDoc=a=>SX_DOCS.find(d=>d.ens===a.id&&!d.ensMk&&d.st==='valido');
+const ensCertMod=(a,mk)=>SX_DOCS.find(d=>d.ensMk===mk&&(d.ens===a.id||d.pessoa===a.n)&&d.st==='valido');
 
 /* ---------- dados de exemplo: o "hoje" do protótipo é NOWD (01/10/2026); em outubro há 3 turmas em paralelo ---------- */
 /* professores de cada aula NAS TURMAS de exemplo (ficam nos encontros, em S.ens.enc[].profs; o Conteúdo não tem professor) */
@@ -164,7 +231,7 @@ const ensAddD=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);
 const ENS_TIMES=[['Professores','Marcos Lima',['Rafael Pereira','Marcos Lima','Rodrigo Alves','Ana Costa','Camila Duarte','Diego Martins','André Rocha','Renan Ferreira','Thiago Mendes','Isabela Rocha','Ricardo Santos','Bruno Carvalho']],['Apoio técnico (transmissão online)','Diego Faria',['Diego Faria','Lucas Mendes','Rafa Toledo']]];
 function ensSeed(){
  if(S.ens)return;
- S.ens={seq:0,cursoCfg:{},turmas:[],enc:[],alu:[],fila:[]};
+ S.ens={seq:0,cursoCfg:{},turmas:[],enc:[],alu:[],fila:[],hist:[]};
  const cur=t=>{const r=ensCursos().find(x=>x.c.n===t);return r?r.k:'';};
  /* nº de encontros por aula é do CURSO: Teologia tem 6 por aula (a última, 5: 71 no total) e o Antigo Testamento, 2 por aula; os demais cursos, 1 */
  const cfg=(nome,L)=>{const k=cur(nome);ensAulas(ensCursoBy(k)).forEach((a,i)=>{(S.ens.cursoCfg[k]||(S.ens.cursoCfg[k]={}))[a.id]={enc:L[i]};});};
@@ -176,11 +243,11 @@ function ensSeed(){
   if(o.tots){S.ens.enc=S.ens.enc.filter(e=>e.turma!==t.id);au.forEach((a,ai)=>{for(let n=1;n<=o.tots[ai];n++)S.ens.enc.push(ensEncNovo(t,a.id,ai,a.t,n,o.tots[ai]));});}
   const D=ensDatasRec(t);
   ensEncontrosDe(t.id).forEach((e,i)=>{e.profs=(ENS_PROFS[e.at]||[]).slice();
-   if(i<nSched&&D[i]){e.d=D[i];e.mod=o.mod(i,D[i]);e.loc=e.mod==='online'?ENS_LINK:t.rec.end;e.st=e.d<NOWD?'realizado':'agendado';}});
+   if(i<nSched&&D[i]){e.d=D[i];e.mod=e.prova?'presencial':o.mod(i,D[i]);e.loc=e.mod==='online'?ENS_LINK:t.rec.end;e.st=e.d<NOWD?'realizado':'agendado';}});
   for(let i=0;i<nAl;i++)S.ens.alu.push({id:t.id+'a'+i,turma:t.id,n:ENS_FIRST[(i+o.off)%25]+' '+ENS_SURN[(i*7+3+o.off)%15],sit:sitF(i),pago:pagoF(i),forma:i%3===0?'À vista':'Cartão em 10x'});
   const al=ensAlunosDe(t.id).filter(a=>a.sit==='ma');
   /* presença plausível: cada aluno tem a sua taxa (o.f(i)), distribuída pelas chamadas já realizadas */
-  ensEncontrosDe(t.id).filter(e=>e.st==='realizado').forEach((e,k)=>{e.pres={};al.forEach((x,i)=>{const f=o.f?o.f(i):1,ph=(i*.37)%1;e.pres[x.id]=Math.floor((k+1)*f+ph)>Math.floor(k*f+ph);});e.np=al.filter(x=>e.pres[x.id]).length;});
+  ensEncontrosDe(t.id).filter(e=>e.st==='realizado'&&!e.prova).forEach((e,k)=>{e.pres={};al.forEach((x,i)=>{const f=o.f?o.f(i):1,ph=(i*.37)%1;e.pres[x.id]=Math.floor((k+1)*f+ph)>Math.floor(k*f+ph);});e.np=al.filter(x=>e.pres[x.id]).length;});
   (fila||[]).forEach((p,i)=>S.ens.fila.push({id:t.id+'f'+i,turma:t.id,n:p[0],ph:p[1],since:p[2],em:ensMail(p[0]),mot:p[3],sit:p[4]||'espera',de:'',conv:p[4]==='convidado'?'2026-09-28':''}));
   return t;};
  /* a ordem de criação é inversa: a lista mostra a mais nova primeiro (Noite, Manhã, Antigo Testamento) */
@@ -204,6 +271,37 @@ function ensSeed(){
  E('at','2026-10-20').forEach(e=>{e.hora='19:30';e.profs=['Rafael Pereira'];e.mod='presencial';e.loc=ENS_SALA1;});
  E('noi','2026-11-03').forEach(e=>{e.profs=['Ana Costa'];});
  E('at','2026-11-03').forEach(e=>{e.hora='19:30';e.profs=['Marcos Lima'];e.mod='presencial';e.loc=ENS_TEMPLO;});
+ ensSeedJornada(cfg,mk);
+}
+/* turma de jornada: Teologia Sistemática — Fundamentos da Fé, 4 módulos, segundas 19h30–21h30 de março a dezembro, online e o último do mês presencial.
+   Módulos I, II e III com prova (IV sem); I, II e III já dados, IV começa em outubro */
+function ensSeedJornada(cfg,mk){
+ const j=jById('j5'),K=ensJorKeys(j),[m1,m2,m3,m4]=K;
+ j.courses.forEach((c,i)=>cfg(c.n,[[2,2,2,2],[2,2,2,2],[3,3,3,2],[3,2,2,2]][i]));
+ K.flatMap(k=>ensAulas(ensCursoBy(k))).forEach((a,i)=>{ENS_PROFS[a.t]=ENS_PROFS[a.t]||[['Rafael Pereira','Marcos Lima','Rodrigo Alves','Ana Costa','Camila Duarte','André Rocha'][i%6]];});
+ const prova=pdf=>({on:true,min:ENS_NOTA_MIN,pdf:pdf||null});
+ /* turma seguinte da mesma jornada, ainda sem datas: é o destino das transferências e mostra o planejamento por módulo */
+ mk({id:'jor27',off:2,n:'Fundamentos da Fé 2027',s:'Fundamentos 2027',tone:'rosado',jor:j.id,prova:{[m1]:prova(),[m2]:prova(),[m3]:prova()},
+   desc:'Teologia sistemática em quatro módulos, da revelação à consumação.',ab:'2026-10-01',fe:'2027-01-31',ini:'2027-02-01',fim:'2027-11-29',vagas:30,valor:800,pmin:75,cert:true,bolsa:'Bolsa Ensino 50%',tel:'(11) 98754-2201',link:'',
+   rec:{freq:'semanal',days:[1],hora:'19:30',dur:120,recesso:false,skip:[],mod:'online',end:ENS_TEMPLO,link:ENS_LINK},mod:()=>'online'},0,0,()=>'ma',()=>false);
+ const t=mk({id:'jor',off:12,f:i=>[1,1,.95,.9,1][i%5],n:'Fundamentos da Fé 2026',s:'Fundamentos',tone:'salvia',jor:j.id,prova:{[m1]:prova({n:'Prova-Modulo-I.pdf',kb:240}),[m2]:prova(),[m3]:prova()},
+   desc:'Teologia sistemática em quatro módulos, da revelação à consumação.',ab:'2026-01-12',fe:'2026-10-04',ini:'2026-03-02',fim:'2026-12-14',vagas:30,valor:800,pmin:75,cert:true,bolsa:'Bolsa Ensino 50%',tel:'(11) 98754-2201',link:'https://chat.whatsapp.com/ensino-fundamentos',
+   rec:{freq:'semanal',days:[1],hora:'19:30',dur:120,recesso:false,skip:['2026-09-07','2026-10-12','2026-11-02'],mod:'online',end:ENS_TEMPLO,link:ENS_LINK},mod:(i,d)=>ensAddD(d,7).slice(0,7)!==d.slice(0,7)?'presencial':'online'},
+   39,18,()=>'ma',i=>i%9!==7);
+ const al=ensAlunosDe(t.id),ant=x=>({turma:'Fundamentos da Fé 2025',nota:x});
+ al.forEach(a=>{a.apro={};a.notas={};a.ini=0;});
+ al[0].apro={[m4]:ant(9)};al[2].apro={[m1]:ant(8.5)};al[5].apro={[m1]:ant(8),[m2]:ant(7.5)};al[5].ini=2;
+ ensEncontrosDe(t.id).filter(e=>e.pres).forEach(e=>{al.forEach(a=>{if(!ensCursa(t,a,e.mk))delete e.pres[a.id];});});
+ /* presença baixa de propósito: o 5º aluno no Módulo I (aprovado com motivo) e o 8º no Módulo III (aviso) */
+ [[al[4],m1,3],[al[7],m3,5]].forEach(([a,k,n])=>{ensClasses(t.id).filter(e=>e.mk===k&&e.pres).forEach((e,i)=>{e.pres[a.id]=i>=n;});});
+ ensClasses(t.id).filter(e=>e.pres).forEach(e=>{e.np=al.filter(a=>e.pres[a.id]).length;});
+ const N=[8.5,9,7.5,8,9.5,7,8];
+ al.forEach((a,i)=>[m1,m2,m3].forEach((k,x)=>{if(!ensCursa(t,a,k)||(k===m3&&i%6===3))return;a.notas[k]={nota:N[(i+x*3)%7]};}));
+ al[4].notas[m1].dec={por:'Marcos Lima',em:'2026-05-04',motivo:'Acompanhou as gravações em semanas de plantão no trabalho.',nota:false,pres:true};
+ al[8].notas[m2]={nota:5.5,rec:7.5};al[10].notas[m3]={nota:5};
+ const m0=[...new Set(MEMBERS.filter(m=>m.st==='integrado').map(m=>m.n))].find(n=>!al.some(a=>a.n===n));
+ if(m0)S.ens.hist.push({n:m0,mk:m1,turma:'Fundamentos da Fé 2025',nota:9},{n:m0,mk:m2,turma:'Fundamentos da Fé 2025',nota:8});
+ ensTransferir(al[13],'');
 }
 ensSeed();
 
@@ -229,11 +327,12 @@ function ensSyncAgenda(){
  for(let i=EVTS.length-1;i>=0;i--)if(EVTS[i].type===ENS_TIPO&&!ids.has(EVTS[i].id))EVTS.splice(i,1);
  L.forEach(e=>{const t=ensTurmaBy(e.turma);if(!t)return;const o=e.mod==='online';
   const f={t:`${t.cn} · ${e.at}`,d:e.d,time:ensHoraEv(e.hora),place:`${t.n} · encontro ${e.n} de ${e.tot} · ${o?'Online':'Presencial'} · ${e.loc}`,min:'Ensino',ens:e.id};
+  if(e.prova)f.place=`${t.n} · prova presencial · ${e.loc}`;
   const ev=EVTS.find(x=>x.id===ensEvId(e));
   if(ev)Object.assign(ev,f);else EVTS.push(EV(Object.assign({id:ensEvId(e),kind:'evento',type:ENS_TIPO},f)));});
 }
 function ensSyncEsc(){
- const T=ensTeams(),tp=T[0]?T[0].n:'',ta=T[1]?T[1].n:'',ap=ensApoios(),L=S.ens.enc.filter(e=>e.d&&e.st!=='resolver'&&ensRecente(e.d)).sort(ensCmp);
+ const T=ensTeams(),tp=T[0]?T[0].n:'',ta=T[1]?T[1].n:'',ap=ensApoios(),L=S.ens.enc.filter(e=>e.d&&e.st!=='resolver'&&ensRecente(e.d)&&(e.mod==='online'||(e.profs||[]).length)).sort(ensCmp);
  let x=ESCALAS.find(z=>z.id==='esEns1');
  if(!L.length){if(x)ESCALAS.splice(ESCALAS.indexOf(x),1);return;}
  if(!x){x={id:'esEns1',n:'Escala Ensino — encontros planejados',min:'Ensino',desc:'Gerada pelo Planejamento: os professores de cada encontro e, nos online, o apoio técnico da transmissão.',st:'aguardando',dates:[]};ESCALAS.push(x);}
@@ -267,7 +366,7 @@ function ensEvDet(e){
  const st=m=>m?(ENS_CV[m.st]?sxPill(ENS_CV[m.st][0],ENS_CV[m.st][1],ENS_CV[m.st][2]):''):'';
  const pr=(en.profs||[]).map(n=>{const m=c&&c.profs.find(z=>z.n===n);return esc(n)+' '+st(m);}).join('<br>');
  return `<div class="pgrid"><div class="col"><section class="card pc"><div class="sh"><h2>Encontro do curso</h2><button class="btn sec sm" data-a="ensPlanejar" data-v="${en.id}">${ic('pen',14)}Editar</button></div>
-  <dl class="kv grid">${kv('Turma',esc(t.n))}${kv('Curso',esc(t.cn))}${kv('Aula',`${en.ai+1}. ${esc(en.at)}`)}${kv('Encontro',`${en.n} de ${en.tot}`)}${kv('Quando',`${ensDia(en.d)} · ${en.hora}`)}${kv('Modalidade',ensModPill(en.mod))}
+  <dl class="kv grid">${kv('Turma',esc(t.n))}${kv(t.jor?'Jornada':'Curso',esc(t.cn))}${ensMulti(t)?kv('Módulo',ENS_ROM[ensModKeys(t).indexOf(en.mk)]||''):''}${en.prova?kv('Prova',esc(en.at)):kv('Aula',`${en.ai+1}. ${esc(en.at)}`)+kv('Encontro',`${en.n} de ${en.tot}`)}${kv('Quando',`${ensDia(en.d)} · ${en.hora}`)}${kv('Modalidade',ensModPill(en.mod))}
    ${kv(o?'Link da transmissão':'Endereço',o?`<span class="cp" data-a="copy" data-v="${esc(en.loc)}" title="Copiar">${esc(en.loc)}</span>`:esc(en.loc))}${kv((en.profs||[]).length>1?'Professores':'Professor',pr)}${o?kv('Apoio técnico (transmissão)',en.apoio?esc(en.apoio)+' '+st(c&&c.apoio):''):''}</dl></section></div>
   <div class="col"><section class="card pc"><p class="who" style="margin:0 0 12px">Este evento nasce do Planejamento do Ministério de Ensino: data, professores e modalidade são definidos lá. Cancelar o encontro no Planejamento tira o evento da Agenda.</p><button class="btn pri" data-a="ensGoPlano">${ic('calendar',15)}Abrir no Planejamento</button></section></div></div>`;
 }
@@ -301,18 +400,18 @@ const ensEmpty=(p,s)=>`<div class="mempty"><p>${p}</p><span>${s}</span></div>`;
 
 /* ---------- Cursos: lista (os cursos do módulo Conteúdo) ---------- */
 function ensCursosList(){
- const L=ensCursos(),T=S.ens.turmas,nA=L.reduce((s,x)=>s+ensAulas(x).length,0),comT=L.filter(x=>T.some(t=>t.cur===x.k)).length;
+ const L=ensCursos(),T=S.ens.turmas,nA=L.reduce((s,x)=>s+ensAulas(x).length,0),comT=L.filter(x=>T.some(t=>ensTemCurso(t,x.k))).length;
  return sxHead('Ensino','Cursos','Os cursos do Conteúdo, prontos para virar turma.',`<button class="btn sec" data-a="ensAbrirConteudo" data-v="">${ic('book',15)}Abrir no Conteúdo</button>`)
  +sxKpis([['Cursos',L.length,comT+(comT===1?' com turma':' com turmas')],['Aulas',nA,'somando os cursos'],['Turmas',T.length,'de todos os cursos'],['Matriculados',T.reduce((s,t)=>s+ensOcup(t),0),'somando as turmas']])
  +ensNote('<b>Nome, ordem e material das aulas ficam no Conteúdo.</b> <small>No curso você define quantos encontros cada aula tem; professores, datas e recorrência são de cada turma.</small>')
- +`<section class="card mtab ens-cl rise" style="--d:3" aria-label="Cursos"><div class="trow ensc thead"><span>Curso</span><span>Aulas</span><span>Turmas</span><span>Alunos</span><span></span></div>${L.map(x=>{const au=ensAulas(x),TT=T.filter(t=>t.cur===x.k),n=TT.length,m=TT.reduce((s,t)=>s+ensOcup(t),0);
+ +`<section class="card mtab ens-cl rise" style="--d:3" aria-label="Cursos"><div class="trow ensc thead"><span>Curso</span><span>Aulas</span><span>Turmas</span><span>Alunos</span><span></span></div>${L.map(x=>{const au=ensAulas(x),TT=T.filter(t=>ensTemCurso(t,x.k)),n=TT.length,m=TT.reduce((s,t)=>s+ensOcup(t),0);
   return `<div class="trow ensc" tabindex="0" data-a="ensOpenCurso" data-v="${x.k}"><span class="ensc-n"><span class="ensc-i">${ic('book',17)}</span><span class="ensc-t"><b>${esc(x.c.n)}</b><small>${esc(ensVinculo(x))}</small></span></span><span class="ensc-v"><b>${au.length}</b><em> ${au.length===1?'aula':'aulas'}</em></span><span class="ensc-p">${n?sxPill(n+(n===1?' turma':' turmas'),'var(--st-int)','var(--st-int-bg)'):sxPill('Sem turma','var(--ink-muted)','var(--surface-2)')}</span><span class="ensc-v">${n?`<b>${m}</b><em> ${m===1?'aluno':'alunos'}</em>`:'<span class="soft">—</span>'}</span><span class="ensc-a"><button class="btn sec sm" data-a="ensCriarTurma" data-v="${x.k}">${ic('plus',14,2.2)}Criar turma</button><button class="ibtn sm" data-a="ensAbrirConteudo" data-v="${x.k}" aria-label="Abrir no Conteúdo" title="Abrir no Conteúdo">${ic('arrowR',14,2)}</button></span></div>`;}).join('')}</section>`;
 }
 
 /* ---------- Curso: ficha ---------- */
 function ensCursoFicha(){
  const cu=ensCursoBy(S.ensCurso);if(!cu){S.ensCurso=false;return ensCursosList();}
- const au=ensAulas(cu),T=S.ens.turmas.filter(t=>t.cur===cu.k),mat=T.reduce((s,t)=>s+ensOcup(t),0),tab=S.ensCTab==='tur'?'tur':'aul';
+ const au=ensAulas(cu),T=S.ens.turmas.filter(t=>ensTemCurso(t,cu.k)),mat=T.reduce((s,t)=>s+ensOcup(t),0),tab=S.ensCTab==='tur'?'tur':'aul';
  return ensHead({crumbs:ensCrumb('Ensino','Cursos','ensCursoBack',cu.c.n),title:cu.c.n,sub:`Curso do módulo Conteúdo · ${esc(ensVinculo(cu))}`,
   pact:`<button class="btn sec" data-a="ensAbrirConteudo" data-v="${cu.k}">${ic('book',15)}Abrir no Conteúdo</button><button class="btn pri" data-a="ensCriarTurma" data-v="${cu.k}">${ic('plus',15,2.2)}Criar turma</button>`,
   kpis:[[au.length,'Aulas'],[T.length,'Turmas'],[mat,'Matriculados']],
@@ -323,7 +422,7 @@ function ensCursoFicha(){
 const ensAulaLi=(cu,a,i,extra)=>`<li data-id="${a.id}"><span class="ct-an">${i+1}</span><button class="ct-at" data-a="ensAbrirAula" data-v="${cu.k}|${a.id}" title="Editar no Conteúdo"><b>${esc(a.t)}</b><span>${alSum(a)}</span></button>${extra}<button class="lnk ens-ec" data-a="ensAbrirAula" data-v="${cu.k}|${a.id}">Editar no Conteúdo${ic('arrowR',13,2)}</button></li>`;
 const ensAulasOl=(cu,au,fn)=>`<ol class="ct-al">${au.map((a,i)=>ensAulaLi(cu,a,i,fn(a,i))).join('')}</ol>`;
 function ensAulasTab(cu,au){
- const tot=ensEncTotal(cu),nT=S.ens.turmas.filter(t=>t.cur===cu.k).length;
+ const tot=ensEncTotal(cu),nT=S.ens.turmas.filter(t=>ensTemCurso(t,cu.k)).length;
  return ensNote('<b>A aula é do Conteúdo: nome, ordem e material.</b> <small>Aqui você define só quantos encontros cada aula terá. As turmas herdam esse número ao serem criadas (e, se você mudar depois, as turmas que ainda não agendaram a aula acompanham); o Planejamento pode acrescentar ou tirar encontros em uma turma. Professores e datas são de cada turma.</small>')
  +`<section class="card ct-trail" aria-label="Aulas do curso"><div class="sh"><p class="who" style="margin:0">${au.length} ${au.length===1?'aula':'aulas'} · ${tot} ${tot===1?'encontro projetado':'encontros projetados'}${nT?' · '+nT+(nT===1?' turma':' turmas'):''}</p><button class="btn sec sm" data-a="ensAbrirConteudo" data-v="${cu.k}">Editar as aulas no Conteúdo${ic('arrowR',13,2)}</button></div>
   ${au.length?ensAulasOl(cu,au,a=>{const n=ensEncN(cu.k,a.id);return `<span class="ens-ax"><small>Encontros</small><span class="ax-step"><button type="button" data-a="ensCfgN" data-v="${cu.k}|${a.id}|-1" ${n<=1?'disabled':''} aria-label="Menos um encontro">${ic('minus',14,2.4)}</button><input value="${n}" readonly aria-label="Encontros desta aula"><button type="button" data-a="ensCfgN" data-v="${cu.k}|${a.id}|1" ${n>=ENS_ENC_MAX?'disabled':''} aria-label="Mais um encontro">${ic('plus',14,2.4)}</button></span></span>`;}):ensEmpty('Este curso ainda não tem aulas.','Cadastre as aulas no Conteúdo; elas aparecem aqui sozinhas.')}</section>`;
@@ -340,14 +439,20 @@ function ensTurmasList(){
  const vagas=T.reduce((s,t)=>s+t.vagas,0),mat=T.reduce((s,t)=>s+ensOcup(t),0),fila=S.ens.fila.length;
  return sxHead('Ensino','Turmas','As turmas abertas aparecem no app para o membro se matricular.',`<button class="btn pri" data-a="ensTurmaNew">${ic('plus',15,2.2)}Nova turma</button>`)
  +sxKpis([['Turmas',T.length,`${n('ab')} ${n('ab')===1?'aberta':'abertas'} · ${n('lot')} ${n('lot')===1?'lotada':'lotadas'} · ${n('enc')} ${n('enc')===1?'encerrada':'encerradas'}`],['Vagas',vagas,Math.max(0,vagas-mat)+' livres'],['Matriculados',mat,'somando as turmas'],['Na fila de espera',fila,fila?'turmas lotadas':'ninguém esperando']])
- +ensNote('<b>Cada turma nasce de um curso do Conteúdo.</b> <small>Ela tem período de inscrição, vagas, valor e regras próprias. Lotada, abre a fila de espera.</small>')
+ +ensNote('<b>A turma nasce de uma jornada do Ministério de Ensino (cada curso é um módulo) ou de um curso avulso.</b> <small>Ela tem período de inscrição, vagas, valor e regras próprias. Lotada, abre a fila de espera.</small>')
  +`<section class="card mtab rise" style="--d:3" aria-label="Turmas"><div class="tbar"><div class="chips" role="tablist">${[['todas','Todas',T.length],['ab','Abertas',n('ab')],['lot','Lotadas',n('lot')],['enc','Encerradas',n('enc')],['bre','Em breve',n('bre')]].map(c=>`<button role="tab" class="chipf ${f===c[0]?'on':''}" data-a="ensF" data-v="${c[0]}" aria-selected="${f===c[0]}">${c[1]}<small>${c[2]}</small></button>`).join('')}</div></div>
   ${L.length?`<div class="trow ig ensl thead"><span>Turma</span><span>Inscrições</span><span>Vagas</span><span>Na fila</span><span>Ocupação</span><span>Situação</span><span></span></div>
   ${L.map(t=>{const oc=ensOcup(t),p=t.vagas?Math.min(100,Math.round(oc/t.vagas*100)):0;return `<div class="trow ig ensl" tabindex="0" data-a="ensOpenTurma" data-v="${t.id}">
-   <span class="tn"><span class="hn"><b title="${esc(t.n)}">${esc(t.n)}</b><small>${esc(t.cn)}</small></span></span><span class="idt">${igShort(t.ab)} <span class="soft">a ${igShort(t.fe)}</span></span>
+   <span class="tn"><span class="hn"><b title="${esc(t.n)}">${esc(t.n)}</b><small>${esc(t.cn)}${ensMulti(t)?' · '+ensModKeys(t).length+' módulos':''}</small></span></span><span class="idt">${igShort(t.ab)} <span class="soft">a ${igShort(t.fe)}</span></span>
    <span class="inum"><b>${oc}</b><span class="soft">/${t.vagas}</span><em> vagas</em></span><span class="inum"><b>${ensFilaDe(t.id).length}</b><em> na fila</em></span>
    <span class="ipg"><span class="tr"><i style="width:${p}%;${p>=100?'background:var(--st-sol)':''}"></i></span><b>${p}%</b></span><span class="ts">${ensTurmaPill(ensSit(t))}</span><span class="tc">${ic('chevR',16)}</span></div>`;}).join('')}`:ensEmpty('Nenhuma turma aqui.','Nada corresponde a esse filtro. Use Nova turma para abrir inscrições.')}
-  <div class="tfoot"><span>Mostrando ${L.length} de ${T.length}</span></div></section>`;
+  <div class="tfoot"><span>Mostrando ${L.length} de ${T.length}</span></div></section>`+ensPendentes();
+}
+/* quem foi transferido e ainda não tem turma: fica aqui até abrir */
+function ensPendentes(){
+ const P=S.ens.alu.filter(a=>!a.turma&&a.sit!=='ca');if(!P.length)return '';
+ return `<section class="card sx-list rise" style="--d:4" aria-label="Aguardando turma"><div class="sx-bar"><span class="who" style="margin:0"><b>Aguardando turma</b> · ${P.length} ${P.length===1?'pessoa transferida':'pessoas transferidas'}, até abrir uma turma da jornada</span></div>${P.map(a=>{const h=ensUltDe(a),o=ensTurmaBy(h.turma),f=ensFeitos(a),feitos=ensJorKeys(jById(h.jor)).map((k,i)=>f[k]?ENS_ROM[i]:'').filter(Boolean).join(', '),tem=ensDestinos(a,f).length;
+  return `<div class="sx-r static"><span class="sx-ti">${avN(a.n)}</span><span class="sx-m"><b>${esc(a.n)}</b><small>Saiu de ${esc(o?o.n:'turma excluída')} em ${dBR(h.em)} · ${feitos?'aprovado nos módulos '+feitos:'nenhum módulo aprovado'}</small></span><span class="sx-c">${tem?sxPill('Há turma disponível','var(--st-int)','var(--st-int-bg)'):sxPill('Sem turma por enquanto','var(--st-sol)','var(--st-sol-bg)')}</span><span class="sx-s"><small>${a.pago?'já pago':'pagamento pendente'}</small></span><span class="sx-ch"><button class="btn ${tem?'pri':'sec'} sm" data-a="ensTransf" data-v="${a.id}">Escolher turma</button></span></div>`;}).join('')}</section>`;
 }
 
 /* ---------- Turma: ficha ---------- */
@@ -357,25 +462,49 @@ function ensTurmaFicha(){
  const ps=ap.map(ensPresAl).filter(x=>x!=null),pm=ps.length?Math.round(ps.reduce((s,x)=>s+x,0)/ps.length):null,enc=ensEncontrosDe(t.id);
  const bar=`<div class="ibar">${oc?`<i style="flex-grow:${oc};background:var(--st-int)" title="Ocupadas: ${oc}"></i>`:''}${t.vagas>oc?`<i style="flex-grow:${t.vagas-oc};background:var(--brand-soft)" title="Livres: ${t.vagas-oc}"></i>`:''}</div>
   <div class="ileg"><span><i style="background:var(--st-int)"></i>Ocupadas <b>${oc}</b></span><span><i style="background:var(--brand-soft)"></i>Livres <b>${Math.max(0,t.vagas-oc)}</b></span><span class="soft">· ${t.vagas} vagas</span></div>`;
- const corpo={det:ensDet,mat:ensMat,fila:ensFila,pre:ensPre,prog:ensProg}[tab]||ensDet;
+ const corpo={det:ensDet,mat:ensMat,fila:ensFila,pre:ensPre,not:ensNotas,prog:ensProg}[tab]||ensDet;
  return ensHead({crumbs:ensCrumb('Ensino','Turmas','ensTurmaBack',t.n),title:t.n,pill:ensTurmaPill(ensSit(t)),
-  sub:`Curso ${esc(t.cn)} · ${dBR(t.ini)} a ${dBR(t.fim)} · ${ensBRL(t.valor)} à vista ou cartão em até 10x`,
+  sub:`${t.jor?'Jornada':'Curso'} ${esc(t.cn)}${ensMulti(t)?' · '+ensModKeys(t).length+' módulos':''} · ${dBR(t.ini)} a ${dBR(t.fim)} · ${ensBRL(t.valor)} à vista ou cartão em até 10x`,
   pact:`<button class="btn sec" data-a="ensTEdit" data-v="${t.id}">${ic('pen',15)}Editar</button><div style="position:relative"><button class="ibtn" data-a="ensMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="ensPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="ensTDel" data-v="${t.id}">${ic('x',17)}Excluir turma</button></div></div>`,
   kpis:[[oc+'<small class="kof">/'+t.vagas+'</small>','Matriculados'],[fila,'Na fila de espera'],[pagos+'<small class="kof">/'+ap.length+'</small>','Pagos'],[pm==null?'—':pm+'<small class="kof">%</small>','Presença média']],bar,
-  tabs:[['det','Detalhes','ensTTab',null],['mat','Matriculados','ensTTab',oc],['fila','Fila de espera','ensTTab',fila],['pre','Presença','ensTTab',enc.filter(e=>e.st==='realizado').length+'/'+enc.length],['prog','Progresso e certificados','ensTTab',null]],tab})
+  tabs:[['det','Detalhes','ensTTab',null],['mat','Matriculados','ensTTab',oc],['fila','Fila de espera','ensTTab',fila],['pre','Presença','ensTTab',enc.filter(e=>!e.prova&&e.st==='realizado').length+'/'+enc.filter(e=>!e.prova).length],['not','Notas','ensTTab',null],['prog','Progresso e certificados','ensTTab',null]],tab})
  +`<div class="rise" style="--d:2">${corpo(t)}</div>`;
 }
 
 /* Matriculados */
 function ensMat(t){
- const al=ensAlunosDe(t.id),f=S.ensSit,l=al.filter(a=>f==='todas'||a.sit===f);
- const chips=[['todas','Todas',al.length],['ma','Matriculado',al.filter(a=>a.sit==='ma').length],['tr','Trancado',al.filter(a=>a.sit==='tr').length],['ca','Cancelado',al.filter(a=>a.sit==='ca').length]];
+ const al=ensAlunosDe(t.id),sai=S.ens.alu.filter(a=>a.turma!==t.id&&(a.de||[]).some(h=>h.turma===t.id)),f=S.ensSit,l=al.filter(a=>f==='todas'||a.sit===f),ls=f==='todas'||f==='tf'?sai:[],mt=t.jor?' ens-mt':'';
+ const chips=[['todas','Todas',al.length+sai.length],['ma','Matriculado',al.filter(a=>a.sit==='ma').length],['tr','Trancado',al.filter(a=>a.sit==='tr').length],['ca','Cancelado',al.filter(a=>a.sit==='ca').length],...(t.jor?[['tf','Transferido',sai.length]]:[])];
+ const nota=x=>x?`<small style="display:block;font-weight:400;color:var(--ink-muted)">${x}</small>`:'';
+ const feito=a=>{if(!ensMulti(t))return '';const K=ensModKeys(t).map((k,i)=>a.apro&&a.apro[k]?ENS_ROM[i]:'').filter(Boolean);return [a.ini?'começou no '+ensModRot(t,a.ini):'',K.length?'já feito: '+K.join(', '):''].filter(Boolean).join(' · ');};
+ const linha=a=>{const p=ensPresAl(a);return `<div class="trow im${mt}"><span class="tn">${avN(a.n)}<span><b>${esc(a.n)}</b>${nota(a.sit==='ca'?(a.pago?'valor em Financeiro › Estornos':'sem pagamento'):feito(a))}</span></span>
+   <span class="ist">${a.sit==='ca'?'<span class="soft">—</span>':`${ensPagoPill(a.pago)}<span class="soft" style="margin-left:8px">${a.forma}${p==null?'':' · presença '+p+'%'}</span>`}</span><span class="ts">${ensSitPill(a.sit)}</span>
+   <span class="iact">${t.jor&&a.sit!=='ca'?`<button class="btn sec sm" data-a="ensTransf" data-v="${a.id}">Transferir</button>`:''}${a.sit==='ma'?`<button class="ibtn sm" data-a="ensTrancar" data-v="${a.id}" aria-label="Trancar matrícula" title="Trancar matrícula">${ic('lock',15)}</button>`:a.sit==='tr'?`<button class="btn sec sm" data-a="ensReativar" data-v="${a.id}">Reativar</button>`:''}${a.sit!=='ca'?`<button class="ibtn sm" data-a="ensCancelar" data-v="${a.id}" aria-label="Cancelar matrícula" title="Cancelar matrícula">${ic('x',15)}</button>`:''}</span></div>`;};
+ const saiu=a=>{const h=a.de.filter(x=>x.turma===t.id).pop(),d=a.turma&&ensTurmaBy(a.turma);return `<div class="trow im${mt}"><span class="tn">${avN(a.n)}<span><b>${esc(a.n)}</b>${nota((d?'para '+esc(d.n):'aguardando turma')+' · em '+dBR(h.em))}</span></span>
+   <span class="ist"><span class="soft">Pagamento e módulos aprovados foram junto</span></span><span class="ts">${sxPill('Transferido','var(--brand-text)','var(--brand-soft)')}</span>
+   <span class="iact">${a.turma?'':`<button class="btn sec sm" data-a="ensTransf" data-v="${a.id}">Escolher turma</button>`}</span></div>`;};
  return `<section class="card mtab" aria-label="Matriculados"><div class="tbar"><div class="chips" role="tablist">${chips.map(c=>`<button role="tab" class="chipf ${f===c[0]?'on':''}" data-a="ensSit" data-v="${c[0]}" aria-selected="${f===c[0]}">${c[1]}<small>${c[2]}</small></button>`).join('')}</div>
   <button class="btn pri" data-a="ensMatricular">${ic('userplus',15)}Matricular membro</button></div>
-  ${l.length?`<div class="trow im thead"><span>Aluno</span><span>Pagamento</span><span>Situação</span><span></span></div>${l.map(a=>{const p=ensPresAl(a);return `<div class="trow im"><span class="tn">${avN(a.n)}<span><b>${esc(a.n)}</b>${a.sit==='ca'?'<small style="display:block;font-weight:400;color:var(--ink-muted)">valor estornado pelo Financeiro</small>':''}</span></span>
-   <span class="ist">${a.sit==='ca'?'<span class="soft">—</span>':`${ensPagoPill(a.pago)}<span class="soft" style="margin-left:8px">${a.forma}${p==null?'':' · presença '+p+'%'}</span>`}</span><span class="ts">${ensSitPill(a.sit)}</span>
-   <span class="iact">${a.sit==='ma'?`<button class="ibtn sm" data-a="ensTrancar" data-v="${a.id}" aria-label="Trancar matrícula" title="Trancar matrícula">${ic('lock',15)}</button>`:a.sit==='tr'?`<button class="btn sec sm" data-a="ensReativar" data-v="${a.id}">Reativar</button>`:''}${a.sit!=='ca'?`<button class="ibtn sm" data-a="ensCancelar" data-v="${a.id}" aria-label="Cancelar matrícula" title="Cancelar matrícula">${ic('x',15)}</button>`:''}</span></div>`;}).join('')}`:ensEmpty('Ninguém aqui.','Nenhum aluno nesse filtro. Use Matricular membro.')}
-  <div class="tfoot"><span>${l.length} de ${al.length} pessoas</span></div></section>`;
+  ${l.length+ls.length?`<div class="trow im${mt} thead"><span>Aluno</span><span>Pagamento</span><span>Situação</span><span></span></div>${l.map(linha).join('')}${ls.map(saiu).join('')}`:ensEmpty('Ninguém aqui.','Nenhum aluno nesse filtro. Use Matricular membro.')}
+  <div class="tfoot"><span>${l.length+ls.length} de ${al.length+sai.length} pessoas</span></div></section>`;
+}
+/* Transferir (só a equipe): outra turma da mesma jornada; sem destino, a pessoa fica aguardando */
+function ensTransfDlg(aid){
+ const a=S.ens.alu.find(z=>z.id===aid),o=a.turma&&ensTurmaBy(a.turma),j=jById(ensJorDe(a)),K=o?ensModKeys(o):ensJorKeys(j),f=ensFeitos(a),nm=a.n.split(' ')[0],rot=k=>'Módulo '+ENS_ROM[K.indexOf(k)];
+ const pend=K.filter(k=>!f[k]);
+ if(!pend.length){toast(`${nm} já tem todos os módulos aprovados`);return;}
+ const D=ensDestinos(a,f),semNota=o?K.filter(k=>ensModSit(o,a,k).st==='semnota'):[],leva=K.filter(k=>f[k]).map(k=>`${rot(k)} (nota ${ensNum(f[k].nota)}${f[k].p==null?'':', presença '+f[k].p+'%'})`);
+ let sel=D[0]&&D[0].id;
+ openDlg(`${dlgHead('Transferir '+esc(nm),esc(j?j.n:'')+' · a mesma matrícula, sem novo pagamento')}
+  <p class="who" style="margin:0 0 6px"><b>Leva:</b> ${leva.length?leva.join(' · ')+', com os certificados':'nenhum módulo aprovado ainda'}.</p>
+  <p class="who" style="margin:0 0 12px"><b>Faz inteiro na outra turma:</b> ${pend.map(rot).join(', ')}.</p>
+  ${semNota.length?`<p class="fi-note">${ic('alert',15)}<span>${semNota.map(rot).join(', ')} aguarda nota. Lance antes de transferir, senão será feito de novo.</span></p>`:''}
+  ${D.length?`<div class="evq" id="ensTfL" style="grid-template-columns:1fr">${D.map((t,i)=>{const ab=ensModAbertos(t).map(m=>m.k),fora=pend.filter(k=>!ab.includes(k)),lv=t.vagas-ensOcup(t);return `<button type="button" class="evq-o ${i?'':'on'}" data-t="${t.id}"><b>${esc(t.n)}</b><small>Entra no ${rot(pend.find(k=>ab.includes(k)))} · ${lv} ${lv===1?'vaga livre':'vagas livres'}${fora.length?' · '+fora.map(rot).join(', ')+' já começou lá e continua pendente':''}</small></button>`;}).join('')}</div>`:ensEmpty('Nenhuma turma desta jornada tem vaga e módulo pendente ainda por começar.',a.turma?'A pessoa fica na lista de pendentes, em Turmas, até abrir.':'Continua na lista de pendentes até abrir.')}
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">${D.length||a.turma?'Cancelar':'Fechar'}</button>${D.length?'<button class="btn pri" id="ensTfOk">Transferir</button>':a.turma?'<button class="btn pri" id="ensTfOk">Deixar como pendente</button>':''}</div>`,'sm');
+ const L=$('#ensTfL');if(L)L.addEventListener('click',x=>{const b=x.target.closest('[data-t]');if(!b)return;sel=b.dataset.t;$$('#ensTfL .evq-o').forEach(z=>z.classList.toggle('on',z===b));});
+ const ok=$('#ensTfOk');if(ok)ok.addEventListener('click',()=>{const antes={turma:a.turma,ini:a.ini,sit:a.sit,apro:a.apro,notas:a.notas,de:a.de&&a.de.map(x=>Object.assign({},x))};
+  ensTransferir(a,sel||'');closeDlg();ensRe();const d=a.turma&&ensTurmaBy(a.turma);
+  toast(d?`${nm} transferido(a) para ${d.s}`:`${nm} ficou aguardando turma`,()=>{Object.assign(a,antes);ensRe();});});
 }
 
 /* Fila de espera: o mesmo desenho da fila da Integração (sx-note + sx-list, linhas sx-r com posição, nome, contato, motivo, situação e ações).
@@ -412,13 +541,13 @@ function ensFilaPage(){
 /* Presença: UMA visão. A lista de encontros da turma; ao abrir um encontro, a chamada numa página só (a mesma das Casas) */
 function ensPre(t){
  if(S.ensEnc){const e=S.ens.enc.find(x=>x.id===S.ensEnc);if(e&&e.turma===t.id&&e.d)return ensChamada(t,e);S.ensEnc=null;}
- const enc=ensEncontrosDe(t.id),feitos=enc.filter(e=>e.st==='realizado').length,res=enc.filter(e=>e.st==='resolver').length,mat=ensAlunosDe(t.id).filter(a=>a.sit==='ma').length;
+ const enc=ensEncontrosDe(t.id),feitos=enc.filter(e=>!e.prova&&e.st==='realizado').length,res=enc.filter(e=>e.st==='resolver').length,mat=mk=>ensAlunosDe(t.id).filter(a=>a.sit==='ma'&&ensCursa(t,a,mk)).length;
  return `<section class="card sx-list" aria-label="Encontros da turma"><div class="sx-bar"><span class="who" style="margin:0">${enc.length} ${enc.length===1?'encontro':'encontros'} · ${feitos} realizados · ${res} a resolver</span>${res?`<button class="btn sec sm" data-a="nav" data-v="ens-plano">${ic('calendar',14)}Marcar datas no Planejamento</button>`:''}</div>
-  ${enc.length?enc.map(e=>`<div class="sx-r${e.d?'':' static'}" ${e.d?`tabindex="0" data-a="ensChamada" data-v="${e.id}"`:''}><span class="sx-ti" style="font:700 13px/1 var(--font-display)">${e.d?dBR(e.d).slice(0,5):'—'}</span><span class="sx-m"><b>${esc(e.at)}</b><small>Encontro ${e.n} de ${e.tot}${e.profs.length?' · '+esc(ensProfsTxt(e)):' · professor a definir'}${e.mod?' · '+(e.mod==='online'?'Online':'Presencial'):''}</small></span><span class="sx-c">${ensEncPill(e)}</span><span class="sx-s"><small>${e.st==='realizado'?e.np+' de '+mat+' presentes':e.d?'chamada pendente':'sem data'}</small></span><span class="sx-ch">${e.d?`<button class="btn ${e.st==='realizado'?'sec':'pri'} sm" data-a="ensChamada" data-v="${e.id}">${e.st==='realizado'?'Ver chamada':'Chamada'}</button>`:''}</span></div>`).join(''):ensEmpty('A turma ainda não tem encontros.','Os encontros nascem das aulas do curso.')}</section>`;
+  ${enc.length?enc.map((e,x)=>(ensMulti(t)&&(!x||enc[x-1].mk!==e.mk)?`<div class="ens-mh" style="padding-left:24px;padding-right:24px">${ensModRot(t,ensModKeys(t).indexOf(e.mk))}<small>${esc((ensCursoBy(e.mk)||{c:{n:''}}).c.n)}</small></div>`:'')+(e.prova?`<div class="sx-r static"><span class="sx-ti" style="font:700 13px/1 var(--font-display)">${e.d?dBR(e.d).slice(0,5):'—'}</span><span class="sx-m"><b>${esc(e.at)}</b><small>Presencial · não conta na presença</small></span><span class="sx-c">${sxPill('Prova','var(--brand-text)','var(--brand-soft)')}</span><span class="sx-s"><small>${e.d?'notas na aba Notas':'sem data'}</small></span><span class="sx-ch">${e.d?`<button class="btn sec sm" data-a="ensIrNotas" data-v="${t.id}|${ensModKeys(t).indexOf(e.mk)}">Notas</button>`:''}</span></div>`:`<div class="sx-r${e.d?'':' static'}" ${e.d?`tabindex="0" data-a="ensChamada" data-v="${e.id}"`:''}><span class="sx-ti" style="font:700 13px/1 var(--font-display)">${e.d?dBR(e.d).slice(0,5):'—'}</span><span class="sx-m"><b>${esc(e.at)}</b><small>Encontro ${e.n} de ${e.tot}${e.profs.length?' · '+esc(ensProfsTxt(e)):' · professor a definir'}${e.mod?' · '+(e.mod==='online'?'Online':'Presencial'):''}</small></span><span class="sx-c">${ensEncPill(e)}</span><span class="sx-s"><small>${e.st==='realizado'?e.np+' de '+mat(e.mk)+' presentes':e.d?'chamada pendente':'sem data'}</small></span><span class="sx-ch">${e.d?`<button class="btn ${e.st==='realizado'?'sec':'pri'} sm" data-a="ensChamada" data-v="${e.id}">${e.st==='realizado'?'Ver chamada':'Chamada'}</button>`:''}</span></div>`)).join(''):ensEmpty('A turma ainda não tem encontros.','Os encontros nascem das aulas do curso.')}</section>`;
 }
 function ensChamada(t,e){
  mtStart(e.mt||(e.mt={items:[],mat:'',mref:''}));
- const al=ensAlunosDe(t.id).filter(a=>a.sit==='ma');
+ const al=ensAlunosDe(t.id).filter(a=>a.sit==='ma'&&ensCursa(t,a,e.mk));
  return mtPanel({title:`Chamada · ${wd(e.d)}, ${fmtD(e.d)}`,sub:`${esc(t.n)} · ${esc(e.at)} · encontro ${e.n} de ${e.tot}${e.profs.length?' · '+esc(ensProfsTxt(e)):''}`,
   date:e.d,dateEditable:false,
   fields:[{name:'desc',label:'Como foi o encontro?',opt:true,ph:'Tema, destaques, avisos',value:e.desc||''}],
@@ -427,40 +556,91 @@ function ensChamada(t,e){
   onSave:data=>{e.pres=Object.assign({},data.pres);e.why=Object.assign({},data.why);e.desc=data.f.desc;e.np=al.filter(a=>e.pres[a.id]).length;e.st='realizado';S.ensEnc=null;ensRe();toast(`Chamada salva · ${e.np} de ${al.length} presentes`);}});
 }
 
+/* Notas: por módulo e aluno. Nota final = a maior entre nota e recuperação; presença baixa avisa, não bloqueia */
+const ensNum=v=>v==null?'—':String(v).replace('.',',');
+function ensModIni(t){const M=ensMods(t),al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),pend=M.find(m=>al.some(a=>['semnota','presenca','reprovado'].includes(ensModSit(t,a,m.k).st)));if(pend)return pend.i;const and=M.find(m=>al.some(a=>ensModSit(t,a,m.k).st==='andamento'));return and?and.i:0;}
+function ensNotas(t){
+ const M=ensMods(t),i=S.ensMd!=null&&S.ensMd<M.length?S.ensMd:ensModIni(t),m=M[i];if(!m)return ensEmpty('Sem módulos.','O curso desta turma não está mais no Conteúdo.');
+ const al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),pv=ensProva(t,m.k),L=al.map(a=>({a,s:ensModSit(t,a,m.k)})),n=s=>L.filter(x=>x.s.st===s).length;
+ const chips=ensMulti(t)?`<div class="chips" role="tablist" aria-label="Módulo">${M.map((x,k)=>`<button role="tab" class="chipf ${k===i?'on':''}" aria-selected="${k===i}" data-a="ensMd" data-v="${k}">${ensModRot(t,x.i)}<small>${ensProva(t,x.k).on?'com prova':'sem prova'}</small></button>`).join('')}</div>`:`<span class="who" style="margin:0">${esc(m.n)}</span>`;
+ const quem=d=>`aprovado por ${esc(d.por)} em ${dBR(d.em)}: ${esc(d.motivo)}`;
+ const inp=(a,campo,v,off,rot)=>off?`<span class="soft">—</span>`:`<input class="ens-ni" type="number" min="0" max="10" step="0.1" inputmode="decimal" data-ensn="${a.id}|${i}|${campo}" value="${v==null?'':v}" aria-label="${rot} de ${esc(a.n)}">`;
+ return `<section class="card mtab" aria-label="Notas"><div class="tbar">${chips}${pv.on&&pv.pdf?`<span class="ens-pf" title="Só a equipe vê">${ic('file',13)}${esc(pv.pdf.n)} · só a equipe vê</span>`:''}</div>
+  <div class="ens-nhd"><b>${esc(m.n)}</b><small>${pv.on?`Com prova presencial · nota mínima ${ensNum(pv.min)} e presença mínima de ${t.pmin}%`:`Sem prova · vale a presença mínima de ${t.pmin}%`} · ${n('aprovado')+n('aprov_ant')} de ${L.length} aprovados${n('semnota')?' · '+n('semnota')+' sem nota':''}</small></div>
+  ${L.length?`<div class="ens-nr ens-nrh"><span>Aluno</span><span>Presença</span><span>Nota</span><span>Recuperação</span><span>Final</span><span>Situação</span><span></span></div>${L.map(({a,s})=>{const off=!pv.on||s.st==='aprov_ant'||s.st==='fora',vale=s.dec&&(s.dec.nota&&s.notaBaixa||s.dec.pres&&s.baixa),emitido=ensCertMod(a,m.k)||ensCertDoc(a);
+   return `<div class="ens-nr"><span class="tn">${avN(a.n)}<span><b>${esc(a.n)}</b><small>${s.ap?'feito na turma '+esc(s.ap.turma)+(s.dec?' · '+quem(s.dec):''):vale?quem(s.dec):ensMulti(t)?ensNAprov(t,a)+' de '+M.length+' módulos aprovados':a.sit==='tr'?'matrícula trancada':''}</small></span></span>
+    <span><em class="ens-nl">Presença </em>${s.p==null?'<span class="soft">—</span>':`<b class="${s.baixa?'ens-low':''}">${s.p}%</b>`}</span>
+    <span><em class="ens-nl">Nota </em>${inp(a,'nota',s.nt.nota,off,'Nota')}</span><span><em class="ens-nl">Recuperação </em>${inp(a,'rec',s.nt.rec,off,'Recuperação')}</span>
+    <span><em class="ens-nl">Final </em><b>${ensNum(s.fin)}</b></span>
+    <span>${sxPill(...ENS_MS[s.st])}${s.st==='aprovado'&&vale?'<small class="ens-obs">pelo professor, abaixo do mínimo</small>':s.st==='andamento'&&s.baixa?'<small class="ens-obs ens-low">presença abaixo do mínimo</small>':''}</span>
+    <span class="iact">${s.st==='presenca'||s.st==='reprovado'?`<button class="btn sec sm" data-a="ensAprovar" data-v="${a.id}|${i}">Aprovar mesmo assim</button>`:s.st==='aprovado'&&vale&&!emitido?`<button class="btn sec sm" data-a="ensDesaprovar" data-v="${a.id}|${i}">Desfazer</button>`:''}</span></div>`;}).join('')}`:ensEmpty('Ninguém matriculado.','Use a aba Matriculados.')}
+  <div class="tfoot"><span>Nota ou presença abaixo do mínimo não impede lançar: o professor pode aprovar mesmo assim, com motivo; fica registrado quem aprovou e quando.</span></div></section>`;
+}
+document.addEventListener('change',x=>{const el=x.target.closest&&x.target.closest('[data-ensn],[data-ensmin],[data-enspv]');if(!el)return;
+ if(el.dataset.enspv!=null){const t=ensTurmaBy(S.ensTurma),mk=ensModKeys(t)[+el.dataset.enspv],on=el.checked;ensProvaSet(t,mk,on);ensSync();ensRe();toast(on?'Módulo com prova: falta marcar a data':'Módulo sem prova: a data da prova saiu da agenda');return;}
+ const num=()=>{const v=parseFloat(String(el.value).replace(',','.'));return Number.isNaN(v)?null:Math.max(0,Math.min(10,Math.round(v*10)/10));};
+ let msg;
+ if(el.dataset.ensmin!=null){const t=ensTurmaBy(S.ensTurma),c=ensProvaCfg(t,ensModKeys(t)[+el.dataset.ensmin]);c.min=num()==null?ENS_NOTA_MIN:num();msg='Nota mínima salva';}
+ else{const [aid,i,campo]=el.dataset.ensn.split('|'),a=S.ens.alu.find(z=>z.id===aid),t=ensTurmaBy(a.turma),mk=ensModKeys(t)[+i];a.notas=a.notas||{};(a.notas[mk]||(a.notas[mk]={}))[campo]=num();const s=ensModSit(t,a,mk);msg=s.st==='reprovado'?'Nota salva, abaixo do mínimo: é possível aprovar mesmo assim':s.baixa&&num()!=null?`Nota salva. Atenção: presença de ${s.p}%, abaixo de ${t.pmin}%`:'Nota salva';}
+ /* redesenha depois que o foco andou, e devolve o foco ao campo seguinte */
+ setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.ensn;ensRe();if(f){const n=document.querySelector(`[data-ensn="${f}"]`);if(n)n.focus();}toast(msg);},0);});
+
 /* Progresso e certificados: o certificado é o mesmo documento da Secretaria (sxDocView) */
 function ensProg(t){
- const ap=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),nA=ensAulas(ensCursoBy(t.cur)).length,tem=ensRealizados(t.id).length;
- return `<section class="card sx-list" aria-label="Progresso e certificados"><div class="sx-bar"><span class="who" style="margin:0">${t.cert?`Presença mínima de ${t.pmin}% · o certificado é o documento da Secretaria, emitido por aqui`:'Esta turma não emite certificado (ligue em Detalhes › Editar)'}</span></div>
-  ${tem?ap.map(a=>{const p=ensPresAl(a),ok=ensAulasOk(t,a),pr=nA?Math.round(ok/nA*100):0,at=ensAtingiu(t,a),doc=ensCertDoc(a);
-   return `<div class="sx-r static ens-pg"><span class="sx-ti">${avN(a.n)}</span><span class="sx-m"><b>${esc(a.n)}</b><small>${ok} de ${nA} aulas · presença ${p}%</small></span><span class="sx-c"><span class="ct-pg"><span class="tr ${pr===100?'done':''}"><i style="width:${pr}%"></i></span><b>${pr}%</b></span></span>
-   <span class="sx-s">${at?sxPill('Atingiu o mínimo','var(--st-int)','var(--st-int-bg)'):sxPill('Abaixo de '+t.pmin+'%','var(--st-sol)','var(--st-sol-bg)')}</span>
-   <span class="sx-ch">${doc?`<button class="btn sec sm" data-a="ensVerCert" data-v="${a.id}">${ic('award',14)}Ver certificado</button>`:t.cert&&at?`<button class="btn pri sm" data-a="ensEmitir" data-v="${a.id}">${ic('award',14)}Emitir certificado</button>`:t.cert?`<span class="ens-lk" title="O certificado libera ao atingir a presença mínima">${ic('lock',13,2)}Certificado bloqueado</span>`:'<span class="soft">Sem certificado</span>'}</span></div>`;}).join(''):ensEmpty('Ainda não há chamada registrada.','O progresso e a presença aparecem quando a primeira chamada for salva, na aba Presença.')}</section>`;
+ if(ensMulti(t))return ensProgJor(t);
+ const ap=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),pm=ensPorModulo(t),nA=ensAulasT(t).length,tem=ensRealizados(t.id).length;
+ return `<section class="card sx-list" aria-label="Progresso e certificados"><div class="sx-bar"><span class="who" style="margin:0">${t.cert?`${pm?'Certificado com o curso aprovado (aba Notas)':'Presença mínima de '+t.pmin+'%'} · o certificado é o documento da Secretaria, emitido por aqui`:'Esta turma não emite certificado (ligue em Detalhes › Editar)'}</span></div>
+  ${tem?ap.map(a=>{const p=ensPresAl(a),ok=ensAulasOk(t,a),pr=nA?Math.round(ok/nA*100):0,at=ensApto(t,a),doc=ensCertDoc(a);
+   return `<div class="sx-r static ens-pg"><span class="sx-ti">${avN(a.n)}</span><span class="sx-m"><b>${esc(a.n)}</b><small>${ok} de ${nA} aulas${p==null?'':' · presença '+p+'%'}</small></span><span class="sx-c"><span class="ct-pg"><span class="tr ${pr===100?'done':''}"><i style="width:${pr}%"></i></span><b>${pr}%</b></span></span>
+   <span class="sx-s">${at?sxPill(pm?'Aprovado':'Atingiu o mínimo','var(--st-int)','var(--st-int-bg)'):sxPill(pm?'Ainda não aprovado':'Abaixo de '+t.pmin+'%','var(--st-sol)','var(--st-sol-bg)')}</span>
+   <span class="sx-ch">${doc?`<button class="btn sec sm" data-a="ensVerCert" data-v="${a.id}">${ic('award',14)}Ver certificado</button>`:t.cert&&at?`<button class="btn pri sm" data-a="ensEmitir" data-v="${a.id}">${ic('award',14)}Emitir certificado</button>`:t.cert?`<span class="ens-lk" title="${pm?'O certificado libera com o curso aprovado':'O certificado libera ao atingir a presença mínima'}">${ic('lock',13,2)}Certificado bloqueado</span>`:'<span class="soft">Sem certificado</span>'}</span></div>`;}).join(''):ensEmpty('Ainda não há chamada registrada.','O progresso e a presença aparecem quando a primeira chamada for salva, na aba Presença.')}</section>`;
+}
+/* jornada: certificado de cada módulo aprovado, e o de formação só com todos */
+function ensProgJor(t){
+ const ap=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),n=ensModKeys(t).length;
+ return `<section class="card sx-list" aria-label="Progresso e certificados"><div class="sx-bar"><span class="who" style="margin:0">${t.cert?'<b>Certificado de módulo:</b> um por módulo aprovado. <b>Certificado de formação:</b> só com todos os módulos aprovados. Os dois são documentos da Secretaria.':'Esta turma não emite certificado (ligue em Detalhes › Editar)'}</span></div>
+  ${ap.length?`<div class="ens-cr ens-crh"><span>Aluno</span><span>Certificados de módulo</span><span>Certificado de formação</span></div>${ap.map(a=>{const p=ensPresAl(a),ok=ensNAprov(t,a),falta=n-ok,doc=ensCertDoc(a);
+   const mods=ensMods(t).map(m=>{const s=ensModSit(t,a,m.k),d=ensCertMod(a,m.k),r='Módulo '+ENS_ROM[m.i];
+    return d?`<button class="btn sec sm" data-a="ensVerDoc" data-v="${d.id}">${ic('award',13)}${r}: ver</button>`:t.cert&&ensModOk(s.st)?`<button class="btn pri sm" data-a="ensEmitirMod" data-v="${a.id}|${m.i}">${ic('award',13)}${r}: emitir</button>`:`<span class="ens-lk" title="${ENS_MS[s.st][0]}">${ic('lock',12,2.2)}${r}</span>`;}).join('');
+   return `<div class="ens-cr"><span class="tn">${avN(a.n)}<span><b>${esc(a.n)}</b><small>${ok} de ${n} módulos aprovados${p==null?'':' · presença '+p+'%'}</small></span></span><span class="ens-crm">${mods}</span>
+    <span class="ens-crm">${doc?`<button class="btn sec sm" data-a="ensVerCert" data-v="${a.id}">${ic('award',13)}Formação: ver</button>`:t.cert&&ensApto(t,a)?`<button class="btn pri sm" data-a="ensEmitir" data-v="${a.id}">${ic('award',13)}Formação: emitir</button>`:`<span class="ens-lk">${ic('lock',13,2)}${falta?'Falta'+(falta===1?' 1 módulo':'m '+falta+' módulos'):'Sem certificado'}</span>`}</span></div>`;}).join('')}`:ensEmpty('Ninguém matriculado.','Use a aba Matriculados.')}</section>`;
 }
 
 /* Detalhes: tudo da turma no mesmo lugar */
 function ensDet(t){
- const cu=ensCursoBy(t.cur),au=ensAulas(cu),sec=(tit,body)=>`<section class="card pc sec"><div class="sh"><h2>${tit}</h2><button class="btn sec sm" data-a="ensTEdit" data-v="${t.id}">${ic('pen',14)}Editar</button></div><dl class="kv grid">${body}</dl></section>`;
+ const cu=ensCursoBy(t.cur),au=ensAulasT(t),sec=(tit,body)=>`<section class="card pc sec"><div class="sh"><h2>${tit}</h2><button class="btn sec sm" data-a="ensTEdit" data-v="${t.id}">${ic('pen',14)}Editar</button></div><dl class="kv grid">${body}</dl></section>`;
  const kv=(k,v,w)=>`<div${w?' style="grid-column:1/-1"':''}><dt>${k}</dt><dd>${v||'<span class="soft">Não informado</span>'}</dd></div>`;
  const cp=v=>v?`<span class="cp" data-a="copy" data-v="${esc(v)}" title="Copiar">${esc(v.replace('https://',''))}</span>`:'';
  return `<div class="dgrid">
-  ${sec('Informações',kv('Nome',esc(t.n))+kv('Curso',cu?`<button class="lnk" data-a="ensOpenCurso" data-v="${t.cur}">${esc(t.cn)}${ic('arrowR',13,2)}</button>`:esc(t.cn)+' <span class="soft">(curso removido do Conteúdo)</span>')+kv('Descrição',esc(t.desc),1))}
+  ${sec('Informações',kv('Nome',esc(t.n))+(t.jor?kv('Jornada',`<button class="lnk" data-a="ensAbrirJornada" data-v="${t.jor}">${esc(t.cn)}${ic('arrowR',13,2)}</button>`):kv('Curso',cu?`<button class="lnk" data-a="ensOpenCurso" data-v="${t.cur}">${esc(t.cn)}${ic('arrowR',13,2)}</button>`:esc(t.cn)+' <span class="soft">(curso removido do Conteúdo)</span>'))+kv('Descrição',esc(t.desc),1))}
   ${sec('Inscrições, período e vagas',kv('Inscrições abrem',dBR(t.ab))+kv('Inscrições fecham',dBR(t.fe))+kv('Curso começa',dBR(t.ini))+kv('Curso termina',dBR(t.fim))+kv('Vagas',t.vagas+' vagas · '+ensOcup(t)+' ocupadas')+kv('Situação',ensTurmaPill(ensSit(t))))}
   ${sec('Valor e bolsa',kv('Valor',ensBRL(t.valor))+kv('Forma de pagamento','À vista ou cartão em até 10x, pelo Asaas. O aluno escolhe.')+kv('Bolsa (voucher)',t.bolsa?esc(t.bolsa):'<span class="soft">Sem bolsa</span>'))}
-  ${sec('Presença e certificado',kv('Presença mínima',t.pmin+'%')+kv('Emite certificado',t.cert?'Sim':'Não'))}
+  ${ensModProvas(t)}
+  ${sec('Presença e certificado',kv(ensMulti(t)?'Presença mínima por módulo':'Presença mínima',t.pmin+'%')+kv('Emite certificado',t.cert?'Sim':'Não'))}
   ${sec('Recorrência e encontros',kv('Recorrência',esc(ensRecResumo(t.rec)))+kv('Duração de cada encontro',t.rec.freq==='none'?'':ensDurTxt(t.rec.dur))+kv('Modalidade padrão',t.rec.mod==='online'?'Online':'Presencial')+kv(t.rec.mod==='online'?'Link padrão':'Endereço padrão',esc(t.rec.mod==='online'?t.rec.link:t.rec.end))+kv('Datas × encontros',ensDatasTxt(t)))}
   ${sec('Contato e link',kv('Telefone de contato (WhatsApp)',cp(t.tel))+kv('Link adicional',cp(t.link)))}
   ${ensTurmaAulas(t,cu,au)}</div>`;
 }
 
+/* módulos e provas: tem prova? sim ou não; se sim, nota mínima, PDF (só a equipe vê) e a data da prova na agenda do módulo */
+function ensModProvas(t){
+ return `<section class="card pc sec" style="grid-column:1/-1"><div class="sh"><h2>${ensMulti(t)?'Módulos e provas':'Prova'}</h2><button class="btn sec sm" data-a="ensPlanoDe" data-v="${t.id}">${ic('calendar',14)}Planejar as datas</button></div>
+  ${ensMods(t).map(m=>{const pv=ensProva(t,m.k),C=ensClasses(t.id).filter(e=>e.mk===m.k),D=C.filter(e=>e.d).map(e=>e.d).sort(),p=ensEncontrosDe(t.id).find(e=>e.aula==='prova:'+m.k);
+  return `<div class="ens-pm"><span class="kz-tx2"><b>${ensMulti(t)?ensModRot(t,m.i)+' · ':''}${esc(m.n)}</b><small>${D.length} de ${C.length} encontros com data${D.length?' · '+dBR(D[0]).slice(0,5)+' a '+dBR(D[D.length-1]).slice(0,5):''}</small></span>
+   <label class="tog"><input type="checkbox" data-enspv="${m.i}" ${pv.on?'checked':''}><span class="sw"></span><span><b>Tem prova</b></span></label>
+   ${pv.on?`<label class="ens-pf">Nota mínima<input class="ens-ni" type="number" min="0" max="10" step="0.1" data-ensmin="${m.i}" value="${pv.min}"></label>
+   ${pv.pdf?`<span class="ens-pf">${ic('file',13)}${esc(pv.pdf.n)}<small class="soft">só a equipe vê</small><button class="ibtn sm" data-a="ensPdfRm" data-v="${m.i}" aria-label="Remover o PDF da prova">${ic('x',13)}</button></span>`:`<button class="btn sec sm" data-a="ensPdfUp" data-v="${m.i}">${ic('upload',13)}PDF da prova (opcional)</button>`}
+   <button class="btn sec sm" data-a="ensCel" data-v="${p?p.id:''}">${ic('calendar',13)}${p&&p.d?'Prova em '+dBR(p.d).slice(0,5):'Marcar a data da prova'}</button>`:''}</div>`;}).join('')}</section>`;
+}
 /* aulas da turma: tabela de leitura (aula do Conteúdo, professores e encontros agendados) */
 function ensTurmaAulas(t,cu,au){
- const E=ensEncontrosDe(t.id).length,cd=ensCursoTxt(t);
- return `<section class="card ens-at" aria-label="Aulas da turma"><div class="ens-ath"><div><h2>Aulas do curso<span class="hcnt">${au.length}</span></h2><p class="who">${E} ${E===1?'encontro projetado':'encontros projetados'} nesta turma${cd?' · '+cd:''}. As aulas vêm do Conteúdo; professores e datas, do Planejamento.</p></div><div class="ens-atb"><button class="btn sec sm" data-a="nav" data-v="ens-plano">${ic('calendar',14)}Planejamento</button>${cu?`<button class="btn sec sm" data-a="ensOpenCurso" data-v="${t.cur}">${ic('book',14)}Curso</button>`:''}</div></div>
+ const E=ensClasses(t.id).length,cd=ensCursoTxt(t);
+ return `<section class="card ens-at" aria-label="Aulas da turma"><div class="ens-ath"><div><h2>${ensMulti(t)?'Aulas por módulo':'Aulas do curso'}<span class="hcnt">${au.length}</span></h2><p class="who">${E} ${E===1?'encontro projetado':'encontros projetados'} nesta turma${cd?' · '+cd:''}. As aulas vêm do Conteúdo; professores e datas, do Planejamento.</p></div><div class="ens-atb"><button class="btn sec sm" data-a="nav" data-v="ens-plano">${ic('calendar',14)}Planejamento</button>${t.jor?`<button class="btn sec sm" data-a="ensAbrirJornada" data-v="${t.jor}">${ic('book',14)}Jornada</button>`:cu?`<button class="btn sec sm" data-a="ensOpenCurso" data-v="${t.cur}">${ic('book',14)}Curso</button>`:''}</div></div>
   ${au.length?`<div class="ens-ar ens-arh"><span>#</span><span>Aula</span><span>Professores</span><span>Encontros agendados</span><span></span></div>${au.map((a,i)=>{const st=ensAulaSt(t.id,a.id),pf=ensProfsAula(t.id,a.id),pc=st.p?Math.round(st.m/st.p*100):0,ok=st.p&&!st.k;
-   return `<div class="ens-ar"><span class="ens-an">${i+1}</span><span class="ens-at1"><b>${esc(a.t)}</b><span>${alSum(a)}</span></span>
+   return (ensMulti(t)&&(!i||au[i-1].mk!==a.mk)?`<div class="ens-mh">${ensModRot(t,ensModKeys(t).indexOf(a.mk))}<small>${esc((ensCursoBy(a.mk)||{c:{n:''}}).c.n)}</small></div>`:'')+`<div class="ens-ar"><span class="ens-an">${i+1}</span><span class="ens-at1"><b>${esc(a.t)}</b><span>${alSum(a)}</span></span>
     <span class="ens-ap">${pf.length?`<span class="avs">${pf.slice(0,3).map(n=>avN(n)).join('')}</span><span class="ens-apn">${esc(pf.join(', '))}</span>`:'<span class="soft">A definir no Planejamento</span>'}</span>
     <span class="ens-ae ${ok?'ok':''}"><span class="ens-aeb"><i style="width:${pc}%"></i></span><span class="ens-aet"><b>${st.m}<small>/${st.p}</small></b><em>${ok?'tudo agendado':st.k+(st.k===1?' falta':' faltam')}</em></span></span>
-    <button class="ibtn sm" data-a="ensAbrirAula" data-v="${cu.k}|${a.id}" aria-label="Editar no Conteúdo" title="Editar no Conteúdo">${ic('arrowR',14,2)}</button></div>`;}).join('')}`:ensEmpty('O curso não tem aulas.','Cadastre as aulas no Conteúdo.')}</section>`;
+    <button class="ibtn sm" data-a="ensAbrirAula" data-v="${a.mk}|${a.id}" aria-label="Editar no Conteúdo" title="Editar no Conteúdo">${ic('arrowR',14,2)}</button></div>`;}).join('')}`:ensEmpty('O curso não tem aulas.','Cadastre as aulas no Conteúdo.')}</section>`;
 }
 
 const ensDurTxt=m=>Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'');
@@ -483,20 +663,26 @@ function ensRecBlock(Q,P){
   ${show.length?`<div class="evp-l">${show.map((d,i)=>`<span class="evp-d ${i===0?'first':''}"><small>${wd(d)}</small><b>${+d.slice(8)}</b><small>${MONTHS[+d.slice(5,7)-1].slice(0,3)}</small></span>`).join('')}${occ.length>6?`<span class="evp-more">+${occ.length-6}</span>`:''}</div>`:''}
   <p class="evp-f">${on?`${occ.length} ${occ.length===1?'data':'datas'} entre ${dBR(P.ini)} e ${dBR(P.fim)} · ${P.proj} ${P.proj===1?'encontro projetado':'encontros projetados'} no curso${dif?` · <b style="color:var(--st-sol)">${dif}</b>`:occ.length?' · batem':''}`:'Sem recorrência, os encontros são marcados um a um no Planejamento.'}</p></aside></div>`;
 }
-const ENS_TSTEPS=['Curso','Datas','Vagas e valor','Contato'];
-const ENS_TASK=['O curso do Conteúdo e o nome da turma','Inscrições, período do curso e recorrência dos encontros','Quantas vagas, quanto custa e as regras do certificado','Como o aluno fala com a coordenação'];
+const ENS_TSTEPS=['Origem','Datas','Vagas e valor','Contato'];
+const ENS_TASK=['A jornada ou o curso, e o nome da turma','Inscrições, período do curso e recorrência dos encontros','Quantas vagas, quanto custa e as regras do certificado','Como o aluno fala com a coordenação'];
 function ensTurmaForm(id,curKey){
- const t=id?ensTurmaBy(id):null,cs=ensCursos();
+ const t=id?ensTurmaBy(id):null,cs=ensCursos(),js=ensJornadas();
+ let orig=t?(t.jor?'jor':'curso'):curKey||!js.length?'curso':'jor',recMex=false;
  const v=t||{n:'',cur:curKey||(cs[0]?cs[0].k:''),desc:'',ab:NOWD,fe:'2026-11-30',ini:'2026-12-07',fim:'2027-06-30',vagas:30,valor:1000,pmin:75,cert:true,bolsa:'',tel:'',link:''};
- if(!t){const c0=ensCursoBy(v.cur);v.n=c0?c0.c.n+' '+NOWD.slice(0,4):'';}
- const Q=ensRecNorm(t?t.rec:{freq:'semanal',days:[ensDow(v.ini)],hora:ENS_HORA,dur:90});Q.days=Q.days.slice();
- const proj0=()=>{const f=$('#ensTF');if(t)return ensEncontrosDe(t.id).length;const c=ensCursoBy(f?f.elements.cur.value:v.cur);return c?ensEncTotal(c):0;};
+ const ano=' '+NOWD.slice(0,4),nomeDe=()=>{const f=$('#ensTF'),j=orig==='jor'&&jById(f?f.elements.jor.value:js[0]&&js[0].id),c=!j&&ensCursoBy(f?f.elements.cur.value:v.cur);return j?j.n+ano:c?c.c.n+ano:'';};
+ if(!t)v.n=nomeDe();
+ /* de jornada nada vem marcado: a repetição é escolha de quem planeja */
+ const Q=ensRecNorm(t?t.rec:{freq:orig==='jor'?'none':'semanal',days:orig==='jor'?[]:[ensDow(v.ini)],hora:ENS_HORA,dur:90});Q.days=Q.days.slice();
+ const proj0=()=>{const f=$('#ensTF');if(t)return ensEncontrosDe(t.id).length;const K=orig==='jor'?ensJorKeys(jById(f?f.elements.jor.value:js[0]&&js[0].id)):[f?f.elements.cur.value:v.cur];return K.reduce((s,k)=>{const c=ensCursoBy(k);return s+(c?ensEncTotal(c):0);},0);};
+ const jorDica=id=>ensJorKeys(jById(id)).map((k,i)=>ENS_ROM[i]+' '+esc(ensCursoBy(k).c.n)).join(' · ')+'. Quem se matricula faz todos os módulos.';
  const vch=[...new Set(['Bolsa Ensino 50%',...Object.values(VCH).flat().map(x=>x.name)])];
  const fl=(l,body,w,h)=>`<label class="fld ${w?'wide':''}"><span class="fl">${l}</span>${body}${h?`<span class="hint">${h}</span>`:''}<span class="err"></span></label>`;
  const sp=(i,h)=>`<div class="ens-sp" data-s="${i}" ${i?'hidden':''}>${h}</div>`;
  openDlg(`${dlgHead(t?'Editar turma':'Nova turma',ENS_TASK[0])}<div class="evs-steps" id="ensTS"></div>
   <form class="fgrid ens-tf" id="ensTF" novalidate style="grid-template-columns:1fr 1fr">
-   ${sp(0,`${fl('Curso',`<span class="selw"><select name="cur" ${t?'disabled':''}>${cs.map(x=>`<option value="${esc(x.k)}" ${x.k===v.cur?'selected':''}>${esc(x.c.n)}</option>`).join('')}</select>${ic('updown',14)}</span>`,1,t?'O curso não muda depois de criada a turma.':'A turma herda o nº de encontros de cada aula do curso.')}
+   ${sp(0,`<div class="fld wide"><span class="fl">Criar a partir de</span><div class="chips" id="ensOr" role="radiogroup">${[['jor','Jornada'],['curso','Curso avulso']].map(x=>`<button type="button" role="radio" class="chipf ${orig===x[0]?'on':''}" data-o="${x[0]}" aria-checked="${orig===x[0]}" ${t?'disabled':''}>${x[1]}</button>`).join('')}</div></div>
+   <div id="ensFJ" style="grid-column:1/-1" ${orig==='jor'?'':'hidden'}>${fl('Jornada do Ministério de Ensino',`<span class="selw"><select name="jor" ${t?'disabled':''}>${(t&&t.jor?[jById(t.jor)]:js).filter(Boolean).map(j=>`<option value="${j.id}" ${t&&t.jor===j.id?'selected':''}>${esc(j.n)}</option>`).join('')}</select>${ic('updown',14)}</span>`,1,js.length||t?`<span id="ensJD">${jorDica(t?t.jor:js[0].id)}</span>`:'Nenhuma jornada do Ministério de Ensino. Crie em Conteúdo › Jornadas.')}</div>
+   <div id="ensFC" style="grid-column:1/-1" ${orig==='curso'?'':'hidden'}>${fl('Curso',`<span class="selw"><select name="cur" ${t?'disabled':''}>${cs.map(x=>`<option value="${esc(x.k)}" ${x.k===v.cur?'selected':''}>${esc(x.c.n)}</option>`).join('')}</select>${ic('updown',14)}</span>`,1,t?'O curso não muda depois de criada a turma.':'A turma herda o nº de encontros de cada aula do curso.')}</div>
    ${fl('Nome da turma',`<input name="n" value="${esc(v.n)}" autocomplete="off" placeholder="Ex.: Teologia 2026 — Noite">`,1)}
    ${fl('Descrição <small>opcional</small>',`<textarea class="ta" name="desc" rows="3" placeholder="O que o aluno vai encontrar nesta turma">${esc(v.desc)}</textarea>`,1,'Aparece no app para quem for se matricular.')}`)}
    ${sp(1,`<p class="fsec wide">${ic('calendar',15)}Inscrições</p>
@@ -529,7 +715,7 @@ function ensTurmaForm(id,curKey){
  /* valida só o passo pedido; foca o primeiro campo com erro */
  const check=(s,quiet)=>{const E=f.elements;let ok=true;
   const bad=(n,m)=>{if(!quiet){const i=E[n],fd=i.closest('.fld');fd.classList.add('bad');fd.querySelector('.err').textContent=m;if(ok)i.focus();}ok=false;};
-  if(s===0){if(!t&&!E.cur.value)bad('cur','Escolha o curso');if(!E.n.value.trim())bad('n','Informe o nome da turma');}
+  if(s===0){if(!t&&orig==='curso'&&!E.cur.value)bad('cur','Escolha o curso');if(!t&&orig==='jor'&&!E.jor.value)bad('jor','Escolha a jornada');if(!E.n.value.trim())bad('n','Informe o nome da turma');}
   if(s===1){const ab=E.ab.value,fe=E.fe.value,ini=E.ini.value,fim=E.fim.value;
    if(!ab)bad('ab','Escolha a abertura');if(!fe)bad('fe','Escolha o fechamento');else if(ab&&fe<ab)bad('fe','O fechamento não pode ser antes da abertura');
    if(!ini)bad('ini','Escolha o início');if(!fim)bad('fim','Escolha o fim');else if(ini&&fim<ini)bad('fim','O fim não pode ser antes do início');
@@ -540,19 +726,24 @@ function ensTurmaForm(id,curKey){
  $('#ensTNext').addEventListener('click',()=>{if(t||check(st))go(st+1);});
  $('#ensTS').addEventListener('click',x=>{const b=x.target.closest('[data-ts]');if(!b||b.disabled)return;const n=+b.dataset.ts;if(!t)for(let s=st;s<n;s++)if(!check(s)){go(s);check(s);return;}go(n);});
  f.addEventListener('click',x=>{const b=x.target.closest('#ensRW button');if(!b)return;
+  recMex=true;
   if(b.dataset.set){const [k,val]=b.dataset.set.split('|');Q[k]=val;if(k==='freq'&&val!=='none'){if(!Q.days.length)Q.days=[ensDow(f.elements.ini.value||NOWD)];if(val==='mensal')Q.days=[Q.days[0]];}paint();return;}
   if(b.dataset.day!=null){const w=+b.dataset.day;Q.days=Q.freq==='mensal'?[w]:Q.days.includes(w)?Q.days.filter(z=>z!==w):[...Q.days,w];paint();}});
  f.addEventListener('change',x=>{const i=x.target;
   if(i.closest('#ensRW')){if(i.name==='mmode'){Q.mmode=i.value;paint();return;}const k=i.dataset.k;if(!k)return;Q[k]=i.type==='checkbox'?i.checked:k==='dur'?+i.value:i.value;paint();return;}
-  if(['ini','fim','cur'].includes(i.name))paint();});
+  if(i.name==='jor'){const d=$('#ensJD');if(d)d.innerHTML=jorDica(i.value);if(!f.n.value.trim()||/ \d{4}$/.test(f.n.value))f.n.value=nomeDe();}
+  if(['ini','fim','cur','jor'].includes(i.name))paint();});
+ $('#ensOr').addEventListener('click',x=>{const b=x.target.closest('[data-o]');if(!b||t)return;orig=b.dataset.o;$$('#ensOr .chipf').forEach(z=>{z.classList.toggle('on',z===b);z.setAttribute('aria-checked',z===b);});$('#ensFJ').hidden=orig!=='jor';$('#ensFC').hidden=orig!=='curso';
+  if(!recMex){Q.freq=orig==='jor'?'none':'semanal';Q.days=orig==='jor'?[]:[ensDow(f.elements.ini.value||v.ini)];}
+  if(!f.n.value.trim()||/ \d{4}$/.test(f.n.value))f.n.value=nomeDe();paint();});
  $('#ensRM').addEventListener('click',x=>{const b=x.target.closest('[data-m]');if(!b)return;Q.mod=b.dataset.m;$$('#ensRM .chipf').forEach(z=>{z.classList.toggle('on',z===b);z.setAttribute('aria-checked',z===b);});$('#ensRE').hidden=Q.mod==='online';$('#ensRL').hidden=Q.mod!=='online';});
- const cur=f.elements.cur;if(!t&&cur)cur.addEventListener('change',()=>{const c=ensCursoBy(cur.value);if(c&&(!f.n.value.trim()||/ \d{4}$/.test(f.n.value)))f.n.value=c.c.n+' '+NOWD.slice(0,4);});
+ const cur=f.elements.cur;if(!t&&cur)cur.addEventListener('change',()=>{if(!f.n.value.trim()||/ \d{4}$/.test(f.n.value))f.n.value=nomeDe();});
  f.addEventListener('submit',e=>{e.preventDefault();
   if(!t&&st<3){$('#ensTNext').click();return;}
   for(let s=0;s<3;s++)if(!check(s,true)){go(s);check(s);return;}
   const fd=new FormData(f),rec=recRule();
-  const d={cur:t?t.cur:fd.get('cur'),n:fd.get('n').trim(),ab:fd.get('ab'),fe:fd.get('fe'),ini:fd.get('ini'),fim:fd.get('fim'),vagas:fd.get('vagas'),valor:fd.get('valor'),pmin:fd.get('pmin'),bolsa:fd.get('bolsa'),cert:fd.has('cert'),tel:fd.get('tel').trim(),link:fd.get('link').trim(),desc:fd.get('desc').trim(),rec};
-  const b=f.querySelector('[type=submit]:not([hidden])');b.classList.add('busy');
+  const d={jor:!t&&orig==='jor'?fd.get('jor'):'',cur:t?t.cur:fd.get('cur'),n:fd.get('n').trim(),ab:fd.get('ab'),fe:fd.get('fe'),ini:fd.get('ini'),fim:fd.get('fim'),vagas:fd.get('vagas'),valor:fd.get('valor'),pmin:fd.get('pmin'),bolsa:fd.get('bolsa'),cert:fd.has('cert'),tel:fd.get('tel').trim(),link:fd.get('link').trim(),desc:fd.get('desc').trim(),rec};
+  const b=f.querySelector('[type=submit]:not([hidden])');b.classList.add('busy');S.ensMd=null;
   setTimeout(()=>{
    if(t){ensTurmaSalvar(t.id,d);ensSync();closeDlg();ensRe();toast('Turma atualizada');return;}
    const n=ensTurmaNova(d),k=ensEncontrosDe(n.id).length,dn=ensDatasRec(n).length;closeDlg();S.active='ens-turmas';S.ensTurma=n.id;S.ensCurso=false;S.ensTTab='det';S.ensEnc=null;ensRe(true);
@@ -564,15 +755,15 @@ function ensTurmaForm(id,curKey){
 function ensVisao(){
  const T=S.ens.turmas,prox=S.ens.enc.filter(e=>e.d&&e.st!=='realizado').sort(ensCmp),p4=prox.slice(0,4),aResolver=S.ens.enc.filter(e=>e.st==='resolver').length;
  const lot=T.filter(t=>ensSit(t)==='lot').length,ab=T.filter(t=>ensSit(t)==='ab').length,mat=T.reduce((a,t)=>a+ensOcup(t),0),livres=T.reduce((a,t)=>a+Math.max(0,t.vagas-ensOcup(t)),0);
- const al=S.ens.alu.filter(a=>a.sit!=='ca').map(a=>({a,t:ensTurmaBy(a.turma),p:ensPresAl(a)}));
+ const al=S.ens.alu.filter(a=>a.sit!=='ca'&&a.turma).map(a=>({a,t:ensTurmaBy(a.turma),p:ensPresAl(a)}));
  const pagos=al.filter(x=>x.a.pago).length,naoPagos=al.length-pagos,ps=al.filter(x=>x.p!=null),pm=ps.length?Math.round(ps.reduce((s,x)=>s+x.p,0)/ps.length):null;
- const abaixo=ps.filter(x=>x.a.sit==='ma'&&ensPerdeu(x.t,x.a)).sort((x,y)=>x.p-y.p),certs=ps.filter(x=>x.t.cert&&ensAtingiu(x.t,x.a)&&!ensCertDoc(x.a)),emitir=certs.length;
+ const abaixo=ps.filter(x=>x.a.sit==='ma'&&ensPerdeu(x.t,x.a)).sort((x,y)=>x.p-y.p),certs=ps.filter(x=>x.t.cert&&ensApto(x.t,x.a)&&!ensCertDoc(x.a)),emitir=certs.length;
  const aguard=S.ens.enc.filter(e=>e.st==='agendado'&&ensCvSt(e)==='aguardando').length,fila=S.ens.fila.length,filas=T.filter(t=>ensFilaDe(t.id).length);
  const pl=(n,a,b)=>n+' '+(n===1?a:b),sh=(t,btn)=>`<div class="kz-h"><h2>${t}</h2>${btn||''}</div>`;
  const flow=[['ens-cursos','book','Curso','Aulas e encontros de cada uma'],['ens-turmas','users','Turma','Inscrição, vagas, valor e recorrência'],['ens-plano','calendar','Encontros','Aula, professor e local de cada data'],['ens-escalas','hand','Escala','Professor e apoio técnico']];
  const todo=[['calendar','Encontros a resolver',aResolver?'Sem data, professor ou modalidade':'Tudo planejado',aResolver,'nav','ens-plano'],
   ['hand','Aguardando professor',aguard?'Convocações sem resposta':'Todos responderam',aguard,'nav','ens-escalas'],
-  ['award','Certificados a emitir',emitir?'Alunos que atingiram a presença':'Nenhum pendente',emitir,certs[0]?'ensGoTurma':'nav',certs[0]?certs[0].t.id+'|prog':'ens-turmas'],
+  ['award','Certificados a emitir',emitir?'Alunos que já podem receber':'Nenhum pendente',emitir,certs[0]?'ensGoTurma':'nav',certs[0]?certs[0].t.id+'|prog':'ens-turmas'],
   ['wallet','Matrículas não pagas',naoPagos?pl(pagos,'paga','pagas')+' até agora':'Todas pagas',naoPagos,'nav','ens-turmas']];
  return `<header class="ph rise"><div><p class="eb">Ensino</p><h1>Visão geral</h1><p class="lede">${p4.length?`Próximo encontro: <b>${ensDia(p4[0].d)}</b> · ${p4[0].hora} · ${esc(ensTurmaBy(p4[0].turma).s)}`:'Nenhum encontro agendado'}</p></div></header>
  <section class="card kz-card ens-how rise" style="--d:1"><div class="kz-h"><h2>Como o Ensino funciona</h2><span class="who">Cursos e aulas vêm do Conteúdo; a cobrança vai para o Financeiro.</span></div>
@@ -593,9 +784,9 @@ function ensVisao(){
 }
 
 /* ---------- Planejamento: o mesmo desenho do Calendário do Kids (cartões, abas sublinhadas A resolver / Calendário). Linhas = TURMAS, colunas = dias do mês ---------- */
-const ensRender=()=>{const y=window.scrollY;render();window.scrollTo(0,y);};
+const ensRender=()=>{if(S.active==='ens-turmas')S.ensKeep=true;const y=window.scrollY;render();window.scrollTo(0,y);};
 const ensTile=(t,txt)=>`<span class="kp-ti" style="background:var(--tone-${t.tone});color:var(--tone-${t.tone}-ink);font:700 14px/1 var(--font-display)">${txt}</span>`;
-const ensPend=e=>e.st==='resolver'||(e.st==='agendado'&&ensCvSt(e)==='recusado');
+const ensPend=e=>e.st==='resolver'||(e.st==='agendado'&&(ensCvSt(e)==='recusado'||!e.prova&&!(e.profs||[]).length));
 const ensMesIni=()=>NOWD.slice(0,7);
 const ensMinH=h=>{const [a,b]=String(h||'0:0').split(':');return (+a)*60+(+b||0);};
 /* conflitos entre turmas: o mesmo professor, ou o mesmo local presencial, em horários que se sobrepõem (a duração do encontro é a da recorrência da turma; padrão 1h30) */
@@ -612,6 +803,7 @@ function ensConfl(){
 const ensConflTxt=c=>c.map(z=>{const t=ensTurmaBy(z.com.turma);return (z.pf.length?`${z.pf.join(', ')} também em ${t.s} às ${z.com.hora}`:'')+(z.pf.length&&z.lc?' · ':'')+(z.lc?`mesmo local e horário de ${t.s}`:'');}).join(' | ');
 /* selo do professor numa célula do calendário */
 function ensSelo(e){
+ if(e.prova&&!(e.profs||[]).length&&e.st!=='realizado')return '<span class="kpq off"><i class="escd none"></i>Prova</span>';
  if(e.st==='realizado')return '<span class="kpq off"><i class="escd ok"></i>Realizado</span>';
  const s=ensCvSt(e),z={confirmado:['ok','Confirmado'],aguardando:['wait','Aguardando'],recusado:['acao','Recusou']}[s]||['none','Sem professor'];
  return `<span class="kpq off"><i class="escd ${z[0]}"></i>${z[1]}</span>`;
@@ -619,7 +811,7 @@ function ensSelo(e){
 /* uma célula de encontro: aula, hora, modalidade, professor(es), selo e, se houver, o alerta de conflito */
 function ensCelula(e,cf){
  const c=cf.m.get(e.id),on=e.mod==='online';
- return `<button class="kpa ens-ev${c?' cf':''}${e.st==='realizado'?' done':''}" ${e.st==='agendado'?`draggable="true" data-enc="${e.id}"`:''} data-a="ensCel" data-v="${e.id}" title="${esc(c?'Conflito: '+ensConflTxt(c):e.st==='agendado'?'Arraste para outro dia desta turma ou clique para editar':'Abrir a chamada')}"><span class="kpx"><b>${e.hora} · ${esc(e.at)}</b><small>Enc. ${e.n}/${e.tot} · ${ic(on?'video':'pin',12,2)} ${on?'Online':'Presencial'}</small><small>${esc(ensProfCurto(e))||'Sem professor'}</small><span class="ens-sl">${ensSelo(e)}${c?`<span class="ens-al">${ic('alert',12,2.2)}Conflito</span>`:''}</span></span></button>`;
+ return `<button class="kpa ens-ev${c?' cf':''}${e.st==='realizado'?' done':''}" ${e.st==='agendado'?`draggable="true" data-enc="${e.id}"`:''} data-a="ensCel" data-v="${e.id}" title="${esc(c?'Conflito: '+ensConflTxt(c):e.st==='agendado'?'Arraste para outro dia desta turma ou clique para editar':e.prova?'Abrir as notas':'Abrir a chamada')}"><span class="kpx"><b>${e.hora} · ${esc(e.at)}</b><small>${e.prova?'Prova':'Enc. '+e.n+'/'+e.tot} · ${ic(on?'video':'pin',12,2)} ${on?'Online':'Presencial'}</small><small>${esc(ensProfCurto(e))||(e.prova?'Aplicador a definir':'Sem professor')}</small><span class="ens-sl">${ensSelo(e)}${c?`<span class="ens-al">${ic('alert',12,2.2)}Conflito</span>`:''}</span></span></button>`;
 }
 function ensPlano(){
  const head=sxHead('Ensino','Planejamento','Aula, professor e local de cada encontro.',`<button class="btn sec" data-a="nav" data-v="ens-escalas">${ic('calendar',15)}Ver as escalas</button><button class="btn sec" data-a="nav" data-v="ag-ensino">${ic('calendar',15)}Ver na Agenda</button>`);
@@ -633,14 +825,24 @@ function ensPlano(){
 }
 /* A resolver, por turma: (a) datas da recorrência sem aula (caixas vazias) e (b) encontros projetados sem data (e os que o professor recusou); cada encontro mostra projetados, agendados e o que falta da aula */
 function ensPlPend(){
- const G=S.ens.turmas.map(t=>({t,v:ensVazias(t),l:ensEncontrosDe(t.id).filter(ensPend)})).filter(g=>g.v.length||g.l.length);
+ const G=S.ens.turmas.map(t=>({t,v:ensVazias(t),l:ensEncontrosDe(t.id).filter(ensPend)})).filter(g=>g.v.length||g.l.length||ensMulti(g.t));
  if(!G.length)return `<section class="card kz-card rise" style="--d:3"><p class="kz-ok">${ic('check',15,2.4)}Tudo certo: todas as datas têm aula e todos os encontros têm data, professor e modalidade.</p></section>`;
  const g=G.find(x=>x.t.id===S.ensPlT)||G[0],t=g.t,mais=S.ensPlMore[t.id],dif=ensDifTxt(t),cd=ensCursoTxt(t),v=mais?g.v:g.v.slice(0,6),l=mais?g.l:g.l.slice(0,8);
- const tabs=`<div class="ens-ptabs" role="tablist" aria-label="Turmas">${G.map(x=>`<button role="tab" class="${x===g?'on':''}" aria-selected="${x===g}" data-a="ensPlT" data-v="${x.t.id}"><i class="kz-sq" style="background:var(--tone-${x.t.tone}-ink)"></i>${esc(x.t.n)}<span class="bdg">${x.v.length+x.l.length}</span></button>`).join('')}</div>`;
- return `<section class="card kz-card ens-pl rise" style="--d:3">${tabs}<div class="kp-g"><div class="kp-gh"><span class="who">${g.v.length} ${g.v.length===1?'data sem aula':'datas sem aula'} · ${g.l.length} ${g.l.length===1?'encontro a resolver':'encontros a resolver'}${cd?` · ${ensEncontrosDe(t.id).length} projetados · ${cd}`:''}${dif?` · <b style="color:var(--st-sol)">${dif}</b>`:''}</span><button class="btn sec sm" data-a="ensOpenTurma" data-v="${t.id}">Abrir turma${ic('arrowR',13,2)}</button></div>
+ const tabs=`<div class="ens-ptabs" role="tablist" aria-label="Turmas">${G.map(x=>`<button role="tab" class="${x===g?'on':''}" aria-selected="${x===g}" data-a="ensPlT" data-v="${x.t.id}"><i class="kz-sq" style="background:var(--tone-${x.t.tone}-ink)"></i>${esc(x.t.n)}${x.v.length+x.l.length?`<span class="bdg">${x.v.length+x.l.length}</span>`:''}</button>`).join('')}</div>`;
+ return `<section class="card kz-card ens-pl rise" style="--d:3">${tabs}<div class="kp-g"><div class="kp-gh"><span class="who">${g.v.length} ${g.v.length===1?'data sem aula':'datas sem aula'} · ${g.l.length} ${g.l.length===1?'encontro a resolver':'encontros a resolver'}${cd?` · ${ensEncontrosDe(t.id).length} projetados · ${cd}`:''}${dif?` · <b style="color:var(--st-sol)">${dif}</b>`:''}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${t.rec.freq!=='none'&&g.v.length&&g.l.some(e=>e.st==='resolver')?`<button class="btn pri sm" data-a="ensPreencher" data-v="${t.id}|todos">${ic('calendar',13)}Preencher as datas com a repetição</button>`:''}<button class="btn sec sm" data-a="ensOpenTurma" data-v="${t.id}">Abrir turma${ic('arrowR',13,2)}</button></span></div>
+   ${ensMulti(t)?ensPlMods(t,g.v):''}
    ${v.map(d=>`<div class="kz-row">${ensTile(t,+d.slice(8))}<span class="kz-tx2"><b>${wd(d)}, ${dBR(d).slice(0,5)} · ${t.rec.hora}</b><small>Data da recorrência sem aula · escolha a aula e os palestrantes</small></span><button class="btn sec sm" data-a="ensVazia" data-v="${t.id}|${d}">Escolher aula</button></div>`).join('')}
-   ${l.map(e=>{const a=ensAulaSt(t.id,e.aula);return `<div class="kz-row">${ensTile(t,e.ai+1)}<span class="kz-tx2"><b>${esc(e.at)}</b><small>Encontro ${e.n} de ${e.tot} · ${e.st==='resolver'?'sem data'+(e.profs.length?' · '+esc(ensProfsTxt(e)):' · sem professor')+' · modalidade a definir':esc(ensRecusaram(e).join(', '))+' recusou; escolha outro professor ou outra data'}</small><small>Aula: projetados ${a.p} · agendados ${a.m} · faltam ${a.k}</small></span><button class="btn sec sm" data-a="ensCel" data-v="${e.id}">${e.st==='resolver'?'Planejar':'Trocar professor'}</button></div>`;}).join('')}
-   ${g.v.length>6||g.l.length>8?`<button class="btn sec sm" style="align-self:flex-start;margin-top:8px" data-a="ensPlMais" data-v="${t.id}">${mais?'Mostrar menos':'Mostrar tudo ('+(g.v.length+g.l.length)+')'}</button>`:''}</div></section>`;
+   ${(ensMulti(t)?[]:l).map(e=>{const a=ensAulaSt(t.id,e.aula);return `<div class="kz-row">${ensTile(t,e.prova?ic('file',14):e.ai+1)}<span class="kz-tx2"><b>${esc(e.at)}</b><small>${e.prova?'Prova presencial':'Encontro '+e.n+' de '+e.tot} · ${e.st==='resolver'?'sem data'+(e.profs.length?' · '+esc(ensProfsTxt(e)):e.prova?'':' · sem professor · modalidade a definir'):!e.profs.length?'com data, sem professor':esc(ensRecusaram(e).join(', '))+' recusou; escolha outro professor ou outra data'}</small><small>Aula: projetados ${a.p} · agendados ${a.m} · faltam ${a.k}</small></span><button class="btn sec sm" data-a="ensCel" data-v="${e.id}">${e.st==='resolver'?'Planejar':e.profs.length?'Trocar professor':'Escolher professor'}</button></div>`;}).join('')}
+   ${g.v.length>6||!ensMulti(t)&&g.l.length>8?`<button class="btn sec sm" style="align-self:flex-start;margin-top:8px" data-a="ensPlMais" data-v="${t.id}">${mais?'Mostrar menos':'Mostrar tudo ('+(g.v.length+g.l.length)+')'}</button>`:''}</div></section>`;
+}
+/* turma de jornada: o planejamento é por módulo, com as aulas do curso de cada um; o módulo seguinte libera quando o anterior tem todas as datas */
+function ensPlMods(t,vz){
+ return ensMods(t).map(m=>{const E=ensEncontrosDe(t.id).filter(e=>e.mk===m.k),ag=E.filter(e=>e.d).length,tr=ag<E.length?ensModTrava(t,m.k):'';
+  const chip=e=>`<button type="button" class="ens-chip ${ensPend(e)?'':'ok'}" data-a="ensCel" data-v="${e.id}" ${tr&&e.st==='resolver'?'disabled':''} title="${esc(e.d?ensProfsTxt(e)||'Sem professor':'Sem data')}">${e.d?dBR(e.d).slice(0,5):'sem data'}${e.st==='realizado'?ic('check',11,3):''}</button>`;
+  const lin=(rot,nome,sub,L)=>`<div class="ens-pl1"><span class="ens-an">${rot}</span><span class="kz-tx2"><b>${esc(nome)}</b><small>${esc(sub)}</small></span><span class="ens-rzl">${L.map(chip).join('')}</span></div>`;
+  const p=E.find(e=>e.prova);
+  return `<div class="ens-mh">${ensModRot(t,m.i)}<small>${esc(m.n)} · ${ag} de ${E.length} com data · ${ensProva(t,m.k).on?'com prova':'sem prova'}</small>${tr?`<small style="color:var(--st-sol)">${ic('lock',12,2.2)} ${tr}</small>`:t.rec.freq!=='none'&&vz.length&&E.some(e=>e.st==='resolver')?`<button class="btn sec sm" style="margin-left:auto" data-a="ensPreencher" data-v="${t.id}|${m.i}">Preencher este módulo</button>`:''}</div>
+   ${ensAulasT(t).map((a,i)=>({a,i})).filter(x=>x.a.mk===m.k).map(({a,i})=>lin(i+1,a.t,ensProfsAula(t.id,a.id).join(', ')||'Professor a definir',ensDeAula(t.id,a.id))).join('')}${p?lin(ic('file',13),'Prova','Presencial',[p]):''}`;}).join('');
 }
 /* Calendário (a grade de movimentar do Kids): linhas = turmas, colunas = todos os dias do mês. Arraste um encontro para outro dia da MESMA turma;
    arraste um item de "A resolver" para um dia da turma e o diálogo Planejar abre com a data preenchida */
@@ -664,7 +866,7 @@ function ensPlCal(cf){
  </div></section>
  <div class="kp-days">${T.map((t,i)=>{const L=noMes(t),V=[...VZ.get(t.id)].filter(d=>d.startsWith(ym)),R=[...L.map(e=>[e.d,ensCelula(e,cf)]),...V.map(d=>[d,vazia(t,d)])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);return `<section class="card kz-card rise" style="--d:${4+(i%6)}"><div class="kp-gh"><b>${esc(t.n)}</b><span class="who">${L.length} no mês${V.length?' · '+V.length+(V.length===1?' data sem aula':' datas sem aula'):''}</span></div>${R.length?R.map(r=>`<div class="kp-dr"><b>${wd(r[0])}, ${fmtD(r[0])}</b>${r[1]}</div>`).join(''):'<p class="who" style="margin:0">Nenhum encontro neste mês.</p>'}</section>`;}).join('')}</div>
  ${cf.pares.length?`<section class="card kz-card rise" style="--d:5"><div class="kz-h"><h2>Conflitos · ${cf.pares.length}</h2><span class="who">Turmas em paralelo que se cruzam</span></div>${cf.pares.map(p=>{const ta=ensTurmaBy(p.a.turma),tb=ensTurmaBy(p.b.turma);return `<div class="kz-row"><span class="kp-ti mute" style="color:var(--st-rec)">${ic('alert',16)}</span><span class="kz-tx2"><b>${wd(p.a.d)}, ${dBR(p.a.d).slice(0,5)} · ${p.a.hora}${p.b.hora!==p.a.hora?' e '+p.b.hora:''}</b><small>${[p.pf.length?esc(p.pf.join(', '))+' em duas turmas':'',p.lc?'mesmo local ('+esc(p.a.loc.split(' — ')[0])+')':''].filter(Boolean).join(' · ')} · ${esc(ta.s)} (${esc(p.a.at)}) × ${esc(tb.s)} (${esc(p.b.at)})</small></span><button class="btn sec sm" data-a="ensCel" data-v="${p.a.id}">${esc(ta.s)}</button><button class="btn sec sm" data-a="ensCel" data-v="${p.b.id}">${esc(tb.s)}</button></div>`;}).join('')}</section>`:''}
- ${G.length?`<section class="card kz-card rise" style="--d:6"><div class="kz-h"><h2>A resolver</h2><span class="who">Arraste para o dia, na linha da turma</span></div>${G.map(g=>`<div class="kp-g"><div class="kp-gh"><b>${esc(g.t.n)}</b><span class="who">${g.l.length}</span></div><div class="ens-rzl">${g.l.slice(0,12).map(e=>`<button class="ens-chip" draggable="true" data-enc="${e.id}" data-a="ensCel" data-v="${e.id}" style="--tt:var(--tone-${g.t.tone});--ti:var(--tone-${g.t.tone}-ink)" title="Arraste para um dia de ${esc(g.t.s)} ou toque para planejar">${e.ai+1}. ${esc(e.at)} <small>${e.n}/${e.tot}</small></button>`).join('')}${g.l.length>12?`<button class="lnk" data-a="ensPlTab" data-v="pend">e mais ${g.l.length-12}</button>`:''}</div></div>`).join('')}</section>`:''}`;
+ ${G.length?`<section class="card kz-card rise" style="--d:6"><div class="kz-h"><h2>A resolver</h2><span class="who">Arraste para o dia, na linha da turma</span></div>${G.map(g=>`<div class="kp-g"><div class="kp-gh"><b>${esc(g.t.n)}</b><span class="who">${g.l.length}</span></div><div class="ens-rzl">${g.l.slice(0,12).map(e=>`<button class="ens-chip" draggable="true" data-enc="${e.id}" data-a="ensCel" data-v="${e.id}" style="--tt:var(--tone-${g.t.tone});--ti:var(--tone-${g.t.tone}-ink)" title="Arraste para um dia de ${esc(g.t.s)} ou toque para planejar">${e.prova?'':e.ai+1+'. '}${esc(e.at)} <small>${e.n}/${e.tot}</small></button>`).join('')}${g.l.length>12?`<button class="lnk" data-a="ensPlTab" data-v="pend">e mais ${g.l.length-12}</button>`:''}</div></div>`).join('')}</section>`:''}`;
 }
 /* arrastar e soltar: só dentro da linha da turma (e fora do período do curso não solta) */
 {let drag=null;
@@ -682,6 +884,11 @@ function ensDataErro(e,d){
  const I=ensDeAula(t.id,e.aula),ant=I.find(z=>z.n===e.n-1),prx=I.find(z=>z.n===e.n+1);
  if(ant&&ant.d&&d<=ant.d)return `O encontro ${ant.n} desta aula é em ${dBR(ant.d)}; este precisa ser depois`;
  if(prx&&prx.d&&d>=prx.d)return `O encontro ${prx.n} desta aula é em ${dBR(prx.d)}; este precisa ser antes`;
+ /* os módulos seguem a ordem, e a prova vem depois das aulas do módulo */
+ const K=ensModKeys(t),mi=K.indexOf(e.mk);
+ for(const z of ensEncontrosDe(t.id)){if(!z.d||z.aula===e.aula)continue;const zi=K.indexOf(z.mk),rz=z.prova?z.at:z.mk===e.mk?'a aula '+z.at:ensModRot(t,zi);
+  if((zi<mi||zi===mi&&e.prova)&&d<=z.d)return `Precisa ser depois de ${dBR(z.d)} (${rz})`;
+  if((zi>mi||zi===mi&&z.prova)&&d>=z.d)return `Precisa ser antes de ${dBR(z.d)} (${rz})`;}
  return '';
 }
 
@@ -691,26 +898,27 @@ const ensFl=(l,body,w,h)=>`<label class="fld ${w?'wide':''}"><span class="fl">${
    os palestrantes, a modalidade e o local (padrão da turma); ao salvar, o encontro projetado daquela aula ocupa a data (se a aula já tem todos agendados, acrescenta um) */
 function ensPlanejar(id,pre,opt){
  opt=opt||{};const dm=!!opt.tid;let e=null,t,au=[];
- if(dm){t=ensTurmaBy(opt.tid);au=ensAulas(ensCursoBy(t.cur));if(!t||!au.length){toast('Este curso não tem aulas');return;}
-  const a=au.find(x=>x.id===opt.aula)||au.find(x=>ensAulaSt(t.id,x.id).k>0)||au[0],L=ensDeAula(t.id,a.id);
-  e=L.find(x=>x.st==='resolver')||Object.assign(ensEncNovo(t,a.id,au.indexOf(a),a.t,L.length+1,L.length+1),{draft:true});}
- else{e=S.ens.enc.find(x=>x.id===id);if(!e)return;t=ensTurmaBy(e.turma);}
+ let todas=[];
+ if(dm){t=ensTurmaBy(opt.tid);au=ensAulasPlan(t);todas=ensAulasT(t);if(!t||!au.length){toast('Este curso não tem aulas');return;}
+  const a=au.find(x=>x.id===opt.aula)||au.find(x=>ensAulaSt(t.id,x.id).k>0)||au[au.length-1],L=ensDeAula(t.id,a.id);
+  e=L.find(x=>x.st==='resolver')||Object.assign(ensEncNovo(t,a.id,todas.findIndex(x=>x.id===a.id),a.t,L.length+1,L.length+1),{draft:true});}
+ else{e=S.ens.enc.find(x=>x.id===id);if(!e)return;t=ensTurmaBy(e.turma);const tr=e.st==='resolver'&&ensModTrava(t,e.mk);if(tr){toast(tr);return;}}
  const agd=e.st==='agendado',cv=agd?ensConv(e):null,pf=ensProfOpts(e),ap=ensApoios(),on=e.mod==='online',irm=ensDeAula(t.id,e.aula),semProf=irm.filter(x=>x!==e&&!(x.profs||[]).length).length,rc=t.rec||ensRecNorm();
  let profs=(opt.profs||e.profs||[]).slice();
- const v={d:pre||e.d||(ensVazias(t)[0]||''),hora:opt.hora||e.hora||t.hora,mod:opt.mod||e.mod||rc.mod,end:(!on&&e.loc)||rc.end||ENS_TEMPLO,link:(on&&e.loc)||rc.link||ENS_LINK,apoio:e.apoio||ap[0]||''};
+ const v={d:pre||e.d||(ensVazias(t)[0]||''),hora:opt.hora||e.hora||t.hora,mod:e.prova?'presencial':opt.mod||e.mod||rc.mod,end:(!on&&e.loc)||rc.end||ENS_TEMPLO,link:(on&&e.loc)||rc.link||ENS_LINK,apoio:e.apoio||ap[0]||''};
  const sel=(n,l,val)=>`<span class="selw"><select name="${n}">${l.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}</select>${ic('updown',14)}</span>`;
  const conv=(m,k,tit)=>m?`<div class="kz-row" style="padding:8px 0;min-height:0">${sxAv(m.n)}<span class="kz-tx2"><b>${esc(m.n)}</b><small>${tit}</small></span>${ENS_CV[m.st]?sxPill(ENS_CV[m.st][0],ENS_CV[m.st][1],ENS_CV[m.st][2]):''}${m.st==='aguardando'?`<button type="button" class="btn sec sm" data-a="ensConvSet" data-v="${e.id}|${k}|confirmado">Aceitou</button><button type="button" class="btn sec sm" data-a="ensConvSet" data-v="${e.id}|${k}|recusado">Recusou</button>`:`<button type="button" class="btn sec sm" data-a="ensConvSet" data-v="${e.id}|${k}|${m.st==='recusado'?'confirmado':'aguardando'}">${m.st==='recusado'?'Marcar como aceito':'Voltar a pendente'}</button>`}</div>`:'';
- openDlg(`${dlgHead(dm?'Planejar data':agd?'Editar encontro':'Planejar encontro',dm?`${esc(t.n)} · ${wd(pre)}, ${dBR(pre)} · da recorrência da turma`:`${esc(t.n)} · ${e.ai+1}. ${esc(e.at)} · encontro ${e.n} de ${e.tot}`)}
+ openDlg(`${dlgHead(dm?'Planejar data':agd?'Editar encontro':'Planejar encontro',dm?`${esc(t.n)} · ${wd(pre)}, ${dBR(pre)} · da recorrência da turma`:e.prova?`${esc(t.n)} · ${esc(e.at)} · presencial`:`${esc(t.n)} · ${e.ai+1}. ${esc(e.at)} · encontro ${e.n} de ${e.tot}`)}
   <form class="fgrid" id="ensPF" novalidate style="grid-template-columns:1fr 1fr">
-   ${dm?ensFl('Aula',`<span class="selw"><select name="aula" id="ensAS">${au.map((a,i)=>{const z=ensAulaSt(t.id,a.id);return `<option value="${a.id}" ${a.id===e.aula?'selected':''}>${i+1}. ${esc(a.t)} — ${z.k>0?'faltam '+z.k+(z.k===1?' encontro':' encontros'):'já tem todos agendados (acrescenta um)'}</option>`;}).join('')}</select>${ic('updown',14)}</span>`,1,`Encontro ${e.n} de ${e.tot}. O encontro projetado da aula ocupa esta data.`):''}
+   ${dm?ensFl('Aula',`<span class="selw"><select name="aula" id="ensAS">${au.map((a,i)=>{const z=ensAulaSt(t.id,a.id),gi=todas.findIndex(x=>x.id===a.id),novo=ensMulti(t)&&(!i||au[i-1].mk!==a.mk);return `${novo?(i?'</optgroup>':'')+`<optgroup label="${ensModRot(t,ensModKeys(t).indexOf(a.mk))}">`:''}<option value="${a.id}" ${a.id===e.aula?'selected':''}>${a.prova?esc(a.t):(gi+1)+'. '+esc(a.t)+' — '+(z.k>0?'faltam '+z.k+(z.k===1?' encontro':' encontros'):'já tem todos agendados (acrescenta um)')}</option>`;}).join('')}${ensMulti(t)?'</optgroup>':''}</select>${ic('updown',14)}</span>`,1,e.prova?'A data da prova deste módulo.':`Encontro ${e.n} de ${e.tot}. O encontro projetado da aula ocupa esta data.`):''}
    ${ensFl('Data',`<input name="d" type="date" value="${v.d}">`,0,`O curso vai de ${dBR(t.ini)} a ${dBR(t.fim)}`)}${ensFl('Hora',`<input name="hora" type="time" value="${v.hora}">`)}
-   <div class="fld wide" id="ensPFld"><span class="fl">Professores / palestrantes</span><div class="mtf-sel" id="ensPS" style="margin-top:0"></div><div class="mtf-list" id="ensPP" style="max-height:176px;margin-top:8px"></div><span class="hint">Escolha um ou mais, do time de Professores. Quem muda recomeça como aguardando na escala.</span><span class="err"></span></div>
+   <div class="fld wide" id="ensPFld"><span class="fl">${e.prova?'Quem aplica a prova <small>opcional</small>':'Professores / palestrantes'}</span><div class="mtf-sel" id="ensPS" style="margin-top:0"></div><div class="mtf-list" id="ensPP" style="max-height:176px;margin-top:8px"></div><span class="hint">Escolha um ou mais, do time de Professores. Quem muda recomeça como aguardando na escala.</span><span class="err"></span></div>
    ${semProf?`<label class="tog wide"><input type="checkbox" name="irm"><span class="sw"></span><span><b>Usar os mesmos professores nos outros encontros desta aula</b><small>${semProf} ${semProf===1?'encontro ainda sem professor':'encontros ainda sem professor'}.</small></span></label>`:''}
-   <div class="fld wide"><span class="fl">Modalidade</span><div class="chips" id="ensPM" role="radiogroup">${[['presencial','Presencial'],['online','Online']].map(x=>`<button type="button" role="radio" class="chipf ${v.mod===x[0]?'on':''}" data-m="${x[0]}" aria-checked="${v.mod===x[0]}">${x[1]}</button>`).join('')}</div></div>
+   <div class="fld wide" ${e.prova?'hidden':''}><span class="fl">Modalidade</span><div class="chips" id="ensPM" role="radiogroup">${[['presencial','Presencial'],['online','Online']].map(x=>`<button type="button" role="radio" class="chipf ${v.mod===x[0]?'on':''}" data-m="${x[0]}" aria-checked="${v.mod===x[0]}">${x[1]}</button>`).join('')}</div></div>
    <div id="ensPE" style="grid-column:1/-1" ${v.mod==='online'?'hidden':''}>${ensFl('Endereço',`<input name="end" value="${esc(v.end)}" autocomplete="off" placeholder="Onde será o encontro">`,1)}</div>
    <div id="ensPL" style="grid-column:1/-1" ${v.mod==='online'?'':'hidden'}><div style="display:grid;gap:14px">${ensFl('Link da transmissão',`<input name="link" value="${esc(v.link)}" autocomplete="off" placeholder="meet.google.com/…">`,1)}${ensFl('Apoio técnico (transmissão)',sel('apoio',ap,v.apoio),1,'Também recebe a convocação na escala.')}</div></div>
    ${cv?`<div style="grid-column:1/-1"><p class="fsec">${ic('hand',15)}Convocação na escala</p>${cv.profs.map((m,i)=>conv(m,'p'+i,'Professor')).join('')}${conv(cv.apoio,'apoio','Apoio técnico da transmissão')}</div>`:''}
-   <div class="dfoot"><span style="margin-right:auto;display:flex;gap:8px;flex-wrap:wrap">${agd?`<button type="button" class="btn sec" data-a="ensVoltar" data-v="${e.id}">Voltar a resolver</button>`:''}${dm?`<button type="button" class="btn sec" data-a="ensPular" data-v="${t.id}|${pre}">Pular esta data</button>`:`<button type="button" class="btn sec" data-a="ensEncAdd" data-v="${e.id}">${ic('plus',14,2.2)}Adicionar encontro à aula</button>`}${!dm&&irm.length>1&&e.st!=='realizado'?`<button type="button" class="btn sec" data-a="ensEncRm" data-v="${e.id}">Remover este encontro</button>`:''}</span><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${agd?'Salvar encontro':'Agendar encontro'}</button></div></form>`,'lg');
+   <div class="dfoot"><span style="margin-right:auto;display:flex;gap:8px;flex-wrap:wrap">${agd?`<button type="button" class="btn sec" data-a="ensVoltar" data-v="${e.id}">Voltar a resolver</button>`:''}${dm?`<button type="button" class="btn sec" data-a="ensPular" data-v="${t.id}|${pre}">Pular esta data</button>`:e.prova?'':`<button type="button" class="btn sec" data-a="ensEncAdd" data-v="${e.id}">${ic('plus',14,2.2)}Adicionar encontro à aula</button>`}${!dm&&irm.length>1&&e.st!=='realizado'?`<button type="button" class="btn sec" data-a="ensEncRm" data-v="${e.id}">Remover este encontro</button>`:''}</span><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${agd?'Salvar encontro':'Agendar encontro'}</button></div></form>`,'lg');
  const f=$('#ensPF');let mod=v.mod;
  if(dm)$('#ensAS').addEventListener('change',x=>ensPlanejar(null,f.elements.d.value||pre,{tid:t.id,aula:x.target.value,profs:profs.slice(),hora:f.elements.hora.value,mod}));
  const paint=()=>{$('#ensPS').innerHTML=profs.length?profs.map(n=>`<span class="mtf-chip">${mnAv(n)}${esc(n.split(' ').slice(0,2).join(' '))}<button type="button" data-rm="${esc(n)}" aria-label="Tirar ${esc(n)}">${ic('x',11,2.4)}</button></span>`).join(''):`<div class="mtf-empty">${ic('users',18)}<span>Escolha um ou mais professores ou palestrantes abaixo.</span></div>`;
@@ -724,7 +932,7 @@ function ensPlanejar(id,pre,opt){
   const d=fd.get('d'),hora=fd.get('hora'),loc=(mod==='online'?fd.get('link'):fd.get('end')).trim(),er=ensDataErro(e,d);
   if(er)bad('d',er);
   if(!hora)bad('hora','Informe a hora');
-  if(!profs.length){$('#ensPFld').classList.add('bad');$('#ensPFld .err').textContent='Escolha ao menos um professor';ok=false;}
+  if(!profs.length&&!e.prova){$('#ensPFld').classList.add('bad');$('#ensPFld .err').textContent='Escolha ao menos um professor';ok=false;}
   else{const rec=cv&&cv.profs.find(m=>m.st==='recusado'&&profs.includes(m.n));if(rec){$('#ensPFld').classList.add('bad');$('#ensPFld .err').textContent=`${rec.n.split(' ')[0]} recusou este encontro; tire-o ou escolha outro professor`;ok=false;}}
   if(!loc)bad(mod==='online'?'link':'end',mod==='online'?'Informe o link':'Informe o endereço');
   if(!ok)return;
@@ -732,7 +940,7 @@ function ensPlanejar(id,pre,opt){
   const antes=Object.assign({},e);Object.assign(e,{d,hora,profs:profs.slice(),mod,loc,st:'agendado'});if(mod==='online')e.apoio=fd.get('apoio')||e.apoio||'';
   if(fd.has('irm'))irm.forEach(z=>{if(z!==e&&!(z.profs||[]).length)z.profs=profs.slice();});
   ensSync();closeDlg();ensRender();
-  toast(`${antes.st==='agendado'?'Encontro atualizado':'Encontro agendado'} · ${dBR(d).slice(0,5)} · convocação enviada a ${profs.map(n=>n.split(' ')[0]).join(', ')}${mod==='online'&&e.apoio?' e ao apoio técnico':''}`);});
+  toast(`${e.prova?'Prova marcada':antes.st==='agendado'?'Encontro atualizado':'Encontro agendado'} · ${dBR(d).slice(0,5)}${profs.length?' · convocação enviada a '+profs.map(n=>n.split(' ')[0]).join(', '):''}${mod==='online'&&e.apoio?' e ao apoio técnico':''}`);});
 }
 Object.assign(A,{
  ensPlTab:v=>{S.ensPlTab=v;ensRender();},
@@ -741,9 +949,26 @@ Object.assign(A,{
  ensPlMais:v=>{S.ensPlMore[v]=!S.ensPlMore[v];ensRender();},
  /* célula, linha ou evento do calendário: o realizado abre a chamada na ficha da turma; os demais abrem o diálogo */
  ensCel:v=>{const e=S.ens.enc.find(x=>x.id===v);if(!e)return;
+  if(e.st==='realizado'&&e.prova){A.ensIrNotas(e.turma+'|'+ensModKeys(ensTurmaBy(e.turma)).indexOf(e.mk));return;}
   if(e.st==='realizado'){S.active='ens-turmas';S.ensTurma=e.turma;S.ensCurso=false;S.ensTTab='pre';S.ensSit='todas';S.ensEnc=e.id;ensRe(true);return;}
   ensPlanejar(v);},
  ensPlanejar:v=>ensPlanejar(v),
+ ensPreencher:v=>{const [tid,i]=v.split('|'),t=ensTurmaBy(tid),F=[];(i==='todos'?ensModKeys(t).map((k,x)=>x):[+i]).forEach(x=>F.push(...ensPreencher(tid,x)));
+  if(!F.length){toast('Não há datas livres da repetição para os encontros sem data');return;}ensSync();ensRender();
+  toast(`${F.length} ${F.length===1?'data preenchida':'datas preenchidas'} com a repetição; falta escolher os professores`,()=>{F.forEach(e=>Object.assign(e,{d:'',hora:t.hora,mod:'',loc:'',st:'resolver'}));ensSync();ensRender();});},
+ ensPlanoDe:v=>{S.active='ens-plano';S.ensPlT=v;S.ensPlTab='pend';S.evt=null;render();window.scrollTo({top:0});},
+ ensIrNotas:v=>{const [id,i]=v.split('|');S.active='ens-turmas';S.ensTurma=id;S.ensCurso=false;S.ensTTab='not';S.ensMd=+i;S.ensEnc=null;ensRe(true);},
+ ensMd:v=>{S.ensMd=+v;ensRe();},
+ ensPdfUp:v=>{const t=ensTurmaBy(S.ensTurma);ensProvaCfg(t,ensModKeys(t)[+v]).pdf={n:'Prova-'+(ensMulti(t)?'Modulo-'+ENS_ROM[+v]:t.s.replace(/\s+/g,'-'))+'.pdf',kb:240};ensRe();toast('PDF anexado; só a equipe vê');},
+ ensPdfRm:v=>{const t=ensTurmaBy(S.ensTurma),c=ensProvaCfg(t,ensModKeys(t)[+v]),p=c.pdf;c.pdf=null;ensRe();toast('PDF removido',()=>{c.pdf=p;ensRe();});},
+ ensAprovar:v=>{const [aid,i]=v.split('|'),a=S.ens.alu.find(z=>z.id===aid),t=ensTurmaBy(a.turma),mk=ensModKeys(t)[+i],s=ensModSit(t,a,mk);
+  sxDlg(`Aprovar ${esc(a.n.split(' ')[0])} mesmo assim?`,`${ensModRot(t,+i)} · ${[s.notaBaixa?`nota ${ensNum(s.fin)}, abaixo de ${ensNum(s.pv.min)}`:'',s.baixa?`presença de ${s.p}%, abaixo de ${t.pmin}%`:''].filter(Boolean).join(' e ')}. Fica registrado quem aprovou, quando e por quê.`,sxF('Motivo','<textarea class="ta" name="mot" rows="3" maxlength="300"></textarea>','Até 300 caracteres.'),sxOk('Aprovar'));
+  const f=$('#sxF');f.addEventListener('submit',e=>{e.preventDefault();const m=f.mot.value.trim();if(!m){const d=f.mot.closest('.fld');d.classList.add('bad');d.querySelector('.err').textContent='Escreva o motivo';return;}a.notas=a.notas||{};(a.notas[mk]||(a.notas[mk]={})).dec={por:sxMe,em:NOWD,motivo:m,nota:s.notaBaixa,pres:s.baixa};closeDlg();ensRe();toast(`${a.n.split(' ')[0]} aprovado(a) com o motivo registrado`);});},
+ ensDesaprovar:v=>{const [aid,i]=v.split('|'),a=S.ens.alu.find(z=>z.id===aid),mk=ensModKeys(ensTurmaBy(a.turma))[+i],m=a.notas[mk].dec;delete a.notas[mk].dec;ensRe();toast('Aprovação com motivo desfeita',()=>{a.notas[mk].dec=m;ensRe();});},
+ ensEmitirMod:v=>{const [aid,i]=v.split('|'),a=S.ens.alu.find(z=>z.id===aid),d=ensEmitirCert(a,ensModKeys(ensTurmaBy(a.turma))[+i]);ensRe();toast(`Certificado do Módulo ${ENS_ROM[+i]} nº ${d.num} emitido para ${a.n.split(' ')[0]}`);setTimeout(()=>sxDocView(d.id),250);},
+ ensVerDoc:v=>sxDocView(v),
+ ensTransf:v=>ensTransfDlg(v),
+ ensAbrirJornada:v=>{S.active='jornadas';S.cttK=null;S.aula=null;S.cur=null;S.jor=v;S.jtab='trilha';render();window.scrollTo({top:0});},
  ensGoPlano:()=>{S.active='ens-plano';S.evt=null;render();window.scrollTo({top:0});},
  /* soltar um encontro num dia: um agendado muda de data (Escala e Agenda acompanham; desfazer volta); um a resolver abre o Planejar com a data preenchida */
  ensMover:v=>{const [id,d]=v.split('|'),e=S.ens.enc.find(x=>x.id===id);if(!e||e.st==='realizado')return;
@@ -788,11 +1013,11 @@ function ensEscalas(){
 }
 
 /* ---------- ações ---------- */
-function ensEmitirCert(a){
- const t=ensTurmaBy(a.turma),n=SX_DOCS.length+1,m=MEMBERS.find(x=>x.n===a.n&&x.st==='integrado'),sg=sxSigners()[0],p=ensPresAl(a);
- const d={id:'dc'+n,num:'2026-'+String(n).padStart(4,'0'),t:'Certificado de curso',mid:m?m.id:'',ens:a.id,bb:'',pessoa:a.n,d:SX_TODAY,by:sxMe,sig:sg?sg[0]:'Marcos Souza Ramos — Pastor presidente',dest:'',obs:'',st:'valido',code:sxCode(n),
-  text:`Certificamos que ${a.n} concluiu o curso ${t.cn} (turma ${t.n}), com ${p}% de presença, conforme os registros do Ministério de Ensino.`,mv:sxModOf('Certificado de curso')[0].v};
- SX_DOCS.push(d);sxLog('Emitiu','Documento','Certificado de curso nº '+d.num,a.n);return d;
+function ensEmitirCert(a,mk){
+ const t=ensTurmaBy(a.turma),sm=mk?ensModSit(t,a,mk):null,n=SX_DOCS.length+1,m=MEMBERS.find(x=>x.n===a.n&&x.st==='integrado'),sg=sxSigners()[0],p=ensPresAl(a);
+ const d={id:'dc'+n,num:'2026-'+String(n).padStart(4,'0'),t:'Certificado de curso',tit:mk?'Certificado de módulo':ensMulti(t)?'Certificado de formação':'',mid:m?m.id:'',ens:a.id,ensMk:mk||'',bb:'',pessoa:a.n,d:SX_TODAY,by:sxMe,sig:sg?sg[0]:'Marcos Souza Ramos — Pastor presidente',dest:'',obs:'',st:'valido',code:sxCode(n),
+  text:mk?`Certificamos que ${a.n} concluiu o ${ensModRot(t,ensModKeys(t).indexOf(mk))} · ${ensCursoBy(mk).c.n}, da jornada ${t.cn} (turma ${sm.ap?sm.ap.turma:t.n}), com aprovação no módulo, conforme os registros do Ministério de Ensino.`:`Certificamos que ${a.n} concluiu ${t.jor?'a jornada':'o curso'} ${t.cn} (turma ${t.n}), ${ensPorModulo(t)?'com aprovação'+(ensMulti(t)?' em todos os módulos':''):'com '+p+'% de presença'}, conforme os registros do Ministério de Ensino.`,mv:sxModOf('Certificado de curso')[0].v};
+ SX_DOCS.push(d);sxLog('Emitiu','Documento',(d.tit||d.t)+' nº '+d.num,a.n);return d;
 }
 Object.assign(A,{
  ensOpenCurso:v=>{S.active='ens-cursos';S.ensCurso=v;S.ensTurma=false;S.ensCTab='aul';ensRe(true);},
@@ -807,7 +1032,7 @@ Object.assign(A,{
  /* nº de encontros da aula = atributo do curso (− / +, de 1 a 6) */
  ensCfgN:v=>{const P=v.split('|'),dl=P.pop(),aid=P.pop(),k=P.join('|'),a0=ensEncN(k,aid),n=ensCfgSet(k,aid,a0+(+dl));if(n!==a0)ensRe();},
  ensAbrirConteudo:v=>{const cu=v&&ensCursoBy(v);S.active='cursos';S.cttK=null;S.aula=null;S.jor=cu?cu.j.id:null;S.cur=cu?cu.c.id:null;S.ctab='det';S.jtab='trilha';render();window.scrollTo({top:0});},
- ensOpenTurma:v=>{S.active='ens-turmas';S.ensTurma=v;S.ensCurso=false;S.ensTTab='det';S.ensSit='todas';S.ensEnc=null;ensRe(true);},
+ ensOpenTurma:v=>{S.active='ens-turmas';S.ensTurma=v;S.ensCurso=false;S.ensMd=null;S.ensTTab='det';S.ensSit='todas';S.ensEnc=null;ensRe(true);},
  ensGoTurma:v=>{const [id,tab]=String(v).split('|');S.active='ens-turmas';S.ensTurma=id;S.ensCurso=false;S.ensTTab=tab||'det';S.ensSit='todas';S.ensEnc=null;ensRe(true);},
  ensGoAge:v=>A.ensGoTurma((v||'noi')+'|pre'),
  ensTurmaBack:()=>{S.ensTurma=false;S.ensEnc=null;S.ensKeep=true;render();window.scrollTo(0,0);},
@@ -816,28 +1041,30 @@ Object.assign(A,{
  ensF:v=>{S.ensF=v;ensRe();},
  ensMenu:()=>{const p=$('#ensPop');closePops(p);p.classList.toggle('open');},
  ensTDel:v=>{closePops();const t=ensTurmaBy(v);
-  confirmDel({title:`Excluir ${esc(t.n)}?`,body:`As ${ensOcup(t)} matrículas, a fila e os encontros desta turma saem do Ensino. Esta ação não pode ser desfeita.`,label:'Excluir turma',typed:t.n,onConfirm:()=>{ensTurmaExcluir(t.id);S.ensTurma=false;S.ensKeep=true;render();window.scrollTo(0,0);toast(`${t.n} excluída`);}});},
- ensMatricular:()=>{const t=ensTurmaBy(S.ensTurma),ja=new Set(ensAlunosDe(t.id).filter(a=>a.sit!=='ca').map(a=>a.n)),ms=[...new Set(MEMBERS.filter(m=>m.st==='integrado').map(m=>m.n))].filter(n=>!ja.has(n)),cheia=ensOcup(t)>=t.vagas;
+  confirmDel({title:`Excluir ${esc(t.n)}?`,body:`As ${ensOcup(t)} matrículas (quem veio transferido volta a aguardar turma), a fila e os encontros desta turma saem do Ensino. Esta ação não pode ser desfeita.`,label:'Excluir turma',typed:t.n,onConfirm:()=>{ensTurmaExcluir(t.id);S.ensTurma=false;S.ensKeep=true;render();window.scrollTo(0,0);toast(`${t.n} excluída`);}});},
+ ensMatricular:()=>{const t=ensTurmaBy(S.ensTurma),ja=new Set([...ensAlunosDe(t.id),...S.ens.alu.filter(a=>!a.turma&&ensJorDe(a)===t.jor)].filter(a=>a.sit!=='ca').map(a=>a.n)),ms=[...new Set(MEMBERS.filter(m=>m.st==='integrado').map(m=>m.n))].filter(n=>!ja.has(n)),cheia=ensOcup(t)>=t.vagas;
+  const ab=ensMulti(t)?ensModAbertos(t):[];if(ensMulti(t)&&!ab.length){toast('Todos os módulos já começaram: a matrícula só entra no início de um módulo');return;}
   sxDlg('Matricular membro',cheia?'A turma está lotada: o membro entra na fila de espera.':'Só membros. A matrícula fica confirmada quando o pagamento é confirmado.',
-   sxF('Membro',sxSel('mb',ms,ms[0]))+sxF('Forma de pagamento',sxSel('fm',[['À vista','À vista'],['Cartão em 10x','Cartão em até 10x']],'À vista'),'Pelo Asaas, conforme ele permitir.')+sxF('Pagamento',sxSel('pg',[['n','Não pago (aguardando)'],['s','Pago']],'n')),sxOk(cheia?'Entrar na fila':'Matricular'));
-  const f=$('#sxF');f.addEventListener('submit',e=>{e.preventDefault();const r=ensMatricular(t.id,f.mb.value,f.fm.value,f.pg.value==='s');closeDlg();ensRe();toast(r==='fila'?`${f.mb.value.split(' ')[0]} entrou na fila de espera`:`${f.mb.value.split(' ')[0]} matriculado(a)`);});},
+   sxF('Membro',sxSel('mb',ms,ms[0]))+(ensMulti(t)?sxF('Começa no',sxSel('mi',ab.map(m=>[String(m.i),ensModRot(t,m.i)+' · '+m.n]),String(ab[0].i)),'Só no início de um módulo.')+'<p class="who" id="ensApr" style="margin:0"></p>':'')+sxF('Forma de pagamento',sxSel('fm',[['À vista','À vista'],['Cartão em 10x','Cartão em até 10x']],'À vista'),'Pelo Asaas, conforme ele permitir.')+sxF('Pagamento',sxSel('pg',[['n','Não pago (aguardando)'],['s','Pago']],'n')),sxOk(cheia?'Entrar na fila':'Matricular'));
+  const f=$('#sxF'),apr=()=>{const p=$('#ensApr');if(!p)return;const o=ensAproDe(f.mb.value,t),L=ensModKeys(t).map((k,i)=>o[k]?ensModRot(t,i)+' ('+o[k].turma+')':'').filter(Boolean);p.textContent=L.length?'Já aprovado, conta e aparece como aproveitado: '+L.join(', '):'Nenhum módulo aproveitado de turma anterior.';};
+  f.mb.addEventListener('change',apr);apr();f.addEventListener('submit',e=>{e.preventDefault();const r=ensMatricular(t.id,f.mb.value,f.fm.value,f.pg.value==='s',f.mi?+f.mi.value:0);closeDlg();ensRe();toast(r==='fila'?`${f.mb.value.split(' ')[0]} entrou na fila de espera`:`${f.mb.value.split(' ')[0]} matriculado(a)`);});},
  ensTrancar:v=>{const a=S.ens.alu.find(x=>x.id===v);
   openDlg(`${dlgHead(`Trancar a matrícula de ${esc(a.n.split(' ')[0])}?`,'O trancamento não mexe no pagamento: continua valendo o que foi pago.')}<div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" id="ensTrOk">Trancar</button></div>`,'sm');
   $('#ensTrOk').addEventListener('click',()=>{a.sit='tr';closeDlg();ensRe();toast(`Matrícula de ${a.n.split(' ')[0]} trancada`);});},
  ensReativar:v=>{const a=S.ens.alu.find(x=>x.id===v);a.sit='ma';ensRe();toast(`Matrícula de ${a.n.split(' ')[0]} reativada`);},
  ensCancelar:v=>{const a=S.ens.alu.find(x=>x.id===v);
-  confirmDel({title:`Cancelar a matrícula de ${esc(a.n.split(' ')[0])}?`,body:'O valor pago será estornado pelo Financeiro.',label:'Cancelar matrícula',onConfirm:()=>{a.sit='ca';ensRe();toast(`Matrícula de ${a.n.split(' ')[0]} cancelada`);}});},
+  confirmDel({title:`Cancelar a matrícula de ${esc(a.n.split(' ')[0])}?`,body:a.pago?'O valor pago é estornado pelo provedor. Acompanhe em Financeiro › Estornos.':'Não há pagamento a estornar.',label:'Cancelar matrícula',onConfirm:()=>{a.sit='ca';const t=ensTurmaBy(a.turma);if(a.pago&&t&&t.valor>0)fesNovo({n:a.n,o:t.n,ot:'Matrícula cancelada',v:t.valor,prov:true,how:a.forma==='À vista'?'À vista pelo link':'Cartão pelo link',cc:'cc1'});ensRe();toast(`Matrícula de ${a.n.split(' ')[0]} cancelada`);}});},
  ensFT:v=>{S.ensFT=v;ensRe();},
  ensFS:v=>{S.ensFS=v;ensRe();},
  /* Chamar: envia o convite; a pessoa fica "convidada, aguarda resposta" (o aceite é simulado por Aceitou / Recusou). Não depende de vaga, como na Integração */
  ensFilaChamar:v=>{const p=S.ens.fila.find(x=>x.id===v);if(!p)return;p.sit='convidado';p.conv=NOWD;ensRe();toast(`Convite enviado a ${p.n.split(' ')[0]}: aguarda a resposta`,()=>{p.sit='espera';p.conv='';ensRe();});},
  ensFilaAceitou:v=>{const i=S.ens.fila.findIndex(x=>x.id===v),p=S.ens.fila[i];if(!p)return;const t=ensTurmaBy(p.turma),nm=p.n.split(' ')[0];
   if(ensOcup(t)>=t.vagas){p.sit='espera';p.conv='';ensRe();toast(`${nm} aceitou, mas ${t.s} está lotada: continua na fila`);return;}
-  const al={id:ensId('a'),turma:p.turma,n:p.n,sit:'ma',pago:false,forma:'Cartão em 10x'};S.ens.fila.splice(i,1);S.ens.alu.push(al);ensRe();
+  const ab=ensModAbertos(t),al={id:ensId('a'),turma:p.turma,n:p.n,sit:'ma',pago:false,forma:'Cartão em 10x',ini:ensMulti(t)&&ab.length?ab[0].i:0,apro:ensAproDe(p.n,t),notas:{}};S.ens.fila.splice(i,1);S.ens.alu.push(al);ensRe();
   toast(`${nm} aceitou e foi matriculado(a) em ${t.s}`,()=>{S.ens.alu.splice(S.ens.alu.indexOf(al),1);S.ens.fila.splice(i,0,p);ensRe();});},
  ensFilaRecusou:v=>{const i=S.ens.fila.findIndex(x=>x.id===v),p=S.ens.fila[i];if(!p)return;S.ens.fila.splice(i,1);ensRe();toast(`${p.n.split(' ')[0]} recusou o convite e saiu da fila`,()=>{S.ens.fila.splice(i,0,p);ensRe();});},
  /* Transferir: leva a pessoa para outra turma ABERTA ou EM BREVE do mesmo curso; ela muda de turma de interesse e fica "convite enviado" */
- ensFilaTransf:v=>{const p=S.ens.fila.find(x=>x.id===v);if(!p)return;const o=ensTurmaBy(p.turma),D=S.ens.turmas.filter(t=>t.cur===o.cur&&t.id!==o.id&&['ab','bre'].includes(ensSit(t))),nm=p.n.split(' ')[0];let sel=D[0]&&D[0].id;
+ ensFilaTransf:v=>{const p=S.ens.fila.find(x=>x.id===v);if(!p)return;const o=ensTurmaBy(p.turma),D=S.ens.turmas.filter(t=>ensOrig(t)===ensOrig(o)&&t.id!==o.id&&['ab','bre'].includes(ensSit(t))),nm=p.n.split(' ')[0];let sel=D[0]&&D[0].id;
   openDlg(`${dlgHead('Transferir '+esc(nm)+' para outra turma',`Turmas abertas e em breve de ${esc(o.cn)}. A pessoa recebe o convite para a nova turma e aceita ou não.`)}
    ${D.length?`<div class="evq" id="ensTrL" style="grid-template-columns:1fr">${D.map((t,i)=>{const lv=Math.max(0,t.vagas-ensOcup(t)),br=ensSit(t)==='bre';return `<button type="button" class="evq-o ${i?'':'on'}" data-t="${t.id}"><b>${esc(t.n)}</b><small>${br?'Em breve (inscrições abrem em '+dBR(t.ab)+')':'Aberta'} · ${lv} ${lv===1?'vaga livre':'vagas livres'} · ${esc(ensRecResumo(t.rec))} · começa em ${dBR(t.ini)}</small></button>`;}).join('')}</div>`:ensEmpty('Não há outra turma aberta ou em breve deste curso.','Abra uma segunda turma no mesmo período (Ensino › Turmas › Nova turma) para transferir quem está na fila.')}
    <div class="dfoot"><button class="btn sec" data-a="closeDlg">${D.length?'Cancelar':'Fechar'}</button>${D.length?'<button class="btn pri" id="ensTrOk">Transferir e enviar convite</button>':''}</div>`,'sm');
@@ -862,5 +1089,5 @@ ensSync();
 (()=>{
  const resp=(id,ate)=>{const L=ensEncontrosDe(id).filter(e=>e.d&&e.st==='agendado').sort(ensCmp);L.forEach(e=>{const c=ensConv(e);if(!c||e.d>ate)return;c.profs.forEach(m=>{m.st='confirmado';});if(c.apoio)c.apoio.st='confirmado';});return L;};
  const L=resp('noi','2026-11-10');const c=L.length&&ensConv(L[L.length-1]);if(c&&c.profs[0]){c.profs[0].st='recusado';c.profs[0].why='Viagem';}
- resp('at','2026-10-31');resp('man','2026-11-19');
+ resp('at','2026-10-31');resp('man','2026-11-19');resp('jor','2026-11-30');
 })();

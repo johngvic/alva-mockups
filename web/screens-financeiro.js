@@ -425,13 +425,15 @@ function relData(ym){const real=LANCS.filter(x=>x.st==='ok'&&!x.tr&&x.comp===ym)
  const L=[['Dízimos','e',(19000+r()*5000)*g*(m===12?1.25:1)],['Ofertas','e',(1800+r()*1400)*g],['Doações','e',r()<.55?(1500+r()*5000)*g:0],['Vendas','e',yr>=2024?(2400+r()*1800)*g:0],['Taxas de maquininha','s',yr>=2024?100+r()*80:0],['Salários','s',4800*g+r()*300],['Encargos e benefícios','s',1500*g],['Ajuda de custo pastoral','s',3200*g],['Estrutura','s',3000*g+r()*400],['Manutenção','s',200+r()*1300],['Comunicação','s',r()<.6?300+r()*900:0],['Missões','s',r()<.5?800+r()*1800:0],['Ministérios','s',400+r()*900],['Ação social','s',300+r()*500],['Tarifas bancárias','s',89.9],['Rendimentos de aplicação','e',100+r()*120]];
  return L.filter(x=>x[2]>0).map(x=>({cat:x[0],tipo:x[1],v:Math.round(x[2]/10)*10}));}
 const mpRe=()=>{const o=$('#mpPop');o.outerHTML=mpick();const n=$('#mpPop');n.classList.add('open','mp-in');};
-function mpick(){const [y]=(S.relM[0]==='Y'?S.relM.slice(1)+'-01':S.relM).split('-').map(Number),yy=S.mpY||y,ny=+RELN.slice(0,4),oy=+REL0.slice(0,4);
+/* Estornos usa o mesmo chip com mês próprio, até o mês de hoje (a devolução é datada no dia) */
+const mpK=()=>S.active==='fest'?'fesM':'relM',mpNow=()=>S.active==='fest'?NOWD.slice(0,7):RELN;
+function mpick(){const [y]=(S[mpK()][0]==='Y'?S[mpK()].slice(1)+'-01':S[mpK()]).split('-').map(Number),yy=S.mpY||y,ny=+mpNow().slice(0,4),oy=+REL0.slice(0,4);
  return `<div class="mp-pop pop" id="mpPop"><div class="mp-yh"><button class="ibtn sm" data-a="mpY" data-v="-1" ${yy<=oy?'disabled':''} aria-label="Ano anterior">${ic('chevL',14,2)}</button><button class="mp-yy" data-a="mpYears">${yy}${ic('chevD',13,2)}</button><button class="ibtn sm" data-a="mpY" data-v="1" ${yy>=ny?'disabled':''} aria-label="Próximo ano">${ic('chevR',14,2)}</button></div>
   ${S.mpYears?`<div class="mp-yrs">${Array.from({length:ny-oy+1},(_,i)=>oy+i).reverse().map(x=>`<button class="${x===yy?'on':''}" data-a="mpPickY" data-v="${x}">${x}</button>`).join('')}</div>`
-  :`<div class="mp-grid">${MONTHS.map((n,i)=>{const ym=`${yy}-${String(i+1).padStart(2,'0')}`,dis=ym<REL0||ym>RELN;return `<button class="${ym===S.relM?'on':''} ${ym===RELN?'now':''}" data-a="relM" data-v="${ym}" ${dis?'disabled':''}>${n.slice(0,3)}</button>`;}).join('')}</div>`}
-  <div class="mp-q">${[['Este mês',RELN],['Mês anterior',ymAdd(RELN,-1)],['Mesmo mês em '+(ny-1),ymAdd(RELN,-12)],...(S.active==='zel-vis'?[['Ano inteiro · '+yy,'Y'+yy]]:[])].map(q=>`<button data-a="relM" data-v="${q[1]}" class="${S.relM===q[1]?'on':''}">${q[0]}</button>`).join('')}</div>
+  :`<div class="mp-grid">${MONTHS.map((n,i)=>{const ym=`${yy}-${String(i+1).padStart(2,'0')}`,dis=ym<REL0||ym>mpNow();return `<button class="${ym===S[mpK()]?'on':''} ${ym===mpNow()?'now':''}" data-a="relM" data-v="${ym}" ${dis?'disabled':''}>${n.slice(0,3)}</button>`;}).join('')}</div>`}
+  <div class="mp-q">${[['Este mês',mpNow()],['Mês anterior',ymAdd(mpNow(),-1)],['Mesmo mês em '+(ny-1),ymAdd(mpNow(),-12)],...(S.active==='zel-vis'?[['Ano inteiro · '+yy,'Y'+yy]]:[])].map(q=>`<button data-a="relM" data-v="${q[1]}" class="${S[mpK()]===q[1]?'on':''}">${q[0]}</button>`).join('')}</div>
   <p class="mp-ft"><span class="mp-fti">${ic('clock',12,2)}</span><span>Histórico desde <b>${monthName(REL0).toLowerCase()}</b></span></p></div>`;}
-const fMes=()=>`<div class="fi-mbar rise" style="--d:1"><div class="mp"><button class="ibtn" data-a="relStep" data-v="-1" ${(S.relM[0]==='Y'?+S.relM.slice(1)<=+REL0.slice(0,4):S.relM<=REL0)?'disabled':''} aria-label="${S.relM[0]==='Y'?'Ano anterior':'Mês anterior'}">${ic('chevL',16,2)}</button><div style="position:relative"><button class="mp-btn" data-a="mpMenu">${ic('calendar',16)}<b>${S.relM[0]==='Y'?'Ano de '+S.relM.slice(1):monthName(S.relM)}</b>${S.relM===RELN?'<em>mês atual</em>':''}${ic('chevD',14,2)}</button>${mpick()}</div><button class="ibtn" data-a="relStep" data-v="1" ${(S.relM[0]==='Y'?+S.relM.slice(1)>=+RELN.slice(0,4):S.relM>=RELN)?'disabled':''} aria-label="${S.relM[0]==='Y'?'Próximo ano':'Próximo mês'}">${ic('chevR',16,2)}</button></div>${S.relM!==RELN?`<button class="lnk" data-a="relM" data-v="${RELN}">Voltar para o mês atual</button>`:''}</div>`;
+const fMes=()=>`<div class="fi-mbar rise" style="--d:1"><div class="mp"><button class="ibtn" data-a="relStep" data-v="-1" ${(S[mpK()][0]==='Y'?+S[mpK()].slice(1)<=+REL0.slice(0,4):S[mpK()]<=REL0)?'disabled':''} aria-label="${S[mpK()][0]==='Y'?'Ano anterior':'Mês anterior'}">${ic('chevL',16,2)}</button><div style="position:relative"><button class="mp-btn" data-a="mpMenu">${ic('calendar',16)}<b>${S[mpK()][0]==='Y'?'Ano de '+S[mpK()].slice(1):monthName(S[mpK()])}</b>${S[mpK()]===mpNow()?'<em>mês atual</em>':''}${ic('chevD',14,2)}</button>${mpick()}</div><button class="ibtn" data-a="relStep" data-v="1" ${(S[mpK()][0]==='Y'?+S[mpK()].slice(1)>=+mpNow().slice(0,4):S[mpK()]>=mpNow())?'disabled':''} aria-label="${S[mpK()][0]==='Y'?'Próximo ano':'Próximo mês'}">${ic('chevR',16,2)}</button></div>${S[mpK()]!==mpNow()?`<button class="lnk" data-a="relM" data-v="${mpNow()}">Voltar para o mês atual</button>`:''}</div>`;
 /* ---------- DRE por plano de contas: tabular, vertical e horizontal (rodada 1 · 05/11/2026) ---------- */
 const contaOf=n=>PLANO.find(a=>a.n===n);
 const relItems=(ym,cc)=>cc?relData(ym).flatMap(x=>x.rt&&x.rt.length?lcParts(x).filter(p=>p.cc===cc).map(p=>({...x,cc:p.cc,v:p.v})):((x.cc||'cc1')===cc?[x]:[])):relData(ym);
@@ -1351,6 +1353,8 @@ function fFech(){
 function fAfter(){
  const q=$('#lq');if(q)q.addEventListener('input',e=>{S.lq=e.target.value;const c=e.target.selectionStart;fRe();const n=$('#lq');n.focus();n.setSelectionRange(c,c);});
  const d=$('[name=dcc]');if(d)d.addEventListener('change',()=>{S.dreCC=d.value;S.dreOpen=null;fRe();});
+ const s=$('#fesQ');if(s)s.addEventListener('input',e=>{S.fesQ=e.target.value;const c=e.target.selectionStart;fRe();const n=$('#fesQ');n.focus();n.setSelectionRange(c,c);});
+ const o=$('#fesOr');if(o)o.addEventListener('change',()=>{S.fesOr=o.value;fRe();});
 }
 const fGo=()=>{render();window.scrollTo({top:0});};
 const fRe=()=>{const y=window.scrollY;render();window.scrollTo(0,y);};
@@ -1448,10 +1452,10 @@ const FIA={
   $('#apNoOk').onclick=()=>{APROVS.splice(APROVS.indexOf(a),1);if(a.tipo==='enc'){a.reason=(($('#apWhy')||{}).value||'').trim();cxEncReject(a,a.reason);}if(a.tipo==='verba'){a.reason=(($('#apWhy')||{}).value||'').trim();cxVerbaDecide(a,'recusada');}imUndo(a);if(a.lid){const i=LANCS.findIndex(x=>x.id===a.lid);if(i>=0)LANCS.splice(i,1);}closeDlg();fRe();toast('Rejeitado · motivo enviado');};},
  apAll:(v,b)=>busy(b,800,'Aprovados',()=>{const LL=apList(S.apTab==='i'?'i':'l'),n=LL.length,sem=LL.reduce((x,a)=>x+apFalta(a),0);LL.forEach(a=>{if(a.tipo==='verba')cxVerbaDecide(a,'aprovada');if(a.tipo==='enc')cxEncApprove(a);if(a.lid){const l=LANCS.find(x=>x.id===a.lid);if(l){l.st='ok';fApply(l);}}(a.lids||[]).forEach(id=>{const l=LANCS.find(x=>x.id===id);if(l){l.st='ok';fApply(l);}});});LL.forEach(a=>APROVS.splice(APROVS.indexOf(a),1));setTimeout(fRe,300);toast(sem?`${n} itens aprovados · ${sem} ${sem===1?'saída sem comprovante':'saídas sem comprovante'}`:`${n} itens aprovados`);}),
  apGoCp:()=>{S.lf='pend';A.nav('flanc');},
- relM:v=>{S.relM=v;S.mpY=null;S.mpYears=false;closePops();fRe();},
- relStep:v=>{if(S.relM[0]==='Y'){const y=+S.relM.slice(1)+ +v;if(y<+REL0.slice(0,4)||y>+RELN.slice(0,4))return;S.relM='Y'+y;fRe();return;}const n=ymAdd(S.relM,+v);if(n<REL0||n>RELN)return;S.relM=n;S.mpY=null;fRe();},
+ relM:v=>{S[mpK()]=v;S.mpY=null;S.mpYears=false;closePops();fRe();},
+ relStep:v=>{if(S[mpK()][0]==='Y'){const y=+S[mpK()].slice(1)+ +v;if(y<+REL0.slice(0,4)||y>+mpNow().slice(0,4))return;S[mpK()]='Y'+y;fRe();return;}const n=ymAdd(S[mpK()],+v);if(n<REL0||n>mpNow())return;S[mpK()]=n;S.mpY=null;fRe();},
  mpMenu:()=>{const p=$('#mpPop');const o=!p.classList.contains('open');closePops();if(o)p.classList.add('open');},
- mpY:(v,b,e)=>{e&&e.stopPropagation();S.mpY=(S.mpY||+S.relM.slice(0,4))+ +v;mpRe();},
+ mpY:(v,b,e)=>{e&&e.stopPropagation();S.mpY=(S.mpY||+S[mpK()].slice(0,4))+ +v;mpRe();},
  mpYears:(v,b,e)=>{e&&e.stopPropagation();S.mpYears=!S.mpYears;mpRe();},
  mpPickY:(v,b,e)=>{e&&e.stopPropagation();S.mpY=+v;S.mpYears=false;mpRe();},
  imPick:v=>{S.im={step:1,type:v,conta:Math.max(0,FCONTAS.findIndex(c=>c.tipo==='Conta bancária')),file:null,filter:'todas'};fGo();},
@@ -1501,3 +1505,85 @@ const FIA={
 function fMsg(){return fHead('Mensagens','O que o Financeiro já mandou à igreja e o que está na fila',msgBtn('free|Financeiro|','btn pri'))+msgTabHtml('fin');}
 {const _phf=placeholder;placeholder=id=>id==='fmsg'?fMsg():_phf(id);}
 {const _phc=placeholder;placeholder=id=>id==='fent'?fEnt():id==='fcc'?fCC():id==='fcto'?fCto():id==='fcont'?fCont():_phc(id);}
+
+/* ---------- Estornos: todo dinheiro a devolver num lugar só (Tiago, 08/12/2026) ----------
+   Pago pelo provedor (app ou link): o Alva aciona o estorno sozinho. Pago no balcão (dinheiro, maquininha ou Pix): fica pendente
+   até o Financeiro devolver e registrar. O que falhou no provedor também se resolve por aqui. */
+const FES_ST={falha:['Falhou','var(--st-rec)','var(--st-rec-bg)'],pend:['Pendente','var(--st-sol)','var(--st-sol-bg)'],and:['Em andamento','var(--st-ace)','var(--st-ace-bg)'],ok:['Devolvido','var(--st-int)','var(--st-int-bg)']};
+const FES_FORMAS=['Dinheiro','Pix','Transferência bancária','Estorno na maquininha'];
+const FES_BALCAO={Dinheiro:'Dinheiro no balcão','Cartão':'Maquininha no balcão',Pix:'Pix no balcão',Misto:'Misto no balcão'};
+let _fesId=0;const FES=(n,tel,email,o,ot,v,how,st,d,x={})=>({id:'es'+(++_fesId),n,tel,email,o,ot,v,how,st,d,...x});
+const FES_LOUVOR=['Noite de Louvor · Gravação ao vivo','Evento excluído'];
+const FESTORNOS=[
+ FES('Raquel Duarte','(11) 98123-4410','raquel.duarte@email.com',...FES_LOUVOR,45,'Cartão pelo app','falha','2026-09-28',{why:'O provedor recusou: cartão cancelado.'}),
+ FES('Otávio Lins','(11) 97450-1182','otavio.lins@email.com',...FES_LOUVOR,45,'Dinheiro no balcão','pend','2026-09-28'),
+ FES('Sueli Andrade','(11) 99012-7734','sueli.andrade@email.com',...FES_LOUVOR,90,'Maquininha no balcão','pend','2026-09-28'),
+ FES('Marcelo Pinto','(11) 96388-2051','marcelo.pinto@email.com',...FES_LOUVOR,45,'Pix no balcão','pend','2026-09-28'),
+ FES('Gustavo Ferraz','(11) 98877-3029','gustavo.ferraz@email.com',...FES_LOUVOR,45,'Cartão pelo app','and','2026-09-28'),
+ FES('Vanessa Moreira','(11) 97211-6650','vanessa.moreira@email.com',...FES_LOUVOR,135,'Cartão pelo link','and','2026-09-28'),
+ FES('Bianca Torres','(11) 99534-8807','bianca.torres@email.com',...FES_LOUVOR,45,'Pix pelo app','ok','2026-09-28',{dv:'2026-09-28',auto:true}),
+ FES('Eduardo Salles','(11) 96702-4418','eduardo.salles@email.com',...FES_LOUVOR,90,'Cartão pelo app','ok','2026-09-28',{dv:'2026-10-01',auto:true}),
+ FES('Priscila Nogueira','(11) 98340-9921','priscila.nogueira@email.com',...FES_LOUVOR,45,'Pix pelo link','ok','2026-09-28',{dv:'2026-09-28',auto:true}),
+ FES('Júlio César Prado','(11) 97605-3346','julio.prado@email.com',...FES_LOUVOR,45,'Dinheiro no balcão','ok','2026-09-28',{dv:'2026-10-01',df:'Dinheiro',obs:'Retirado na secretaria'}),
+ FES('Cláudia Ramos','(11) 99188-0457','','Loja','Venda cancelada',62.9,'Dinheiro no balcão','pend','2026-09-30',{cc:'cc5',store:'shop'}),
+ FES('Henrique Bastos','(11) 96954-2213','henrique.bastos@email.com','Reforma do Templo','Doação',200,'Pix pelo app','ok','2026-09-22',{cc:'cc9',dv:'2026-09-22',auto:true})
+];
+/* a devolução vira uma saída no Financeiro, uma única vez, na conta de estornos (isenta de comprovante) e no centro da origem.
+   O que o provedor devolve sai da carteira dele; o que o Financeiro devolve sai do caixa físico (dinheiro) ou da conta principal. */
+function fesSaida(x){if(x.lc)return;
+ const l=LC(x.dv,x.dv.slice(0,7),`Estorno · ${x.o} · ${x.n}`,'Estornos de vendas','s',x.v,'ok',x.auto?'Asaas':'Rafael Pereira',{cc:x.cc||'cc1',acc:x.auto?'Carteira Asaas':x.df==='Dinheiro'?'Caixa físico':'Conta principal',orig:'Estorno'});
+ if(x.store)l.foodStore=x.store;LANCS.push(l);x.lc=l.id;}
+FESTORNOS.forEach(x=>{if(x.ot==='Evento excluído')x.cc='cc6';if(x.st==='ok')fesSaida(x);});
+Object.assign(S,{fesTab:'aberto',fesQ:'',fesOr:'',fesM:'2026-10'});
+/* quem recebe: o contato informado na compra ou o do cadastro de membro */
+function fesContato(n,tel,email){const m=MEMBERS.find(z=>z.n===n)||{};return {n,tel:tel||m.ph||'',email:email||m.e||''};}
+/* porta única de entrada: pago pelo provedor já nasce em andamento; pago no balcão fica pendente */
+function fesNovo({n,tel,email,o,ot,v,how,prov,cc,store}){const c=fesContato(n,tel,email),x=FES(c.n,c.tel,c.email,o,ot,Math.round(v*100)/100,how,prov?'and':'pend',NOWD,{cc,store});FESTORNOS.unshift(x);return x;}
+/* compra de inscrição: na inscrição o contato é obrigatório; no exemplo sem contato, usa um fictício */
+function fesDeReg(r,v){const c=fesContato(r.n,r.ph,r.em),p=norm(r.n).split(/\s+/),h=_hs(r.n),prov=!r.cm;
+ return {n:r.n,v,prov,how:prov?(payM(r)==='cartao'?'Cartão pelo app':'Pix pelo app'):FES_BALCAO[r.cm],tel:c.tel||`(11) 9${String(6000+h%3999)}-${String(1000+(h>>>8)%8999)}`,email:c.email||`${p[0]}.${p[p.length-1]}@email.com`};}
+/* pagamentos de um evento, ao excluir: uma linha por compra ainda ativa e paga. Compra cancelada antes fica como está */
+function fesPagos(e){
+ const g=new Map();
+ e.regs.forEach(r=>{if(r.st==='cancelada'||r.pay!=='pago')return;const v=regTot(e,r);if(!(v>0))return;
+  const k=r.sale||r.id,x=g.get(k)||{r,v:0};x.v=Math.round((x.v+v)*100)/100;g.set(k,x);});
+ return [...g.values()].map(({r,v})=>fesDeReg(r,v));
+}
+function fesEntrar(e,pagos,ot='Evento excluído'){[...pagos].reverse().forEach(x=>fesNovo({...x,o:e.t,ot,cc:'cc6'}));}
+/* venda de balcão ou pedido do app cancelado (valores da loja em centavos) */
+function fesVenda(s,quem){const prov=!!s.app;return fesNovo({n:quem||s.buyer||'Cliente não identificado',o:FOOD_STORES[s.store].name,ot:prov?'Pedido cancelado':'Venda cancelada',v:s.total/100,prov,
+ how:prov?`${s.method} pelo app`:FES_BALCAO[s.method]||'Pago no balcão',cc:{cafe:'cc3',rest:'cc4',shop:'cc5',social:'cc10'}[s.store]||'cc1',store:s.store});}
+const fesSum=l=>l.reduce((a,x)=>a+x.v,0);
+const fesDet=x=>x.st==='falha'?x.why:x.st==='pend'?'Devolver e registrar':x.st==='and'?'Com o provedor':x.auto?`Pelo provedor em ${dBR(x.dv)}`:`${x.df} em ${dBR(x.dv)}${x.obs?' · '+x.obs:''}`;
+const fesRow=x=>`<div class="trow fes"><span class="tn">${pav(x.n,TONES[x.n.length%6],'')}<span class="hn"><b>${esc(x.n)}</b><span>${[x.tel,x.email].filter(Boolean).map(esc).join(' · ')}</span></span></span>
+  <span class="fes-o"><b>${esc(x.o)}</b><small>${x.ot} · ${x.how}</small></span>
+  <span class="fes-v"><b>${R$(x.v)}</b><small>${dBR(x.st==='ok'?x.dv:x.d)}</small></span>
+  <span class="fes-s">${stpill(FES_ST[x.st][1],FES_ST[x.st][2],FES_ST[x.st][0])}<small>${esc(fesDet(x))}</small></span>
+  <span class="fes-a">${x.st==='pend'||x.st==='falha'?`<button class="btn sec sm" data-a="fesDev" data-v="${x.id}">Marcar como devolvido</button>`:''}${x.tel?`<button class="ibtn sm" data-a="fesWa" data-v="${x.id}" title="WhatsApp" aria-label="WhatsApp">${ic('message',15)}</button>`:''}${x.email?`<button class="ibtn sm" data-a="copy" data-v="${esc(x.email)}" title="Copiar e-mail" aria-label="Copiar e-mail">${ic('mail',15)}</button>`:''}</span></div>`;
+function fesPage(){
+ const tab=S.fesTab,dev=tab==='ok',mes=MONTHS[+S.fesM.slice(5)-1],abertos=FESTORNOS.filter(x=>x.st!=='ok'),devMes=FESTORNOS.filter(x=>x.st==='ok'&&x.dv.slice(0,7)===S.fesM),by=s=>s==='ok'?devMes:abertos.filter(x=>x.st===s),origens=[...new Set(FESTORNOS.map(x=>x.o))],q=norm(S.fesQ),keys=Object.keys(FES_ST);
+ const l=(dev?devMes:tab==='aberto'?abertos:by(tab)).filter(x=>(!S.fesOr||x.o===S.fesOr)&&(!q||norm([x.n,x.tel,x.email,x.o].join(' ')).includes(q))).sort((a,b)=>dev?b.dv.localeCompare(a.dv):keys.indexOf(a.st)-keys.indexOf(b.st)||b.d.localeCompare(a.d));
+ const k4=(lab,s,sub,col)=>{const r=by(s);return `<div class="k4"><span class="kl">${lab}</span><span class="kv"${col&&r.length?` style="color:${col}"`:''}>${r.length}</span><span class="kd">${r.length?`${R$(fesSum(r))} · ${sub}`:'nenhum'}</span></div>`;};
+ return fHead('Estornos','O dinheiro que a igreja precisa devolver, e o que já voltou')
+ +`<section class="card kpis4 rise" style="--d:1">${k4('Pendentes','pend','devolver','var(--st-sol)')}${k4('Em andamento','and','no provedor')}${k4(`Devolvidos em ${mes}`,'ok','já com a pessoa','var(--st-int)')}${k4('Falharam','falha','devolver','var(--st-rec)')}</section>`
+ +sxSeg('fesTab',[['aberto','Em aberto',abertos.length],['pend','Pendentes',by('pend').length],['and','Em andamento',by('and').length],['falha','Falharam',by('falha').length],['ok','Devolvidos',devMes.length]],tab)
+ +(dev?fMes():'')
+ +`<section class="card mtab rise" style="--d:3"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="fesQ" placeholder="Buscar pessoa, contato ou origem" value="${esc(S.fesQ)}" autocomplete="off"></label><span class="selw fes-sel"><select id="fesOr" aria-label="Evento ou origem"><option value="">Todos os eventos e origens</option>${origens.map(o=>`<option value="${esc(o)}" ${S.fesOr===o?'selected':''}>${esc(o)}</option>`).join('')}</select>${ic('updown',14)}</span></div>
+  ${l.length?`<div class="trow fes thead"><span class="tn">Pessoa</span><span class="fes-o">Origem e como pagou</span><span class="fes-v">Valor e data</span><span class="fes-s">Situação</span><span class="fes-a"></span></div>${l.map(fesRow).join('')}`:`<div class="mempty"><p>${q||S.fesOr?'Nada corresponde a esse filtro.':dev?`Nenhuma devolução em ${monthName(S.fesM).toLowerCase()}.`:'Nada em aberto.'}</p><span>${dev?'Use o seletor de mês para ver outros meses.':'As devoluções já feitas ficam na aba Devolvidos.'}</span></div>`}
+  <div class="tfoot"><span>${l.length} ${l.length===1?'estorno':'estornos'}</span><span>Total do filtro <b>${R$(fesSum(l))}</b></span></div></section>`;
+}
+function fesDevolver(id){const x=FESTORNOS.find(z=>z.id===id),sug=x.how==='Dinheiro no balcão'?'Dinheiro':x.how==='Maquininha no balcão'?'Estorno na maquininha':'Pix';
+ openDlg(`${dlgHead('Marcar como devolvido',`${esc(x.n)} · ${R$(x.v)} · ${esc(x.o)}`)}
+  <p class="fi-note">${ic('info',14)}<span>${x.st==='falha'?'O estorno pelo provedor falhou. Devolva o valor por outro meio e registre aqui.':'Devolva o valor à pessoa e registre aqui.'} A saída entra no Financeiro como <b>Estornos de vendas</b>.</span></p>
+  <form id="fesF" class="fgrid" novalidate>
+   <label class="fld"><span class="fl">Data da devolução</span><input type="date" name="d" value="${NOWD}" max="${NOWD}"><span class="err"></span></label>
+   <label class="fld"><span class="fl">Forma da devolução</span>${selw('forma',FES_FORMAS.map(f=>`<option ${f===sug?'selected':''}>${f}</option>`).join(''))}</label>
+   <label class="fld wide"><span class="fl">Observação <small>opcional</small></span><input name="obs" maxlength="200" autocomplete="off" placeholder="Ex.: entregue no culto de domingo"></label>
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Marcar como devolvido</button></div></form>`,'sm');
+ const f=$('#fesF');
+ f.addEventListener('submit',ev=>{ev.preventDefault();const d=f.d.value;
+  const err=!d?'Informe a data':d>NOWD?'A data não pode ser futura':lcMesFech(d.slice(0,7))?'Esse mês já está fechado':'';
+  if(err){const fl=f.d.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent=err;return;}
+  Object.assign(x,{st:'ok',dv:d,df:f.forma.value,obs:f.obs.value.trim(),auto:false});fesSaida(x);closeDlg();fRe();toast(`Devolução registrada · saída lançada no Financeiro`);});}
+Object.assign(FIA,{fesTab:v=>{S.fesTab=v;fRe();},fesDev:v=>fesDevolver(v),fesWa:v=>toast(`Abrindo conversa com ${FESTORNOS.find(x=>x.id===v).n.split(' ')[0]} no WhatsApp`)});
+{const _phs=placeholder;placeholder=id=>id==='fest'?fesPage():_phs(id);}

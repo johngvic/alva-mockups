@@ -46,6 +46,8 @@ const RESERVAS=[
  RV('s3','2026-10-07','16:00','17:30',4,'Otávio Lins','Aconselhamento pastoral'),
 ];
 RESERVAS.push(Object.assign(RV('s5','2026-10-09','18:00','12:00',50,'Thiago Barros','Retiro de jovens'),{d2:'2026-10-11'}));
+/* dia da integração atual (evento criado em screens-agenda.js): a sala fica reservada, como em todo evento */
+{const g=INTEGS.find(x=>x.current),e=g&&EVTS.find(x=>x.id===g.ev);if(e)RESERVAS.push(Object.assign(RV('s5',e.d,'08:00','13:00',40,'Evento · Integração',e.t),{ev:e.id}));}
 const NOWD='2026-10-01',NOWM=15*60+20,H0=0,H1=24;
 setTimeout(()=>{const r=RESERVAS.find(x=>x.why==='Ensaio geral — Conferência Missões');if(r&&!LOANS.some(l=>l.rv===r.id))[['it3',1],['it5',1],['it2',3]].forEach(([id,q])=>{const l=LN(id,q,r.who,r.d,'2026-10-04');l.rv=r.id;l.st='pend';l.asked='2026-09-30';l.note='Reserva · '+slById(r.s).n;LOANS.unshift(l);});},0);
 Object.assign(S,{rvDay:NOWD,rvWk:NOWD,rvq:'',rvf:'prox',rvSala:null,slq:''});
