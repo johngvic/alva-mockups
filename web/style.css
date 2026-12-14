@@ -1575,7 +1575,7 @@ body.authmode .app,body.authmode .toasts~*{display:none}
 .vc::before,.vc::after{content:"";position:absolute;top:58px;width:16px;height:16px;border-radius:50%;background:var(--surface)}.vc::before{left:-8px}.vc::after{right:-8px}
 .vc1{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1.5px dashed var(--line-strong)}
 .vcode{font:700 14px/1 ui-monospace,"SF Mono",monospace;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
-.vc2{display:flex;align-items:baseline;gap:8px}.vc2 b{font:700 24px/1 var(--font-display);letter-spacing:-.02em;color:var(--brand-text)}.vc2 span{font:400 12.5px/1 var(--font-text);color:var(--ink-muted)}
+.vc2{display:flex;align-items:baseline;gap:8px}.vc2 b{white-space:nowrap;font:700 24px/1 var(--font-display);letter-spacing:-.02em;color:var(--brand-text)}.vc2 span{font:400 12.5px/1 var(--font-text);color:var(--ink-muted)}
 .vc3{display:flex;justify-content:space-between;gap:8px;font:400 12.5px/16px var(--font-text);color:var(--ink-muted)}.vc3 span:first-child{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vc4{font:500 12px/1 var(--font-text);color:var(--ink-soft)}.vc4.bad{color:var(--st-rec);font-weight:600}
 .vc.exp .vc2 b{color:var(--ink-soft);text-decoration:line-through}

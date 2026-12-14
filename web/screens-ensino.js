@@ -300,7 +300,9 @@ function ensSeedJornada(cfg,mk){
    desc:'Teologia sistemática em quatro módulos, da revelação à consumação.',ab:'2026-01-12',fe:'2026-10-04',ini:'2026-03-02',fim:'2026-12-14',vagas:30,valor:800,pmin:75,cert:true,bolsa:'Bolsa Ensino 50%',tel:'(11) 98754-2201',link:'https://chat.whatsapp.com/ensino-fundamentos',
    rec:{freq:'semanal',days:[1],hora:'19:30',dur:120,recesso:false,skip:['2026-09-07','2026-10-12','2026-11-02'],mod:'online',end:ENS_TEMPLO,link:ENS_LINK},mod:(i,d)=>ensAddD(d,7).slice(0,7)!==d.slice(0,7)?'presencial':'online'},
    39,18,()=>'ma',i=>i%9!==7);
-ensTurmaBy('jor27').vch=[{id:'ens-q1',code:'AUTOMÁTICO',name:'Inscrição em grupo',type:'q',faixas:[{min:2,pct:10},{min:4,pct:15}],from:'2026-10-01',to:'2027-01-31',exp:'2027-01-31',limit:null,uses:0,disc:0,paused:false,mode:'liberado'}];
+ensTurmaBy('jor27').vch=[{id:'ens-v1',code:'FUNDAMENTOS10',type:'pct',disc:10,from:'2026-09-30',to:'2027-01-31',exp:'2027-01-31',limit:20,uses:0,mode:'liberado',email:''},
+ {id:'ens-v2',code:'BOLSA-JULIA',type:'val',disc:400,from:'2026-09-30',to:'2027-01-31',exp:'2027-01-31',limit:1,uses:0,mode:'especifico',email:'julia.ramos@exemplo.com'},
+ {id:'ens-q1',code:'AUTOMÁTICO',name:'Inscrição em grupo',type:'q',faixas:[{min:2,pct:10},{min:4,pct:15}],from:'2026-09-30',to:'2027-01-31',exp:'2027-01-31',limit:null,uses:0,disc:0,paused:false,mode:'liberado'}];
  [[m1,'05-04','05-11','05-25','05-31'],[m2,'07-06','07-12','07-20','07-26'],[m3,'09-28','10-09','10-19','10-25']].forEach(([k,a,b,c,d])=>Object.assign(ensProva(t,k),{ab:'2026-'+a+'T19:00',fe:'2026-'+b+'T23:59',ab2:'2026-'+c+'T19:00',fe2:'2026-'+d+'T23:59'}));
  const al=ensAlunosDe(t.id),ant=x=>({turma:'Fundamentos da Fé 2025',nota:x});
  al.forEach(a=>{a.apro={};a.notas={};a.ini=0;});
@@ -496,14 +498,22 @@ function ensTurmaFicha(){
  const ps=ap.map(ensPresAl).filter(x=>x!=null),pm=ps.length?Math.round(ps.reduce((s,x)=>s+x,0)/ps.length):null,enc=ensEncontrosDe(t.id);
  const bar=`<div class="ibar">${oc?`<i style="flex-grow:${oc};background:var(--st-int)" title="Ocupadas: ${oc}"></i>`:''}${t.vagas>oc?`<i style="flex-grow:${t.vagas-oc};background:var(--brand-soft)" title="Livres: ${t.vagas-oc}"></i>`:''}</div>
   <div class="ileg"><span><i style="background:var(--st-int)"></i>Ocupadas <b>${oc}</b></span><span><i style="background:var(--brand-soft)"></i>Livres <b>${Math.max(0,t.vagas-oc)}</b></span><span class="soft">· ${t.vagas} vagas</span></div>`;
- const corpo={det:ensDet,mat:ensMat,fila:ensFila,pre:ensPre,not:ensNotas,prog:ensProg,prv:ensTurmaRegras}[tab]||ensDet;
+ const corpo={det:ensDet,mat:ensMat,fila:ensFila,vch:ensVch,pre:ensPre,not:ensNotas,prog:ensProg,prv:ensTurmaRegras}[tab]||ensDet;
  return ensHead({crumbs:ensCrumb('Ensino','Turmas','ensTurmaBack',t.n),title:t.n,pill:ensTurmaPill(ensSit(t)),
   sub:`${t.jor?'Jornada':'Curso'} ${esc(t.cn)}${ensMulti(t)?' · '+ensModKeys(t).length+' módulos':''} · ${dBR(t.ini)} a ${dBR(t.fim)} · ${ensBRL(t.valor)} à vista ou cartão em até 10x`,
   pact:`<button class="btn sec" data-a="ensTEdit" data-v="${t.id}">${ic('pen',15)}Editar</button><div style="position:relative"><button class="ibtn" data-a="ensMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="ensPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="ensTDel" data-v="${t.id}">${ic('x',17)}Excluir turma</button></div></div>`,
   kpis:[[oc+'<small class="kof">/'+t.vagas+'</small>','Matriculados'],[fila,'Na fila de espera'],[pagos+'<small class="kof">/'+ap.length+'</small>','Pagos'],[pm==null?'—':pm+'<small class="kof">%</small>','Presença média']],bar,
-  tabs:[['det','Detalhes','ensTTab',null],['mat','Matriculados','ensTTab',oc],['fila','Fila de espera','ensTTab',fila],['pre','Presença','ensTTab',enc.filter(e=>!e.prova&&e.st==='realizado').length+'/'+enc.filter(e=>!e.prova).length],['prv','Provas e regras','ensTTab',null],['not','Notas','ensTTab',null],['prog','Progresso e certificados','ensTTab',null]],tab})
+  tabs:[['det','Detalhes','ensTTab',null],['mat','Matriculados','ensTTab',oc],['fila','Fila de espera','ensTTab',fila],...(t.valor>0?[['vch','Vouchers','ensTTab',(t.vch||[]).length]]:[]),['pre','Presença','ensTTab',enc.filter(e=>!e.prova&&e.st==='realizado').length+'/'+enc.filter(e=>!e.prova).length],['prv','Provas e regras','ensTTab',null],['not','Notas','ensTTab',null],['prog','Progresso e certificados','ensTTab',null]],tab})
  +`<div class="rise" style="--d:2">${corpo(t)}</div>`;
 }
+
+/* Vouchers da turma: os mesmos cartões e a mesma janela do evento */
+function ensVchCtx(id){
+ const t=ensTurmaBy(id);t.vch=t.vch||[];
+ return {list:t.vch,intro:'Códigos de desconto válidos só para esta turma.',vazio:'Crie códigos de desconto ou bolsas para esta turma.',
+  one:true,ref:t.valor,max:t.valor,multi:false,item:'curso',insc:'matrícula',qun:'matrículas',lugar:'nesta turma',sub:`Desconto na turma ${esc(t.n)}`,done:()=>ensRe()};
+}
+function ensVch(t){S.vchCtx=()=>ensVchCtx(t.id);return vchCards(S.vchCtx());}
 
 /* Matriculados */
 function ensMat(t){
@@ -680,7 +690,7 @@ function ensDet(t){
  return `<div class="dgrid">
   ${sec('Informações',kv('Nome',esc(t.n))+(t.jor?kv('Jornada',`<button class="lnk" data-a="ensAbrirJornada" data-v="${t.jor}">${esc(t.cn)}${ic('arrowR',13,2)}</button>`):kv('Curso',cu?`<button class="lnk" data-a="ensOpenCurso" data-v="${t.cur}">${esc(t.cn)}${ic('arrowR',13,2)}</button>`:esc(t.cn)+' <span class="soft">(curso removido do Conteúdo)</span>'))+kv('Descrição',esc(t.desc),1))}
   ${sec('Inscrições, período e vagas',kv('Inscrições abrem',dBR(t.ab))+kv('Inscrições fecham',dBR(t.fe))+kv('Curso começa',dBR(t.ini))+kv('Curso termina',dBR(t.fim))+kv('Vagas',t.vagas+' vagas · '+ensOcup(t)+' ocupadas')+kv('Situação',ensTurmaPill(ensSit(t))))}
-  ${sec('Valor e bolsa',kv('Valor',ensBRL(t.valor))+kv('Forma de pagamento','À vista ou cartão em até 10x, pelo Asaas. O aluno escolhe.')+kv('Bolsa (voucher)',t.bolsa?esc(t.bolsa):'<span class="soft">Sem bolsa</span>')+kv('Voucher por quantidade',(t.vch||[])[0]?`${esc(t.vch[0].name)} · ${vchFaixasTxt(t.vch[0].faixas)} · <button class="lnk" data-a="ensVchQ" data-v="${t.id}">Editar</button> <button class="lnk" data-a="ensVchQRm" data-v="${t.id}">Excluir</button>`:`<button class="lnk" data-a="ensVchQ" data-v="${t.id}">Criar desconto por quantidade</button>`,1))}
+  ${sec('Valor e bolsa',kv('Valor',ensBRL(t.valor))+kv('Forma de pagamento','À vista ou cartão em até 10x, pelo Asaas. O aluno escolhe.')+kv('Bolsa (voucher)',t.bolsa?esc(t.bolsa):'<span class="soft">Sem bolsa</span>'))}
   <section class="card pc sec"><div class="sh"><h2>Provas, presença e certificado</h2><button class="btn sec sm" data-a="ensTTab" data-v="prv">${ic('pen',14)}Ajustar</button></div><dl class="kv grid">${ensMods(t).map(m=>{const pv=ensProva(t,m.k);return kv(ensMulti(t)?ensModRot(t,m.i):'Regras',`${pv.on?'Com prova'+(pv.sub?' e substitutiva':''):'Sem prova'} · presença ${pv.pmin}% · ${pv.cert?'com':'sem'} certificado${ensMulti(t)?' de módulo':''}`,1);}).join('')}${ensMulti(t)?kv('Certificado da formação',t.cert?'Sim':'Não'):''}</dl></section>
   ${sec('Recorrência e encontros',kv('Recorrência',esc(ensRecResumo(t.rec)))+kv('Duração de cada encontro',t.rec.freq==='none'?'':ensDurTxt(t.rec.dur))+kv('Modalidade padrão',t.rec.mod==='online'?'Online':'Presencial')+kv(t.rec.mod==='online'?'Link padrão':'Endereço padrão',esc(t.rec.mod==='online'?t.rec.link:t.rec.end))+kv('Datas × encontros',ensDatasTxt(t)))}
   ${sec('Contato e link',kv('Telefone de contato (WhatsApp)',cp(t.tel))+kv('Link adicional',cp(t.link)))}
@@ -1082,8 +1092,6 @@ Object.assign(A,{
  ensQMv:v=>{const [ref,ex,id,d]=v.split('^'),Q=ensAlvo(ref).q[ex],i=Q.findIndex(q=>q.id===id),j=i+(+d);if(i<0||j<0||j>=Q.length)return;Q.splice(j,0,Q.splice(i,1)[0]);ensRe();},
  ensQRm:v=>{const [ref,ex,id]=v.split('^'),Q=ensAlvo(ref).q[ex],i=Q.findIndex(q=>q.id===id);if(i<0)return;const q=Q.splice(i,1)[0];ensRe();toast('Pergunta removida',()=>{Q.splice(i,0,q);ensRe();});},
  ensGrav:v=>{const e=S.ens.enc.find(x=>x.id===v),u=$('#ensGrav').value.trim();if(u&&!/^https?:\/\/\S+$/.test(u)){toast('Informe um link que comece com https://');return;}e.grav=u;toast(u?'Link da gravação salvo':'Link da gravação removido');},
- ensVchQ:v=>{const t=ensTurmaBy(v);t.vch=t.vch||[];vchForm(null,(t.vch[0]||{}).id,{list:t.vch,sub:'Vale só para a turma '+esc(t.n)+'.',done:()=>ensRe()});},
- ensVchQRm:v=>{const t=ensTurmaBy(v),x=t.vch.pop();ensRe();toast('Voucher excluído',()=>{t.vch.push(x);ensRe();});},
  ensCorrigir:v=>ensCorrigir(v),
  ensEnvio:v=>toast(`Abrindo ${v} (demonstração)`),
  ensAprovar:v=>{const [aid,i]=v.split('|'),a=S.ens.alu.find(z=>z.id===aid),t=ensTurmaBy(a.turma),mk=ensModKeys(t)[+i],s=ensModSit(t,a,mk);

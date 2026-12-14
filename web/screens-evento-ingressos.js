@@ -92,18 +92,25 @@ rgDlg=function(e,rid){
   <div class="dfoot" style="justify-content:space-between;margin-top:18px">${mny&&r.pay==='pendente'?`<button class="btn sec" data-a="rgLinkD" data-v="${r.id}">${ic('mail',15)}Reenviar link</button>`:'<span></span>'}<button class="btn sec" data-a="closeDlg">Fechar</button></div>`,'');
 };
 
-/* ---------- vouchers com vários ingressos ---------- */
-evVch=function(e){
- evEnsure(e);const one=e.tickets.filter(t=>!t.off).length<2,ref=e.tickets.length?Math.min(...e.tickets.map(t=>+t.price||0)):e.price;
- return `<section class="card mtab"><div class="tbar"><span class="who" style="margin-right:auto">Códigos de desconto válidos só para este evento.${one?'':' O desconto vale para qualquer ingresso, sem passar do valor dele.'}</span><button class="btn pri sm" data-a="vAdd">${ic('plus',14,2.2)}Novo voucher</button></div>
-  ${e.vouchers.length?`<div class="vgrid">${e.vouchers.map((v,i)=>{const exp=v.exp&&inDays(v.exp)<0,pct=v.type==='pct',full=pct?v.disc>=100:one&&v.disc>=ref;if(v.type==='q')return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.name)}</span><button class="ibtn sm" data-a="vQEdit" data-v="${i}" aria-label="Editar voucher">${ic('pen',14)}</button><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
-   <div class="vc2"><b>até ${Math.max(...v.faixas.map(f=>f.pct))}%</b><span>${vchFaixasTxt(v.faixas)} ingressos</span></div>
+/* ---------- vouchers: o mesmo bloco no evento (vários ingressos) e na turma do Ensino ----------
+   alvo c = { list, intro, vazio, one, ref, max, multi, item, insc, qun, lugar, sub, done } */
+function evVchCtx(){
+ const e=eById(S.evt);evEnsure(e);const one=e.tickets.filter(t=>!t.off).length<2,ref=e.tickets.length?Math.min(...e.tickets.map(t=>+t.price||0)):e.price;
+ return {list:e.vouchers,intro:'Códigos de desconto válidos só para este evento.'+(one?'':' O desconto vale para qualquer ingresso, sem passar do valor dele.'),vazio:'Crie códigos de desconto ou bolsas para este evento.',
+  one,ref,max:evTop(e),multi:evMulti(e),item:'ingresso',insc:'inscrição',qun:'ingressos',lugar:'neste evento',sub:`Desconto no ${esc(e.t)}`,done:rerEv};
+}
+evVch=function(){S.vchCtx=evVchCtx;return vchCards(evVchCtx());};
+function vchCards(c){
+ const one=c.one,ref=c.ref;
+ return `<section class="card mtab"><div class="tbar"><span class="who" style="margin-right:auto">${c.intro}</span><button class="btn pri sm" data-a="vAdd">${ic('plus',14,2.2)}Novo voucher</button></div>
+  ${c.list.length?`<div class="vgrid">${c.list.map((v,i)=>{const exp=v.exp&&inDays(v.exp)<0,pct=v.type==='pct',full=pct?v.disc>=100:one&&v.disc>=ref;if(v.type==='q')return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.name)}</span><button class="ibtn sm" data-a="vQEdit" data-v="${i}" aria-label="Editar voucher">${ic('pen',14)}</button><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
+   <div class="vc2"><b>até ${Math.max(...v.faixas.map(f=>f.pct))}%</b><span>${vchFaixasTxt(v.faixas)} ${c.qun}</span></div>
    <div class="vc3"><span>${ic('users',13)}Entra sozinho, sem código</span><span>${v.uses} ${v.uses===1?'uso':'usos'}</span></div>
    <div class="vc4 ${exp?'bad':''}">${v.exp?(exp?'Expirou em ':'Vale até ')+dBR(v.exp):'Nunca expira'}</div></article>`;
    return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.code)}</span><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
-   <div class="vc2"><b>${full?'100%':pct?v.disc+'%':'− '+brl(v.disc)}</b><span>${full?'bolsa integral':pct?'de desconto no ingresso':one?`paga ${brl(Math.max(0,ref-v.disc))}`:'de desconto no ingresso'}</span></div>
+   <div class="vc2"><b>${full?'100%':pct?v.disc+'%':'− '+brl(v.disc)}</b><span>${full?'bolsa integral':!pct&&one?`paga ${brl(Math.max(0,ref-v.disc))}`:'de desconto no '+c.item}</span></div>
    <div class="vc3"><span>${v.mode==='liberado'?`${ic('users',13)}Qualquer pessoa`:`${ic('lock',13)}${esc(v.email)}`}</span><span>${v.uses}${v.limit?' de '+v.limit:''} ${(v.limit||v.uses)===1?'uso':'usos'}</span></div>
-   <div class="vc4 ${exp?'bad':''}">${v.from&&inDays(v.from)>0?`Começa em ${dBR(v.from)}${v.exp?' · vale até '+dBR(v.exp):''}`:v.exp?(exp?`Expirou em ${dBR(v.exp)}`:`Vale até ${dBR(v.exp)}`):'Nunca expira'}</div></article>`;}).join('')}</div>`:`<div class="mempty"><p>Nenhum voucher.</p><span>Crie códigos de desconto ou bolsas para este evento.</span></div>`}</section>`;
+   <div class="vc4 ${exp?'bad':''}">${v.from&&inDays(v.from)>0?`Começa em ${dBR(v.from)}${v.exp?' · vale até '+dBR(v.exp):''}`:v.exp?(exp?`Expirou em ${dBR(v.exp)}`:`Vale até ${dBR(v.exp)}`):'Nunca expira'}</div></article>`;}).join('')}</div>`:`<div class="mempty"><p>Nenhum voucher.</p><span>${c.vazio}</span></div>`}</section>`;
 };
 
 /* ---------- diálogo de ingresso ---------- */
