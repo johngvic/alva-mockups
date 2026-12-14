@@ -16,7 +16,7 @@ const ensMeus=[
  {id:'x1',t:'Doutrinas Bíblicas 2026 — Noite',per:'10/03/2026 a 15/12/2026',n:4,done:3,pago:true,pres:84,cert:false,provas:[
    {id:'p1',mod:'Módulo I',d:'27/04',nota:8.5,com:'Boa prova. Respostas claras e com base no texto.',lib:true},
    {id:'p2',mod:'Módulo II',online:true,de:'09/11',ate:'20/11',nota:5.5,com:'Revise a segunda parte antes da nova prova.',lib:true,
-    rec:{aula:'05/12 · 09:00 · Online',online:true,de:'07/12',ate:'13/12'}},
+    rec:{sub:true,online:true,d:'07/12'}},
    {id:'p3',mod:'Módulo III',online:true,de:'30/11',ate:'11/12'},
    {id:'p4',mod:'Módulo IV',d:'01/12'}],prox:ensEnc('08/12','19:30','Eclesiologia','Renan Ferreira',false)},
  {id:'x3',t:'Introdução ao Novo Testamento 2027',per:'09/03/2027 a 30/11/2027',n:4,done:0,pago:false,pres:null,cert:false,prox:ensEnc('09/03','19:30','Os Evangelhos','Rodrigo Alves',true)},
@@ -59,19 +59,21 @@ V.ensConfirma=()=>{const t=ensTurmaOf(),g=S.ens;
   <div class="stack g3"><button class="btn primary block" data-a="ensIrMeus">Ver meus cursos</button></div>`);};
 
 /* provas: online = baixar o PDF e devolver foto ou arquivo; presencial = sem PDF. Nota e comentário só aparecem depois que o professor libera (lib).
-   Recuperação só para quem ficou abaixo da nota (nunca por falta): aula opcional e segunda prova; vale a maior nota. */
+   Recuperação só para quem ficou abaixo da nota (nunca por falta): é a prova substituta, num dia só (o PDF é liberado e respondido nesse dia); vale a maior nota. */
+const ensHoje='07/12';
 const ensVirg=v=>String(v).replace('.',',');
 /* o módulo só conta como aprovado com a nota LIBERADA; curso sem prova segue o número de módulos feitos */
 const ensModAprov=p=>p.lib&&(p.nota>=ensNotaMin||!!(p.rec&&p.rec.lib&&p.rec.nota>=ensNotaMin));
 const ensFeitosTxt=m=>m.provas?m.provas.filter(ensModAprov).length+' de '+m.n+' módulos aprovados':m.done+' de '+m.n+' módulos';
 function ensProvaBox(k,p,tit){
  const corpo=p.lib?`<div class="kv"><div class="kr"><span>Nota</span><span>${ensVirg(p.nota)}</span></div></div>${p.com?`<p class="callout" style="margin:0">${esc(p.com)}</p>`:''}`
+  :p.sub&&p.online&&p.d!==ensHoje?(p.env?`<span class="it-sub">Enviado: ${esc(p.env)}</span>`:`<span class="it-sub">O PDF é liberado no dia ${p.d}. Você responde nesse mesmo dia.</span>`)
   :p.online?`${p.env?`<span class="it-sub">Enviado: ${esc(p.env)} · aguardando o professor</span>`:''}<button class="btn secondary block" data-a="ensBaixar" data-v="${esc(tit)}">Baixar a prova (PDF)</button><label class="btn primary block">${p.env?'Enviar outro':'Enviar foto ou arquivo'}<input type="file" hidden accept="image/*,.pdf,.doc,.docx" data-ensenv="${k}"></label>`
   :'';
  const espera=!p.lib&&(!p.online||p.env)?`<div class="row g3" style="align-items:center">${status('warning','Aguardando liberação')}</div><span class="it-sub">A nota aparece quando o professor liberar.</span>`:'';
- return `<article class="card"><div class="stack g3" style="padding:16px"><div class="stack" style="gap:2px"><span class="it-title">${esc(tit)}</span><span class="it-sub">${p.online?'Online · de '+p.de+' até '+p.ate:'Presencial · '+p.d}</span></div>${espera}${corpo}</div></article>`;
+ return `<article class="card"><div class="stack g3" style="padding:16px"><div class="stack" style="gap:2px"><span class="it-title">${esc(tit)}</span><span class="it-sub">${p.sub?(p.online?'Online':'Presencial')+' · dia '+p.d:p.online?'Online · de '+p.de+' até '+p.ate:'Presencial · '+p.d}</span></div>${espera}${corpo}</div></article>`;
 }
-const ensProvas=m=>(m.provas||[]).length?`<section class="stack g3"><p class="eb2">Provas</p>${m.provas.map(p=>ensProvaBox(p.id,p,'Prova · '+p.mod)+(p.lib&&p.nota<ensNotaMin&&p.rec?`<div class="svc-note warn"><span>${ic('alert',16,2)}</span><div><b>Recuperação · ${p.mod}</b><span>Sua nota ficou abaixo de ${ensNotaMin}. Aula de recuperação: ${p.rec.aula}. Vale a maior das duas notas.${p.rec.lib?' Nota final: '+ensVirg(Math.max(p.nota,p.rec.nota))+'.':''}</span></div></div>${ensProvaBox(p.id+'|rec',p.rec,'Segunda prova · '+p.mod)}`:'')).join('')}</section>`:'';
+const ensProvas=m=>(m.provas||[]).length?`<section class="stack g3"><p class="eb2">Provas</p>${m.provas.map(p=>ensProvaBox(p.id,p,'Prova · '+p.mod)+(p.lib&&p.nota<ensNotaMin&&p.rec?`<div class="svc-note warn"><span>${ic('alert',16,2)}</span><div><b>Recuperação · ${p.mod}</b><span>Sua nota ficou abaixo de ${ensNotaMin}. A prova substituta é no dia ${p.rec.d}. Vale a maior das duas notas.${p.rec.lib?' Nota final: '+ensVirg(Math.max(p.nota,p.rec.nota))+'.':''}</span></div></div>${ensProvaBox(p.id+'|rec',p.rec,'Prova substituta · '+p.mod)}`:'')).join('')}</section>`:'';
 phone.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ensenv,f=k&&e.target.files&&e.target.files[0];if(!f)return;const [id,r]=k.split('|'),p=(ensMeuOf().provas||[]).find(x=>x.id===id);if(!p)return;(r?p.rec:p).env=f.name;softRender();toast('success','Prova enviada',f.name);});
 
 V.ensMeu=()=>{const m=ensMeuOf(),p=Math.round((m.provas?m.provas.filter(ensModAprov).length:m.done)/m.n*100),ok=m.pres!=null&&m.pres>=ensMin;

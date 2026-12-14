@@ -4,11 +4,11 @@
    NOMENCLATURA: o protótipo mantém "curso" e "aula"; o Tiago acha que o certo seria "curso e matéria" e vai revisar depois (trocar só os textos).
 
    MÓDULOS: a turma nasce de uma JORNADA do Ministério de Ensino (t.jor, t.mods = cursos na ordem) ou de um curso avulso (t.cur = um módulo só). Quem se
-   matricula faz todos os módulos. Por módulo, t.prova[chave] = { on, min, pdf, modo, de, ate, rec, p2, pdf2, de2, ate2 }.
+   matricula faz todos os módulos. Por módulo, t.prova[chave] = { on, min, pdf, modo, de, ate, p2, pdf2, d2 }.
    Prova presencial é mais um encontro (aula 'prova:chave') no fim do módulo; modo 'online' não tem encontro: o aluno baixa o PDF e envia a resposta no prazo de/ate.
-   Recuperação (só para quem ficou abaixo da nota): aula opcional (rec, aula 'recaula:chave', fora da presença) e segunda prova (p2, aula 'p2:chave' ou prazo de2/ate2).
+   Recuperação (só para quem ficou abaixo da nota) é a prova substituta (p2): outra prova, com PDF próprio e um dia só para todos (aula 'p2:chave' ou, online, d2).
    Aluno: a.ini = módulo em que começou, a.apro = módulos já feitos em outra turma, a.notas[chave] = { nota, rec, env, com, lib, env2, com2, lib2, dec }
-   (rec = nota da segunda prova; env = envio do aluno; lib = liberado para o aluno ver nota e comentário); dec = aprovação do professor
+   (rec = nota da prova substituta; env = envio do aluno; lib = liberado para o aluno ver nota e comentário); dec = aprovação do professor
    abaixo do mínimo { por, em, motivo, nota, pres }. Situação: ensModSit. Transferência: a MESMA matrícula muda de a.turma e a.de guarda por onde passou;
    a.turma '' = aguardando turma. Certificado de módulo (SX_DOCS com ensMk) é separado do de formação (sem ensMk).
 
@@ -104,19 +104,19 @@ const ensAulasT=t=>ensMods(t).flatMap(m=>ensAulas(m.cu).map(a=>Object.assign({},
 const ensClasses=tid=>ensEncontrosDe(tid).filter(e=>!e.prova);
 const ensProva=(t,mk)=>t&&t.prova&&t.prova[mk]||{on:false,min:ENS_NOTA_MIN,pdf:null};
 const ensProvaCfg=(t,mk)=>{t.prova=t.prova||{};return t.prova[mk]||(t.prova[mk]={on:false,min:ENS_NOTA_MIN,pdf:null});};
-/* datas próprias do módulo: '' = prova, 'rec' = aula de recuperação, 'p2' = segunda prova */
-const ENS_AID={'':'prova',rec:'recaula',p2:'p2'},ensEhEx=aula=>/^(prova|recaula|p2):/.test(aula);
-const ensExDe=aula=>aula.startsWith('recaula:')?'rec':aula.startsWith('p2:')?'p2':'';
-const ensExNome=e=>e.ex==='rec'?'Aula de recuperação':e.ex==='p2'?'Segunda prova':'Prova';
+/* datas próprias do módulo: '' = prova, 'p2' = prova substituta */
+const ENS_AID={'':'prova',p2:'p2'},ensEhEx=aula=>/^(prova|p2):/.test(aula);
+const ensExDe=aula=>aula.startsWith('p2:')?'p2':'';
+const ensExNome=e=>e.ex?'Prova substituta':'Prova';
 const ensOnline=pv=>pv.modo==='online';
 const ensPrazo=(de,ate)=>de&&ate?`de ${dBR(de).slice(0,5)} a ${dBR(ate).slice(0,5)}`:ate?`até ${dBR(ate).slice(0,5)}`:'prazo a definir';
-/* recuperação só por nota (nunca por falta) e só quando há segunda prova */
+/* recuperação só por nota (nunca por falta) e só quando há prova substituta */
 const ensRecupera=(pv,nt)=>!!(pv.on&&pv.p2&&nt.nota!=null&&nt.nota<pv.min);
 const ensMkDe=(t,aula)=>{if(ensEhEx(aula))return aula.slice(aula.indexOf(':')+1);const a=ensAulasT(t).find(x=>x.id===aula);return a?a.mk:ensModKeys(t)[0];};
-const ensProvaTit=(t,mk,ex)=>{const r=ex==='rec'?'Recuperação':ex==='p2'?'Segunda prova':'Prova';return ensMulti(t)?r+' do '+ensModRot(t,ensModKeys(t).indexOf(mk)):r;};
-/* prova presencial, aula de recuperação e segunda prova presencial são datas do módulo: entram depois da última aula dele (quem chama sincroniza a Agenda) */
+const ensProvaTit=(t,mk,ex)=>{const r=ex?'Prova substituta':'Prova';return ensMulti(t)?r+' do '+ensModRot(t,ensModKeys(t).indexOf(mk)):r;};
+/* prova presencial e prova substituta presencial são datas do módulo: entram depois da última aula dele (quem chama sincroniza a Agenda) */
 function ensProvaSync(t,mk){const c=ensProvaCfg(t,mk),pres=!ensOnline(c);let u=-1;ensAulasT(t).forEach((a,x)=>{if(a.mk===mk)u=x;});
- [['',pres,.5],['rec',c.rec,.6],['p2',c.p2&&pres,.7]].forEach(([ex,quer,pos])=>{const id=ENS_AID[ex]+':'+mk,i=S.ens.enc.findIndex(e=>e.turma===t.id&&e.aula===id),on=!!(c.on&&quer);
+ [['',pres,.5],['p2',c.p2&&pres,.7]].forEach(([ex,quer,pos])=>{const id=ENS_AID[ex]+':'+mk,i=S.ens.enc.findIndex(e=>e.turma===t.id&&e.aula===id),on=!!(c.on&&quer);
   if(on&&i<0)S.ens.enc.push(ensEncNovo(t,id,u+pos,ensProvaTit(t,mk,ex),1,1));
   if(!on&&i>=0)S.ens.enc.splice(i,1);});}
 function ensProvaSet(t,mk,on){ensProvaCfg(t,mk).on=!!on;ensProvaSync(t,mk);}
@@ -301,12 +301,11 @@ function ensSeedJornada(cfg,mk){
    desc:'Teologia sistemática em quatro módulos, da revelação à consumação.',ab:'2026-01-12',fe:'2026-10-04',ini:'2026-03-02',fim:'2026-12-14',vagas:30,valor:800,pmin:75,cert:true,bolsa:'Bolsa Ensino 50%',tel:'(11) 98754-2201',link:'https://chat.whatsapp.com/ensino-fundamentos',
    rec:{freq:'semanal',days:[1],hora:'19:30',dur:120,recesso:false,skip:['2026-09-07','2026-10-12','2026-11-02'],mod:'online',end:ENS_TEMPLO,link:ENS_LINK},mod:(i,d)=>ensAddD(d,7).slice(0,7)!==d.slice(0,7)?'presencial':'online'},
    39,18,()=>'ma',i=>i%9!==7);
- /* módulo II: presencial com segunda prova; módulo III: online por PDF, com aula de recuperação e segunda prova */
+ /* módulo II: presencial com prova substituta; módulo III: online por PDF, com prova substituta num dia só */
  ensProvaCfg(t,m2).p2=true;ensProvaSync(t,m2);
- Object.assign(ensProvaCfg(t,m3),{modo:'online',de:'2026-09-28',ate:'2026-10-09',rec:true,p2:true,de2:'2026-10-19',ate2:'2026-10-23',pdf:{n:'Prova-Modulo-III.pdf',kb:240}});ensProvaSync(t,m3);
+ Object.assign(ensProvaCfg(t,m3),{modo:'online',de:'2026-09-28',ate:'2026-10-09',p2:true,d2:'2026-10-19',pdf:{n:'Prova-Modulo-III.pdf',kb:240}});ensProvaSync(t,m3);
  const ex=(aula,o)=>Object.assign(ensEncontrosDe(t.id).find(x=>x.aula===aula),o);
  ex('p2:'+m2,{d:'2026-07-11',hora:'09:00',mod:'presencial',loc:ENS_TEMPLO,st:'realizado'});
- ex('recaula:'+m3,{d:'2026-10-17',hora:'09:00',mod:'online',loc:ENS_LINK,profs:['Ana Costa'],st:'agendado'});
  const al=ensAlunosDe(t.id),ant=x=>({turma:'Fundamentos da Fé 2025',nota:x});
  al.forEach(a=>{a.apro={};a.notas={};a.ini=0;});
  al[0].apro={[m4]:ant(9)};al[2].apro={[m1]:ant(8.5)};al[5].apro={[m1]:ant(8),[m2]:ant(7.5)};al[5].ini=2;
@@ -348,7 +347,7 @@ function ensSyncAgenda(){
  for(let i=EVTS.length-1;i>=0;i--)if(EVTS[i].type===ENS_TIPO&&!ids.has(EVTS[i].id))EVTS.splice(i,1);
  L.forEach(e=>{const t=ensTurmaBy(e.turma);if(!t)return;const o=e.mod==='online';
   const f={t:`${t.cn} · ${e.at}`,d:e.d,time:ensHoraEv(e.hora),place:`${t.n} · encontro ${e.n} de ${e.tot} · ${o?'Online':'Presencial'} · ${e.loc}`,min:'Ensino',ens:e.id};
-  if(e.prova)f.place=e.ex==='rec'?`${t.n} · aula de recuperação · ${o?'Online':'Presencial'} · ${e.loc}`:`${t.n} · ${e.ex?'segunda prova':'prova'} presencial · ${e.loc}`;
+  if(e.prova)f.place=`${t.n} · ${e.ex?'prova substituta':'prova'} presencial · ${e.loc}`;
   const ev=EVTS.find(x=>x.id===ensEvId(e));
   if(ev)Object.assign(ev,f);else EVTS.push(EV(Object.assign({id:ensEvId(e),kind:'evento',type:ENS_TIPO},f)));});
 }
@@ -387,7 +386,7 @@ function ensEvDet(e){
  const st=m=>m?(ENS_CV[m.st]?sxPill(ENS_CV[m.st][0],ENS_CV[m.st][1],ENS_CV[m.st][2]):''):'';
  const pr=(en.profs||[]).map(n=>{const m=c&&c.profs.find(z=>z.n===n);return esc(n)+' '+st(m);}).join('<br>');
  return `<div class="pgrid"><div class="col"><section class="card pc"><div class="sh"><h2>Encontro do curso</h2><button class="btn sec sm" data-a="ensPlanejar" data-v="${en.id}">${ic('pen',14)}Editar</button></div>
-  <dl class="kv grid">${kv('Turma',esc(t.n))}${kv(t.jor?'Jornada':'Curso',esc(t.cn))}${ensMulti(t)?kv('Módulo',ENS_ROM[ensModKeys(t).indexOf(en.mk)]||''):''}${en.ex==='rec'?kv('Aula de recuperação',esc(en.at)+' · não conta na presença'):en.prova?kv('Prova',esc(en.at)):kv('Aula',`${en.ai+1}. ${esc(en.at)}`)+kv('Encontro',`${en.n} de ${en.tot}`)}${kv('Quando',`${ensDia(en.d)} · ${en.hora}`)}${kv('Modalidade',ensModPill(en.mod))}
+  <dl class="kv grid">${kv('Turma',esc(t.n))}${kv(t.jor?'Jornada':'Curso',esc(t.cn))}${ensMulti(t)?kv('Módulo',ENS_ROM[ensModKeys(t).indexOf(en.mk)]||''):''}${en.prova?kv('Prova',esc(en.at)):kv('Aula',`${en.ai+1}. ${esc(en.at)}`)+kv('Encontro',`${en.n} de ${en.tot}`)}${kv('Quando',`${ensDia(en.d)} · ${en.hora}`)}${kv('Modalidade',ensModPill(en.mod))}
    ${kv(o?'Link da transmissão':'Endereço',o?`<span class="cp" data-a="copy" data-v="${esc(en.loc)}" title="Copiar">${esc(en.loc)}</span>`:esc(en.loc))}${kv((en.profs||[]).length>1?'Professores':'Professor',pr)}${o?kv('Apoio técnico (transmissão)',en.apoio?esc(en.apoio)+' '+st(c&&c.apoio):''):''}</dl></section></div>
   <div class="col"><section class="card pc"><p class="who" style="margin:0 0 12px">Este evento nasce do Planejamento do Ministério de Ensino: data, professores e modalidade são definidos lá. Cancelar o encontro no Planejamento tira o evento da Agenda.</p><button class="btn pri" data-a="ensGoPlano">${ic('calendar',15)}Abrir no Planejamento</button></section></div></div>`;
 }
@@ -564,7 +563,7 @@ function ensPre(t){
  if(S.ensEnc){const e=S.ens.enc.find(x=>x.id===S.ensEnc);if(e&&e.turma===t.id&&e.d)return ensChamada(t,e);S.ensEnc=null;}
  const enc=ensEncontrosDe(t.id),feitos=enc.filter(e=>!e.prova&&e.st==='realizado').length,res=enc.filter(e=>e.st==='resolver').length,mat=mk=>ensAlunosDe(t.id).filter(a=>a.sit==='ma'&&ensCursa(t,a,mk)).length;
  return `<section class="card sx-list" aria-label="Encontros da turma"><div class="sx-bar"><span class="who" style="margin:0">${enc.length} ${enc.length===1?'encontro':'encontros'} · ${feitos} realizados · ${res} a resolver</span>${res?`<button class="btn sec sm" data-a="nav" data-v="ens-plano">${ic('calendar',14)}Marcar datas no Planejamento</button>`:''}</div>
-  ${enc.length?enc.map((e,x)=>(ensMulti(t)&&(!x||enc[x-1].mk!==e.mk)?`<div class="ens-mh" style="padding-left:24px;padding-right:24px">${ensModRot(t,ensModKeys(t).indexOf(e.mk))}<small>${esc((ensCursoBy(e.mk)||{c:{n:''}}).c.n)}</small></div>`:'')+(e.prova?`<div class="sx-r static"><span class="sx-ti" style="font:700 13px/1 var(--font-display)">${e.d?dBR(e.d).slice(0,5):'—'}</span><span class="sx-m"><b>${esc(e.at)}</b><small>${e.ex==='rec'?(e.mod==='online'?'Online':e.mod?'Presencial':'Modalidade a definir'):'Presencial'} · não conta na presença</small></span><span class="sx-c">${sxPill(e.ex==='rec'?'Recuperação':ensExNome(e),'var(--brand-text)','var(--brand-soft)')}</span><span class="sx-s"><small>${!e.d?'sem data':e.ex==='rec'?'sem chamada':'notas na aba Notas'}</small></span><span class="sx-ch">${e.d&&e.ex!=='rec'?`<button class="btn sec sm" data-a="ensIrNotas" data-v="${t.id}|${ensModKeys(t).indexOf(e.mk)}">Notas</button>`:''}</span></div>`:`<div class="sx-r${e.d?'':' static'}" ${e.d?`tabindex="0" data-a="ensChamada" data-v="${e.id}"`:''}><span class="sx-ti" style="font:700 13px/1 var(--font-display)">${e.d?dBR(e.d).slice(0,5):'—'}</span><span class="sx-m"><b>${esc(e.at)}</b><small>Encontro ${e.n} de ${e.tot}${e.profs.length?' · '+esc(ensProfsTxt(e)):' · professor a definir'}${e.mod?' · '+(e.mod==='online'?'Online':'Presencial'):''}</small></span><span class="sx-c">${ensEncPill(e)}</span><span class="sx-s"><small>${e.st==='realizado'?e.np+' de '+mat(e.mk)+' presentes':e.d?'chamada pendente':'sem data'}</small></span><span class="sx-ch">${e.d?`<button class="btn ${e.st==='realizado'?'sec':'pri'} sm" data-a="ensChamada" data-v="${e.id}">${e.st==='realizado'?'Ver chamada':'Chamada'}</button>`:''}</span></div>`)).join(''):ensEmpty('A turma ainda não tem encontros.','Os encontros nascem das aulas do curso.')}</section>`;
+  ${enc.length?enc.map((e,x)=>(ensMulti(t)&&(!x||enc[x-1].mk!==e.mk)?`<div class="ens-mh" style="padding-left:24px;padding-right:24px">${ensModRot(t,ensModKeys(t).indexOf(e.mk))}<small>${esc((ensCursoBy(e.mk)||{c:{n:''}}).c.n)}</small></div>`:'')+(e.prova?`<div class="sx-r static"><span class="sx-ti" style="font:700 13px/1 var(--font-display)">${e.d?dBR(e.d).slice(0,5):'—'}</span><span class="sx-m"><b>${esc(e.at)}</b><small>Presencial · não conta na presença</small></span><span class="sx-c">${sxPill(e.ex?'Substituta':'Prova','var(--brand-text)','var(--brand-soft)')}</span><span class="sx-s"><small>${e.d?'notas na aba Notas':'sem data'}</small></span><span class="sx-ch">${e.d?`<button class="btn sec sm" data-a="ensIrNotas" data-v="${t.id}|${ensModKeys(t).indexOf(e.mk)}">Notas</button>`:''}</span></div>`:`<div class="sx-r${e.d?'':' static'}" ${e.d?`tabindex="0" data-a="ensChamada" data-v="${e.id}"`:''}><span class="sx-ti" style="font:700 13px/1 var(--font-display)">${e.d?dBR(e.d).slice(0,5):'—'}</span><span class="sx-m"><b>${esc(e.at)}</b><small>Encontro ${e.n} de ${e.tot}${e.profs.length?' · '+esc(ensProfsTxt(e)):' · professor a definir'}${e.mod?' · '+(e.mod==='online'?'Online':'Presencial'):''}</small></span><span class="sx-c">${ensEncPill(e)}</span><span class="sx-s"><small>${e.st==='realizado'?e.np+' de '+mat(e.mk)+' presentes':e.d?'chamada pendente':'sem data'}</small></span><span class="sx-ch">${e.d?`<button class="btn ${e.st==='realizado'?'sec':'pri'} sm" data-a="ensChamada" data-v="${e.id}">${e.st==='realizado'?'Ver chamada':'Chamada'}</button>`:''}</span></div>`)).join(''):ensEmpty('A turma ainda não tem encontros.','Os encontros nascem das aulas do curso.')}</section>`;
 }
 function ensChamada(t,e){
  mtStart(e.mt||(e.mt={items:[],mat:'',mref:''}));
@@ -596,11 +595,11 @@ function ensNotas(t){
     <span><em class="ens-nl">Final </em><b>${ensNum(s.fin)}</b></span>
     <span>${sxPill(...ENS_MS[s.st])}${s.st==='aprovado'&&vale?'<small class="ens-obs">pelo professor, abaixo do mínimo</small>':s.st==='andamento'&&s.baixa?'<small class="ens-obs ens-low">presença abaixo do mínimo</small>':''}${obs?`<small class="ens-obs">${obs}</small>`:''}</span>
     <span class="iact" style="flex-wrap:wrap;justify-content:flex-end">${off?'':`<button class="btn sec sm" data-a="ensCorrigir" data-v="${a.id}|${i}">Corrigir</button>`}${s.st==='presenca'||s.st==='reprovado'||s.st==='recup'?`<button class="btn sec sm" data-a="ensAprovar" data-v="${a.id}|${i}">Aprovar mesmo assim</button>`:s.st==='aprovado'&&vale&&!emitido?`<button class="btn sec sm" data-a="ensDesaprovar" data-v="${a.id}|${i}">Desfazer</button>`:''}</span></div>`;}).join('')}`:ensEmpty('Ninguém matriculado.','Use a aba Matriculados.')}
-  <div class="tfoot"><span>Recuperação é a nota da segunda prova, só para quem ficou abaixo da nota; a final é a maior das duas. O aluno só vê nota e comentário depois de liberados (botão Corrigir). Nota ou presença abaixo do mínimo não impede lançar: o professor pode aprovar mesmo assim, com motivo; fica registrado quem aprovou e quando.</span></div></section>`;
+  <div class="tfoot"><span>Recuperação é a nota da prova substituta, só para quem ficou abaixo da nota; a final é a maior das duas. O aluno só vê nota e comentário depois de liberados (botão Corrigir). Nota ou presença abaixo do mínimo não impede lançar: o professor pode aprovar mesmo assim, com motivo; fica registrado quem aprovou e quando.</span></div></section>`;
 }
 document.addEventListener('change',x=>{const el=x.target.closest&&x.target.closest('[data-ensn],[data-ensmin],[data-enspv],[data-ensex],[data-ensdt]');if(!el)return;
- if(el.dataset.ensex!=null){const [tid,i,k]=el.dataset.ensex.split('|'),t=ensTurmaBy(tid),mk=ensModKeys(t)[+i],c=ensProvaCfg(t,mk);c[k]=el.checked;ensProvaSync(t,mk);ensSync();ensRe();toast(k==='rec'?(c.rec?'Aula de recuperação criada: falta marcar a data':'Aula de recuperação retirada'):c.p2?'Segunda prova criada: falta '+(ensOnline(c)?'definir o prazo':'marcar a data'):'Segunda prova retirada');return;}
- if(el.dataset.ensdt!=null){const [tid,i,campo]=el.dataset.ensdt.split('|'),t=ensTurmaBy(tid),c=ensProvaCfg(t,ensModKeys(t)[+i]),n=campo.endsWith('2')?'2':'',antes=c[campo];c[campo]=el.value;const ruim=c['de'+n]&&c['ate'+n]&&c['ate'+n]<c['de'+n];if(ruim)c[campo]=antes;setTimeout(()=>{ensRe();toast(ruim?'A data final precisa ser depois da abertura':'Prazo salvo');},0);return;}
+ if(el.dataset.ensex!=null){const [tid,i,k]=el.dataset.ensex.split('|'),t=ensTurmaBy(tid),mk=ensModKeys(t)[+i],c=ensProvaCfg(t,mk);c[k]=el.checked;ensProvaSync(t,mk);ensSync();ensRe();toast(c.p2?'Prova substituta criada: falta '+(ensOnline(c)?'definir o dia':'marcar a data'):'Prova substituta retirada');return;}
+ if(el.dataset.ensdt!=null){const [tid,i,campo]=el.dataset.ensdt.split('|'),t=ensTurmaBy(tid),c=ensProvaCfg(t,ensModKeys(t)[+i]),n=campo.endsWith('2')?'2':'',antes=c[campo];c[campo]=el.value;const ruim=campo==='d2'?!!(c.d2&&c.ate&&c.d2<=c.ate):c['de'+n]&&c['ate'+n]&&c['ate'+n]<c['de'+n];if(ruim)c[campo]=antes;setTimeout(()=>{ensRe();toast(!ruim?'Prazo salvo':campo==='d2'?'A prova substituta precisa ser depois do prazo da primeira':'A data final precisa ser depois da abertura');},0);return;}
  if(el.dataset.enspv!=null){const t=ensTurmaBy(S.ensTurma),mk=ensModKeys(t)[+el.dataset.enspv],on=el.checked;ensProvaSet(t,mk,on);ensSync();ensRe();toast(on?'Módulo com prova: falta marcar a data':'Módulo sem prova: a data da prova saiu da agenda');return;}
  const num=()=>{const v=parseFloat(String(el.value).replace(',','.'));return Number.isNaN(v)?null:Math.max(0,Math.min(10,Math.round(v*10)/10));};
  let msg;
@@ -612,8 +611,8 @@ document.addEventListener('change',x=>{const el=x.target.closest&&x.target.close
 /* correção: envio do aluno (prova online), nota, comentário e liberação; o aluno só vê nota e comentário depois de liberados */
 function ensCorrigir(v){
  const [aid,i]=v.split('|'),a=S.ens.alu.find(z=>z.id===aid),t=ensTurmaBy(a.turma),mk=ensModKeys(t)[+i],pv=ensProva(t,mk),nt=a.notas&&a.notas[mk]||{};
- const B=[['','nota','Prova']].concat(ensRecupera(pv,nt)||nt.rec!=null?[['2','rec','Segunda prova (recuperação)']]:[]);
- const bloco=([n,campo,tit])=>{const env=nt['env'+n];return `<p class="fsec">${ic('file',15)}${tit}</p>${ensOnline(pv)?`<div class="kz-row" style="padding:4px 0;min-height:0"><span class="kz-tx2"><b>${env?esc(env.n):'Ainda não enviou'}</b><small>${env?'Enviado em '+dBR(env.em):'Prazo '+ensPrazo(pv['de'+n],pv['ate'+n])}</small></span>${env?`<button type="button" class="btn sec sm" data-a="ensEnvio" data-v="${esc(env.n)}">Abrir envio</button>`:''}</div>`:''}
+ const B=[['','nota','Prova']].concat(ensRecupera(pv,nt)||nt.rec!=null?[['2','rec','Prova substituta (recuperação)']]:[]);
+ const bloco=([n,campo,tit])=>{const env=nt['env'+n];return `<p class="fsec">${ic('file',15)}${tit}</p>${ensOnline(pv)?`<div class="kz-row" style="padding:4px 0;min-height:0"><span class="kz-tx2"><b>${env?esc(env.n):'Ainda não enviou'}</b><small>${env?'Enviado em '+dBR(env.em):n?(pv.d2?'Dia da prova: '+dBR(pv.d2).slice(0,5):'Dia a definir'):'Prazo '+ensPrazo(pv.de,pv.ate)}</small></span>${env?`<button type="button" class="btn sec sm" data-a="ensEnvio" data-v="${esc(env.n)}">Abrir envio</button>`:''}</div>`:''}
   ${sxF('Nota',`<input name="nota${n}" type="number" min="0" max="10" step="0.1" inputmode="decimal" value="${nt[campo]==null?'':nt[campo]}">`)}${sxF('Comentário para o aluno',`<textarea class="ta" name="com${n}" rows="3" maxlength="300">${esc(nt['com'+n]||'')}</textarea>`,'Até 300 caracteres.')}
   <label class="tog"><input type="checkbox" name="lib${n}" ${nt['lib'+n]?'checked':''}><span class="sw"></span><span><b>Liberar para o aluno</b><small>Ele só vê a nota e o comentário depois de liberados.</small></span></label>`;};
  sxDlg(`Corrigir · ${esc(a.n)}`,`${ensModRot(t,+i)} · prova ${ensOnline(pv)?'online (PDF)':'presencial'} · nota mínima ${ensNum(pv.min)}`,B.map(bloco).join(''),sxOk('Salvar'));
@@ -661,10 +660,10 @@ function ensDet(t){
   ${ensTurmaAulas(t,cu,au)}</div>`;
 }
 
-/* módulos e provas: tem prova? sim ou não; se sim, presencial ou online (PDF), nota mínima, PDF, data ou prazo, e a recuperação (aula e segunda prova) */
-const ensExTog=(t,i,pv)=>[['rec','Aula de recuperação','não conta na presença'],['p2','Segunda prova','para quem ficou abaixo da nota']].map(([k,l,s])=>`<label class="tog"><input type="checkbox" data-ensex="${t.id}|${i}|${k}" ${pv[k]?'checked':''}><span class="sw"></span><span><b>${l}</b><small>${s}</small></span></label>`).join('');
+/* módulos e provas: tem prova? sim ou não; se sim, presencial ou online (PDF), nota mínima, PDF, data ou prazo, e a prova substituta (recuperação) */
+const ensExTog=(t,i,pv)=>[['p2','Prova substituta','um dia só, para quem ficou abaixo da nota']].map(([k,l,s])=>`<label class="tog"><input type="checkbox" data-ensex="${t.id}|${i}|${k}" ${pv[k]?'checked':''}><span class="sw"></span><span><b>${l}</b><small>${s}</small></span></label>`).join('');
 const ensPrazoInp=(t,i,pv,n)=>[['de','Abre em'],['ate','Enviar até']].map(([k,l])=>`<label class="ens-pf">${l}<input class="ens-ni" style="width:150px" type="date" data-ensdt="${t.id}|${i}|${k+n}" value="${pv[k+n]||''}"></label>`).join('');
-function ensPdfCtl(i,pv,n){const p=pv['pdf'+n],on=ensOnline(pv);return p?`<span class="ens-pf">${ic('file',13)}${esc(p.n)}<small class="soft">${on?'o aluno baixa no app':'só a equipe vê'}</small><button class="ibtn sm" data-a="ensPdfRm" data-v="${i}|${n}" aria-label="Remover o PDF">${ic('x',13)}</button></span>`:`<button class="btn sec sm" data-a="ensPdfUp" data-v="${i}|${n}">${ic('upload',13)}${n?'PDF da segunda prova':'PDF da prova'}${on?'':' (opcional)'}</button>`;}
+function ensPdfCtl(i,pv,n){const p=pv['pdf'+n],on=ensOnline(pv);return p?`<span class="ens-pf">${ic('file',13)}${esc(p.n)}<small class="soft">${on?'o aluno baixa no app':'só a equipe vê'}</small><button class="ibtn sm" data-a="ensPdfRm" data-v="${i}|${n}" aria-label="Remover o PDF">${ic('x',13)}</button></span>`:`<button class="btn sec sm" data-a="ensPdfUp" data-v="${i}|${n}">${ic('upload',13)}${n?'PDF da prova substituta':'PDF da prova'}${on?'':' (opcional)'}</button>`;}
 const ensDataBtn=(e,l)=>`<button class="btn sec sm" data-a="ensCel" data-v="${e?e.id:''}">${ic('calendar',13)}${e&&e.d?l+' em '+dBR(e.d).slice(0,5):'Marcar a data: '+l.toLowerCase()}</button>`;
 function ensModProvas(t){
  return `<section class="card pc sec" style="grid-column:1/-1"><div class="sh"><h2>${ensMulti(t)?'Módulos e provas':'Prova'}</h2><button class="btn sec sm" data-a="ensPlanoDe" data-v="${t.id}">${ic('calendar',14)}Planejar as datas</button></div>
@@ -673,7 +672,7 @@ function ensModProvas(t){
    <label class="tog"><input type="checkbox" data-enspv="${m.i}" ${pv.on?'checked':''}><span class="sw"></span><span><b>Tem prova</b></span></label>
    ${pv.on?`<span class="chips" role="radiogroup" aria-label="Tipo de prova">${[['presencial','Presencial'],['online','Online (PDF)']].map(([k,l])=>`<button type="button" role="radio" aria-checked="${on===(k==='online')}" class="chipf ${on===(k==='online')?'on':''}" data-a="ensPvModo" data-v="${m.i}|${k}">${l}</button>`).join('')}</span><label class="ens-pf">Nota mínima<input class="ens-ni" type="number" min="0" max="10" step="0.1" data-ensmin="${m.i}" value="${pv.min}"></label>
    ${ensPdfCtl(m.i,pv,'')}${on?ensPrazoInp(t,m.i,pv,''):ensDataBtn(enc(''),'Prova')}
-   <div style="flex-basis:100%;display:flex;gap:14px;flex-wrap:wrap;align-items:center">${ensExTog(t,m.i,pv)}${pv.rec?ensDataBtn(enc('rec'),'Aula de recuperação'):''}${pv.p2?(on?ensPrazoInp(t,m.i,pv,'2'):ensDataBtn(enc('p2'),'Segunda prova'))+ensPdfCtl(m.i,pv,'2'):''}</div>`:''}</div>`;}).join('')}</section>`;
+   <div style="flex-basis:100%;display:flex;gap:14px;flex-wrap:wrap;align-items:center">${ensExTog(t,m.i,pv)}${pv.p2?(on?`<label class="ens-pf">Dia da prova<input class="ens-ni" style="width:150px" type="date" data-ensdt="${t.id}|${m.i}|d2" value="${pv.d2||''}"></label>`:ensDataBtn(enc('p2'),'Prova substituta'))+ensPdfCtl(m.i,pv,'2'):''}</div>`:''}</div>`;}).join('')}</section>`;
 }
 /* aulas da turma: tabela de leitura (aula do Conteúdo, professores e encontros agendados) */
 function ensTurmaAulas(t,cu,au){
@@ -846,7 +845,7 @@ function ensConfl(){
 const ensConflTxt=c=>c.map(z=>{const t=ensTurmaBy(z.com.turma);return (z.pf.length?`${z.pf.join(', ')} também em ${t.s} às ${z.com.hora}`:'')+(z.pf.length&&z.lc?' · ':'')+(z.lc?`mesmo local e horário de ${t.s}`:'');}).join(' | ');
 /* selo do professor numa célula do calendário */
 function ensSelo(e){
- if(e.prova&&!(e.profs||[]).length&&e.st!=='realizado')return `<span class="kpq off"><i class="escd none"></i>${e.ex==='rec'?'Recuperação':'Prova'}</span>`;
+ if(e.prova&&!(e.profs||[]).length&&e.st!=='realizado')return `<span class="kpq off"><i class="escd none"></i>Prova</span>`;
  if(e.st==='realizado')return '<span class="kpq off"><i class="escd ok"></i>Realizado</span>';
  const s=ensCvSt(e),z={confirmado:['ok','Confirmado'],aguardando:['wait','Aguardando'],recusado:['acao','Recusou']}[s]||['none','Sem professor'];
  return `<span class="kpq off"><i class="escd ${z[0]}"></i>${z[1]}</span>`;
@@ -854,7 +853,7 @@ function ensSelo(e){
 /* uma célula de encontro: aula, hora, modalidade, professor(es), selo e, se houver, o alerta de conflito */
 function ensCelula(e,cf){
  const c=cf.m.get(e.id),on=e.mod==='online';
- return `<button class="kpa ens-ev${c?' cf':''}${e.st==='realizado'?' done':''}" ${e.st==='agendado'?`draggable="true" data-enc="${e.id}"`:''} data-a="ensCel" data-v="${e.id}" title="${esc(c?'Conflito: '+ensConflTxt(c):e.st==='agendado'?'Arraste para outro dia desta turma ou clique para editar':e.ex==='rec'?'Aula de recuperação':e.prova?'Abrir as notas':'Abrir a chamada')}"><span class="kpx"><b>${e.hora} · ${esc(e.at)}</b><small>${e.prova?ensExNome(e):'Enc. '+e.n+'/'+e.tot} · ${ic(on?'video':'pin',12,2)} ${on?'Online':'Presencial'}</small><small>${esc(ensProfCurto(e))||(e.prova&&e.ex!=='rec'?'Aplicador a definir':'Sem professor')}</small><span class="ens-sl">${ensSelo(e)}${c?`<span class="ens-al">${ic('alert',12,2.2)}Conflito</span>`:''}</span></span></button>`;
+ return `<button class="kpa ens-ev${c?' cf':''}${e.st==='realizado'?' done':''}" ${e.st==='agendado'?`draggable="true" data-enc="${e.id}"`:''} data-a="ensCel" data-v="${e.id}" title="${esc(c?'Conflito: '+ensConflTxt(c):e.st==='agendado'?'Arraste para outro dia desta turma ou clique para editar':e.prova?'Abrir as notas':'Abrir a chamada')}"><span class="kpx"><b>${e.hora} · ${esc(e.at)}</b><small>${e.prova?ensExNome(e):'Enc. '+e.n+'/'+e.tot} · ${ic(on?'video':'pin',12,2)} ${on?'Online':'Presencial'}</small><small>${esc(ensProfCurto(e))||(e.prova?'Aplicador a definir':'Sem professor')}</small><span class="ens-sl">${ensSelo(e)}${c?`<span class="ens-al">${ic('alert',12,2.2)}Conflito</span>`:''}</span></span></button>`;
 }
 function ensPlano(){
  const head=sxHead('Ensino','Planejamento','Aula, professor e local de cada encontro.',`<button class="btn sec" data-a="nav" data-v="ens-escalas">${ic('calendar',15)}Ver as escalas</button><button class="btn sec" data-a="nav" data-v="ag-ensino">${ic('calendar',15)}Ver na Agenda</button>`);
@@ -875,7 +874,7 @@ function ensPlPend(){
  return `<section class="card kz-card ens-pl rise" style="--d:3">${tabs}<div class="kp-g"><div class="kp-gh"><span class="who">${g.v.length} ${g.v.length===1?'data sem aula':'datas sem aula'} · ${g.l.length} ${g.l.length===1?'encontro a resolver':'encontros a resolver'}${cd?` · ${ensEncontrosDe(t.id).length} projetados · ${cd}`:''}${dif?` · <b style="color:var(--st-sol)">${dif}</b>`:''}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${t.rec.freq!=='none'&&g.v.length&&g.l.some(e=>e.st==='resolver')?`<button class="btn pri sm" data-a="ensPreencher" data-v="${t.id}|todos">${ic('calendar',13)}Preencher as datas com a repetição</button>`:''}<button class="btn sec sm" data-a="ensOpenTurma" data-v="${t.id}">Abrir turma${ic('arrowR',13,2)}</button></span></div>
    ${ensMulti(t)?ensPlMods(t,g.v):''}
    ${v.map(d=>`<div class="kz-row">${ensTile(t,+d.slice(8))}<span class="kz-tx2"><b>${wd(d)}, ${dBR(d).slice(0,5)} · ${t.rec.hora}</b><small>Data da recorrência sem aula · escolha a aula e os palestrantes</small></span><button class="btn sec sm" data-a="ensVazia" data-v="${t.id}|${d}">Escolher aula</button></div>`).join('')}
-   ${(ensMulti(t)?[]:l).map(e=>{const a=ensAulaSt(t.id,e.aula);return `<div class="kz-row">${ensTile(t,e.prova?ic('file',14):e.ai+1)}<span class="kz-tx2"><b>${esc(e.at)}</b><small>${e.ex==='rec'?'Aula de recuperação':e.prova?ensExNome(e)+' presencial':'Encontro '+e.n+' de '+e.tot} · ${e.st==='resolver'?'sem data'+(e.profs.length?' · '+esc(ensProfsTxt(e)):e.prova?'':' · sem professor · modalidade a definir'):!e.profs.length?'com data, sem professor':esc(ensRecusaram(e).join(', '))+' recusou; escolha outro professor ou outra data'}</small><small>Aula: projetados ${a.p} · agendados ${a.m} · faltam ${a.k}</small></span><button class="btn sec sm" data-a="ensCel" data-v="${e.id}">${e.st==='resolver'?'Planejar':e.profs.length?'Trocar professor':'Escolher professor'}</button></div>`;}).join('')}
+   ${(ensMulti(t)?[]:l).map(e=>{const a=ensAulaSt(t.id,e.aula);return `<div class="kz-row">${ensTile(t,e.prova?ic('file',14):e.ai+1)}<span class="kz-tx2"><b>${esc(e.at)}</b><small>${e.prova?ensExNome(e)+' presencial':'Encontro '+e.n+' de '+e.tot} · ${e.st==='resolver'?'sem data'+(e.profs.length?' · '+esc(ensProfsTxt(e)):e.prova?'':' · sem professor · modalidade a definir'):!e.profs.length?'com data, sem professor':esc(ensRecusaram(e).join(', '))+' recusou; escolha outro professor ou outra data'}</small><small>Aula: projetados ${a.p} · agendados ${a.m} · faltam ${a.k}</small></span><button class="btn sec sm" data-a="ensCel" data-v="${e.id}">${e.st==='resolver'?'Planejar':e.profs.length?'Trocar professor':'Escolher professor'}</button></div>`;}).join('')}
    ${g.v.length>6||!ensMulti(t)&&g.l.length>8?`<button class="btn sec sm" style="align-self:flex-start;margin-top:8px" data-a="ensPlMais" data-v="${t.id}">${mais?'Mostrar menos':'Mostrar tudo ('+(g.v.length+g.l.length)+')'}</button>`:''}</div></section>`;
 }
 /* turma de jornada: o planejamento é por módulo, com as aulas do curso de cada um; o módulo seguinte libera quando o anterior tem todas as datas */
@@ -884,8 +883,8 @@ function ensPlMods(t,vz){
   const chip=e=>`<button type="button" class="ens-chip ${ensPend(e)?'':'ok'}" data-a="ensCel" data-v="${e.id}" ${tr&&e.st==='resolver'?'disabled':''} title="${esc(e.d?ensProfsTxt(e)||'Sem professor':'Sem data')}">${e.d?dBR(e.d).slice(0,5):'sem data'}${e.st==='realizado'?ic('check',11,3):''}</button>`;
   const lin=(rot,nome,sub,L)=>`<div class="ens-pl1"><span class="ens-an">${rot}</span><span class="kz-tx2"><b>${esc(nome)}</b><small>${esc(sub)}</small></span><span class="ens-rzl">${L.map(chip).join('')}</span></div>`;
   const pv=ensProva(t,m.k),x=ex=>E.find(e=>e.aula===ENS_AID[ex]+':'+m.k);
-  const dLin=(ex,nome,sub)=>x(ex)?lin(ic('file',13),nome,sub,[x(ex)]):'',oLin=(nome,de,ate)=>`<div class="ens-pl1"><span class="ens-an">${ic('file',13)}</span><span class="kz-tx2"><b>${nome}</b><small>Online (PDF) · ${ensPrazo(de,ate)}</small></span></div>`;
-  const provas=!pv.on?'':(ensOnline(pv)?oLin('Prova',pv.de,pv.ate):dLin('','Prova','Presencial'))+dLin('rec','Aula de recuperação','Não conta na presença')+(!pv.p2?'':ensOnline(pv)?oLin('Segunda prova',pv.de2,pv.ate2):dLin('p2','Segunda prova','Presencial'))+`<div class="ens-pm" style="padding-left:12px">${ensExTog(t,m.i,pv)}</div>`;
+  const dLin=(ex,nome,sub)=>x(ex)?lin(ic('file',13),nome,sub,[x(ex)]):'',oLin=(nome,de,ate)=>`<div class="ens-pl1"><span class="ens-an">${ic('file',13)}</span><span class="kz-tx2"><b>${nome}</b><small>Online (PDF) · ${ate===false?(de?'dia '+dBR(de).slice(0,5):'dia a definir'):ensPrazo(de,ate)}</small></span></div>`;
+  const provas=!pv.on?'':(ensOnline(pv)?oLin('Prova',pv.de,pv.ate):dLin('','Prova','Presencial'))+(!pv.p2?'':ensOnline(pv)?oLin('Prova substituta',pv.d2,false):dLin('p2','Prova substituta','Presencial · mesmo dia para todos'))+`<div class="ens-pm" style="padding-left:12px">${ensExTog(t,m.i,pv)}</div>`;
   return `<div class="ens-mh">${ensModRot(t,m.i)}<small>${esc(m.n)} · ${ag} de ${E.length} com data · ${ensProva(t,m.k).on?'com prova':'sem prova'}</small>${tr?`<small style="color:var(--st-sol)">${ic('lock',12,2.2)} ${tr}</small>`:t.rec.freq!=='none'&&vz.length&&E.some(e=>e.st==='resolver')?`<button class="btn sec sm" style="margin-left:auto" data-a="ensPreencher" data-v="${t.id}|${m.i}">Preencher este módulo</button>`:''}</div>
    ${ensAulasT(t).map((a,i)=>({a,i})).filter(x=>x.a.mk===m.k).map(({a,i})=>lin(i+1,a.t,ensProfsAula(t.id,a.id).join(', ')||'Professor a definir',ensDeAula(t.id,a.id))).join('')}${provas}`;}).join('');
 }
@@ -932,7 +931,7 @@ function ensDataErro(e,d){
  /* os módulos seguem a ordem, e a prova vem depois das aulas do módulo */
  const K=ensModKeys(t),mi=K.indexOf(e.mk);
  for(const z of ensEncontrosDe(t.id)){if(!z.d||z.aula===e.aula)continue;const zi=K.indexOf(z.mk),rz=z.prova?z.at:z.mk===e.mk?'a aula '+z.at:ensModRot(t,zi);
-  /* aula de recuperação e segunda prova só se ordenam dentro do próprio módulo (não travam o seguinte) */
+  /* a prova substituta só se ordena dentro do próprio módulo (não trava o seguinte) */
   if(e.ex||z.ex){if(z.mk!==e.mk)continue;if(e.ex&&z.ai<e.ai&&d<=z.d)return `Precisa ser depois de ${dBR(z.d)} (${rz})`;if(z.ex&&e.ai<z.ai&&d>=z.d)return `Precisa ser antes de ${dBR(z.d)} (${rz})`;continue;}
   if((zi<mi||zi===mi&&e.prova)&&d<=z.d)return `Precisa ser depois de ${dBR(z.d)} (${rz})`;
   if((zi>mi||zi===mi&&z.prova)&&d>=z.d)return `Precisa ser antes de ${dBR(z.d)} (${rz})`;}
@@ -952,16 +951,16 @@ function ensPlanejar(id,pre,opt){
  else{e=S.ens.enc.find(x=>x.id===id);if(!e)return;t=ensTurmaBy(e.turma);const tr=e.st==='resolver'&&ensModTrava(t,e.mk);if(tr){toast(tr);return;}}
  const agd=e.st==='agendado',cv=agd?ensConv(e):null,pf=ensProfOpts(e),ap=ensApoios(),on=e.mod==='online',irm=ensDeAula(t.id,e.aula),semProf=irm.filter(x=>x!==e&&!(x.profs||[]).length).length,rc=t.rec||ensRecNorm();
  let profs=(opt.profs||e.profs||[]).slice();
- const v={d:pre||e.d||(ensVazias(t)[0]||''),hora:opt.hora||e.hora||t.hora,mod:e.prova&&e.ex!=='rec'?'presencial':opt.mod||e.mod||rc.mod,end:(!on&&e.loc)||rc.end||ENS_TEMPLO,link:(on&&e.loc)||rc.link||ENS_LINK,apoio:e.apoio||ap[0]||''};
+ const v={d:pre||e.d||(ensVazias(t)[0]||''),hora:opt.hora||e.hora||t.hora,mod:e.prova?'presencial':opt.mod||e.mod||rc.mod,end:(!on&&e.loc)||rc.end||ENS_TEMPLO,link:(on&&e.loc)||rc.link||ENS_LINK,apoio:e.apoio||ap[0]||''};
  const sel=(n,l,val)=>`<span class="selw"><select name="${n}">${l.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}</select>${ic('updown',14)}</span>`;
  const conv=(m,k,tit)=>m?`<div class="kz-row" style="padding:8px 0;min-height:0">${sxAv(m.n)}<span class="kz-tx2"><b>${esc(m.n)}</b><small>${tit}</small></span>${ENS_CV[m.st]?sxPill(ENS_CV[m.st][0],ENS_CV[m.st][1],ENS_CV[m.st][2]):''}${m.st==='aguardando'?`<button type="button" class="btn sec sm" data-a="ensConvSet" data-v="${e.id}|${k}|confirmado">Aceitou</button><button type="button" class="btn sec sm" data-a="ensConvSet" data-v="${e.id}|${k}|recusado">Recusou</button>`:`<button type="button" class="btn sec sm" data-a="ensConvSet" data-v="${e.id}|${k}|${m.st==='recusado'?'confirmado':'aguardando'}">${m.st==='recusado'?'Marcar como aceito':'Voltar a pendente'}</button>`}</div>`:'';
- openDlg(`${dlgHead(dm?'Planejar data':agd?'Editar encontro':'Planejar encontro',dm?`${esc(t.n)} · ${wd(pre)}, ${dBR(pre)} · da recorrência da turma`:e.prova?`${esc(t.n)} · ${esc(e.at)} · ${e.ex==='rec'?'não conta na presença':'presencial'}`:`${esc(t.n)} · ${e.ai+1}. ${esc(e.at)} · encontro ${e.n} de ${e.tot}`)}
+ openDlg(`${dlgHead(dm?'Planejar data':agd?'Editar encontro':'Planejar encontro',dm?`${esc(t.n)} · ${wd(pre)}, ${dBR(pre)} · da recorrência da turma`:e.prova?`${esc(t.n)} · ${esc(e.at)} · presencial`:`${esc(t.n)} · ${e.ai+1}. ${esc(e.at)} · encontro ${e.n} de ${e.tot}`)}
   <form class="fgrid" id="ensPF" novalidate style="grid-template-columns:1fr 1fr">
-   ${dm?ensFl('Aula',`<span class="selw"><select name="aula" id="ensAS">${au.map((a,i)=>{const z=ensAulaSt(t.id,a.id),gi=todas.findIndex(x=>x.id===a.id),novo=ensMulti(t)&&(!i||au[i-1].mk!==a.mk);return `${novo?(i?'</optgroup>':'')+`<optgroup label="${ensModRot(t,ensModKeys(t).indexOf(a.mk))}">`:''}<option value="${a.id}" ${a.id===e.aula?'selected':''}>${a.prova?esc(a.t):(gi+1)+'. '+esc(a.t)+' — '+(z.k>0?'faltam '+z.k+(z.k===1?' encontro':' encontros'):'já tem todos agendados (acrescenta um)')}</option>`;}).join('')}${ensMulti(t)?'</optgroup>':''}</select>${ic('updown',14)}</span>`,1,e.ex==='rec'?'Aula de recuperação deste módulo; não conta na presença.':e.prova?'A data da prova deste módulo.':`Encontro ${e.n} de ${e.tot}. O encontro projetado da aula ocupa esta data.`):''}
+   ${dm?ensFl('Aula',`<span class="selw"><select name="aula" id="ensAS">${au.map((a,i)=>{const z=ensAulaSt(t.id,a.id),gi=todas.findIndex(x=>x.id===a.id),novo=ensMulti(t)&&(!i||au[i-1].mk!==a.mk);return `${novo?(i?'</optgroup>':'')+`<optgroup label="${ensModRot(t,ensModKeys(t).indexOf(a.mk))}">`:''}<option value="${a.id}" ${a.id===e.aula?'selected':''}>${a.prova?esc(a.t):(gi+1)+'. '+esc(a.t)+' — '+(z.k>0?'faltam '+z.k+(z.k===1?' encontro':' encontros'):'já tem todos agendados (acrescenta um)')}</option>`;}).join('')}${ensMulti(t)?'</optgroup>':''}</select>${ic('updown',14)}</span>`,1,e.prova?'A data da prova deste módulo.':`Encontro ${e.n} de ${e.tot}. O encontro projetado da aula ocupa esta data.`):''}
    ${ensFl('Data',`<input name="d" type="date" value="${v.d}">`,0,`O curso vai de ${dBR(t.ini)} a ${dBR(t.fim)}`)}${ensFl('Hora',`<input name="hora" type="time" value="${v.hora}">`)}
-   <div class="fld wide" id="ensPFld"><span class="fl">${e.prova&&e.ex!=='rec'?'Quem aplica a prova <small>opcional</small>':e.prova?'Professor <small>opcional</small>':'Professores / palestrantes'}</span><div class="mtf-sel" id="ensPS" style="margin-top:0"></div><div class="mtf-list" id="ensPP" style="max-height:176px;margin-top:8px"></div><span class="hint">Escolha um ou mais, do time de Professores. Quem muda recomeça como aguardando na escala.</span><span class="err"></span></div>
+   <div class="fld wide" id="ensPFld"><span class="fl">${e.prova?'Quem aplica a prova <small>opcional</small>':'Professores / palestrantes'}</span><div class="mtf-sel" id="ensPS" style="margin-top:0"></div><div class="mtf-list" id="ensPP" style="max-height:176px;margin-top:8px"></div><span class="hint">Escolha um ou mais, do time de Professores. Quem muda recomeça como aguardando na escala.</span><span class="err"></span></div>
    ${semProf?`<label class="tog wide"><input type="checkbox" name="irm"><span class="sw"></span><span><b>Usar os mesmos professores nos outros encontros desta aula</b><small>${semProf} ${semProf===1?'encontro ainda sem professor':'encontros ainda sem professor'}.</small></span></label>`:''}
-   <div class="fld wide" ${e.prova&&e.ex!=='rec'?'hidden':''}><span class="fl">Modalidade</span><div class="chips" id="ensPM" role="radiogroup">${[['presencial','Presencial'],['online','Online']].map(x=>`<button type="button" role="radio" class="chipf ${v.mod===x[0]?'on':''}" data-m="${x[0]}" aria-checked="${v.mod===x[0]}">${x[1]}</button>`).join('')}</div></div>
+   <div class="fld wide" ${e.prova?'hidden':''}><span class="fl">Modalidade</span><div class="chips" id="ensPM" role="radiogroup">${[['presencial','Presencial'],['online','Online']].map(x=>`<button type="button" role="radio" class="chipf ${v.mod===x[0]?'on':''}" data-m="${x[0]}" aria-checked="${v.mod===x[0]}">${x[1]}</button>`).join('')}</div></div>
    <div id="ensPE" style="grid-column:1/-1" ${v.mod==='online'?'hidden':''}>${ensFl('Endereço',`<input name="end" value="${esc(v.end)}" autocomplete="off" placeholder="Onde será o encontro">`,1)}</div>
    <div id="ensPL" style="grid-column:1/-1" ${v.mod==='online'?'':'hidden'}><div style="display:grid;gap:14px">${ensFl('Link da transmissão',`<input name="link" value="${esc(v.link)}" autocomplete="off" placeholder="meet.google.com/…">`,1)}${ensFl('Apoio técnico (transmissão)',sel('apoio',ap,v.apoio),1,'Também recebe a convocação na escala.')}</div></div>
    ${cv?`<div style="grid-column:1/-1"><p class="fsec">${ic('hand',15)}Convocação na escala</p>${cv.profs.map((m,i)=>conv(m,'p'+i,'Professor')).join('')}${conv(cv.apoio,'apoio','Apoio técnico da transmissão')}</div>`:''}
@@ -1006,7 +1005,7 @@ Object.assign(A,{
  ensPlanoDe:v=>{S.active='ens-plano';S.ensPlT=v;S.ensPlTab='pend';S.evt=null;render();window.scrollTo({top:0});},
  ensIrNotas:v=>{const [id,i]=v.split('|');S.active='ens-turmas';S.ensTurma=id;S.ensCurso=false;S.ensTTab='not';S.ensMd=+i;S.ensEnc=null;ensRe(true);},
  ensMd:v=>{S.ensMd=+v;ensRe();},
- ensPdfUp:v=>{const [i,n]=v.split('|'),t=ensTurmaBy(S.ensTurma),c=ensProvaCfg(t,ensModKeys(t)[+i]);c['pdf'+n]={n:'Prova-'+(ensMulti(t)?'Modulo-'+ENS_ROM[+i]:t.s.replace(/\s+/g,'-'))+(n?'-segunda':'')+'.pdf',kb:240};ensRe();toast(ensOnline(c)?'PDF anexado; o aluno baixa no app':'PDF anexado; só a equipe vê');},
+ ensPdfUp:v=>{const [i,n]=v.split('|'),t=ensTurmaBy(S.ensTurma),c=ensProvaCfg(t,ensModKeys(t)[+i]);c['pdf'+n]={n:'Prova-'+(ensMulti(t)?'Modulo-'+ENS_ROM[+i]:t.s.replace(/\s+/g,'-'))+(n?'-substituta':'')+'.pdf',kb:240};ensRe();toast(ensOnline(c)?'PDF anexado; o aluno baixa no app':'PDF anexado; só a equipe vê');},
  ensPdfRm:v=>{const [i,n]=v.split('|'),t=ensTurmaBy(S.ensTurma),c=ensProvaCfg(t,ensModKeys(t)[+i]),p=c['pdf'+n];c['pdf'+n]=null;ensRe();toast('PDF removido',()=>{c['pdf'+n]=p;ensRe();});},
  ensPvModo:v=>{const [i,modo]=v.split('|'),t=ensTurmaBy(S.ensTurma),mk=ensModKeys(t)[+i],c=ensProvaCfg(t,mk);if(ensOnline(c)===(modo==='online'))return;c.modo=modo;ensProvaSync(t,mk);ensSync();ensRe();toast(modo==='online'?'Prova online: anexe o PDF e defina o prazo':'Prova presencial: falta marcar a data');},
  ensCorrigir:v=>ensCorrigir(v),
