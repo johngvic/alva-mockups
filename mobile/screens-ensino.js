@@ -68,7 +68,7 @@ V.ensTurma=()=>{const t=ensTurmaOf(),full=t.left===0,eu=t.matr.includes('me'),ja
 function ensCalc(){
  const g=S.ens,t=ensTurmaOf(),livres=ensPessoas().filter(p=>!p.pend&&!t.matr.includes(p.id)),who=livres.filter(p=>g.who.includes(p.id)).slice(0,t.left),n=who.length,bruto=t.preco*n;
  const fx=ensFaixas.find(f=>n>=f[0]),qt=fx?Math.round(bruto*fx[1])/100:0,vc=ensVouchers.find(v=>v.code===g.vc),vd=vc&&n?vDiscM(vc,bruto):0;
- const usaVc=vd>qt,disc=usaVc?vd:qt,rotulo=!disc?'':usaVc?'Voucher '+vc.code+' ('+vc.disc+'%)':'Desconto por quantidade ('+fx[1]+'%)';
+ const usaVc=vd>qt,disc=usaVc?vd:qt,rotulo=!disc?'':usaVc?'Cupom '+vc.code+' ('+vc.disc+'%)':'Desconto por quantidade ('+fx[1]+'%)';
  return {t,who,n,bruto,qt,vc,vd,usaVc,disc,rotulo,total:bruto-disc};
 }
 const ensPagTxt=(pay,total)=>pay==='vista'?'À vista · '+brl(total):'Cartão em 10x de '+brl(total/10);
@@ -84,10 +84,10 @@ V.ensMatr=()=>{const g=S.ens,c=ensCalc(),{t}=c,ids=c.who.map(p=>p.id);
    <p class="foot" style="margin:0">Cada pessoa é matriculada no próprio nome. ${ensFaixaTxt}</p></section>
   <div class="svc-note"><span>${ic('users',16,2)}</span><div><b>Falta alguém da família?</b><span>Só dá para matricular familiares vinculados ao seu perfil. Peça o vínculo em Mais › Meus dados › Família e matricule depois que for aprovado.</span></div></div>
   <button type="button" class="btn outline md block" data-a="famAdd">${ic('userplus',18,2)}Pedir vínculo de familiar</button>
-  ${c.n?`<section class="stack g3"><p class="eb2">Voucher <span class="rg-opt">opcional</span></p>${c.vc?`<div class="card row g3 rg-vcok" style="padding:12px 16px;border-radius:var(--r-md);align-items:center"><span class="iconbox" style="${tone('menta')}">${ic('ticket',18)}</span><span class="grow stack" style="gap:1px"><b class="mask">${esc(c.vc.code)}</b><span class="it-sub">${c.usaVc?'− '+brl(c.disc)+' na compra':'Não usado: o desconto por quantidade é maior'}</span></span><button type="button" class="tlink" data-a="ensVcClear">Remover</button></div>`:`<div class="rg-vcf"><input id="ensVc" placeholder="Código do voucher" value="${esc(g.vcTxt)}" autocomplete="off" autocapitalize="characters"><button type="button" class="btn secondary md" data-a="ensVcApply">Aplicar</button></div>`}</section>
+  ${c.n?`<section class="stack g3"><p class="eb2">Cupom <span class="rg-opt">opcional</span></p>${c.vc?`<div class="card row g3 rg-vcok" style="padding:12px 16px;border-radius:var(--r-md);align-items:center"><span class="iconbox" style="${tone('menta')}">${ic('ticket',18)}</span><span class="grow stack" style="gap:1px"><b class="mask">${esc(c.vc.code)}</b><span class="it-sub">${c.usaVc?'− '+brl(c.disc)+' na compra':'Não usado: o desconto por quantidade é maior'}</span></span><button type="button" class="tlink" data-a="ensVcClear">Remover</button></div>`:`<div class="rg-vcf"><input id="ensVc" placeholder="Código do cupom" value="${esc(g.vcTxt)}" autocomplete="off" autocapitalize="characters"><button type="button" class="btn secondary md" data-a="ensVcApply">Aplicar</button></div>`}</section>
   <section class="stack g3"><p class="eb2">Forma de pagamento</p><div class="lj-pay" role="radiogroup">${[['vista','À vista',brl(c.total)+' no cartão'],['cartao','Cartão em até 10x','10x de '+brl(c.total/10)+' no cartão']].map(([k,l,s])=>`<button type="button" role="radio" aria-checked="${g.pay===k}" data-a="ensPay" data-v="${k}">${ic('card',20,1.9)}<span class="grow stack" style="gap:1px;align-items:flex-start"><b>${l}</b><small>${s}</small></span><i class="lj-rd"></i></button>`).join('')}</div></section>
   <div class="kv"><div class="kr"><span>${c.n} × ${brl(t.preco)}</span><span>${brl(c.bruto)}</span></div>${c.disc?`<div class="kr"><span style="flex:1">${esc(c.rotulo)}</span><span style="white-space:nowrap">− ${brl(c.disc)}</span></div>`:''}<div class="kr"><span style="color:var(--ink);font-weight:600">Total</span><span>${brl(c.total)}</span></div></div>
-  ${c.vc&&c.qt?`<p class="foot" style="margin:0">Voucher e desconto por quantidade não somam. Valeu o maior: ${esc(c.rotulo)}.</p>`:''}`:''}
+  ${c.vc&&c.qt?`<p class="foot" style="margin:0">Cupom e desconto por quantidade não somam. Valeu o maior: ${esc(c.rotulo)}.</p>`:''}`:''}
   <button class="btn primary block" data-a="ensConfirmar" ${c.n?'':'disabled'}>${c.n?'Confirmar '+(c.n===1?'matrícula':c.n+' matrículas')+' · '+brl(c.total):'Escolha para quem'}</button>
   <p class="foot" style="margin:0">O pagamento é no cartão, dentro do app. A matrícula é confirmada quando o pagamento é confirmado.</p>`);};
 
@@ -182,9 +182,9 @@ Object.assign(A,{
  ensAbrir:v=>{S.ens.t=v;go('ensTurma');},
  ensMatr:v=>{S.ens.t=v;Object.assign(S.ens,{pay:'cartao',vc:'',vcTxt:'',who:ensTurmaOf().matr.includes('me')?[]:['me']});go('ensMatr');},
  ensQuemSel:v=>{const w=S.ens.who,i=w.indexOf(v);if(i<0)w.push(v);else w.splice(i,1);softRender();},
- ensVcApply:()=>{const code=(($('#ensVc')||{}).value||'').trim().toUpperCase();if(!code){toast('error','Digite o código','Informe o voucher que você recebeu.');return;}
-  if(!ensVouchers.some(v=>v.code===code)){S.ens.vcTxt=code;toast('error','Voucher não encontrado','Confira o código e tente de novo.');return;}
-  S.ens.vc=code;S.ens.vcTxt='';softRender();const c=ensCalc();if(c.usaVc)toast('success','Voucher aplicado','O desconto já está no total.');else toast('info','Voucher não usado','O desconto por quantidade é maior.');},
+ ensVcApply:()=>{const code=(($('#ensVc')||{}).value||'').trim().toUpperCase();if(!code){toast('error','Digite o código','Informe o cupom que você recebeu.');return;}
+  if(!ensVouchers.some(v=>v.code===code)){S.ens.vcTxt=code;toast('error','Cupom não encontrado','Confira o código e tente de novo.');return;}
+  S.ens.vc=code;S.ens.vcTxt='';softRender();const c=ensCalc();if(c.usaVc)toast('success','Cupom aplicado','O desconto já está no total.');else toast('info','Cupom não usado','O desconto por quantidade é maior.');},
  ensVcClear:()=>{S.ens.vc='';softRender();},
  ensPay:v=>{S.ens.pay=v;softRender();},
  ensConfirmar:()=>{const c=ensCalc(),{t}=c,ids=c.who.map(p=>p.id);if(!c.n)return;

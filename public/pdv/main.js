@@ -92,7 +92,7 @@ function calc() {
 /* o PDV baixa ativos, pausados e ainda não iniciados (vencidos e esgotados não precisam) */
 const vouchersBaixados = lojaId => (VOUCHERS[lojaId] || []).filter(v => v.dias >= 0 && (v.limite == null || v.usos < v.limite)).map(v => Object.assign({}, v, { de: Date.now() + (v.inicio || 0) * 864e5, ate: Date.now() + v.dias * 864e5 }));
 /* motivo da recusa de um voucher baixado ('' = pode usar) */
-const vRecusa = v => !v.ativo ? 'Este voucher está pausado.' : v.de > Date.now() ? 'Este voucher só começa a valer em ' + dmy0(v.de) + '.' : v.ate < Date.now() ? 'Este voucher venceu em ' + dmy0(v.ate) + '.' : '';
+const vRecusa = v => !v.ativo ? 'Este cupom está pausado.' : v.de > Date.now() ? 'Este cupom só começa a valer em ' + dmy0(v.de) + '.' : v.ate < Date.now() ? 'Este cupom venceu em ' + dmy0(v.ate) + '.' : '';
 const dateFromDias = d => { const t = new Date(Date.now() + d * 864e5); return pad(t.getDate(), 2) + '/' + pad(t.getMonth() + 1, 2) + '/' + t.getFullYear(); };
 const fmtOff = off => { const a = Math.abs(off), s = off >= 0 ? '+' : '−'; return s + (a >= 60000 ? Math.floor(a / 60000) + ' min ' + Math.round((a % 60000) / 1000) + ' s' : (a / 1000).toFixed(1).replace('.', ',') + ' s'); };
 function clockCheck(manual) {
@@ -102,11 +102,11 @@ function clockCheck(manual) {
   if (manual || first || bad !== was) logSync('Relógio', !bad, bad ? 'O relógio deste computador está ' + fmtOff(off) + ' do servidor: acerte a hora do Windows' : 'Relógio conferido: diferença de ' + fmtOff(off) + ' para o servidor');
 }
 function resetDisc() { S.disc = { t: 'v', v: 0 }; S.voucher = null; S.vErr = ''; S.vTry = ''; }
-function applyVoucher(v, fonte) { S.voucher = { code: v.code, nome: v.nome, tipo: v.tipo, valor: v.valor, fonte }; S.vErr = ''; S.vTry = ''; render(); toast('ok', 'Voucher ' + v.code + ' aplicado.'); }
+function applyVoucher(v, fonte) { S.voucher = { code: v.code, nome: v.nome, tipo: v.tipo, valor: v.valor, fonte }; S.vErr = ''; S.vTry = ''; render(); toast('ok', 'Cupom ' + v.code + ' aplicado.'); }
 function validateVoucher(raw) {
   const code = String(raw || '').trim().toUpperCase(); S.vTry = code;
   if (!S.cart.length) return;
-  if (!code) { S.vErr = 'Digite o código do voucher.'; render(); return; }
+  if (!code) { S.vErr = 'Digite o código do cupom.'; render(); return; }
   const lj = S.lojaId;
   const lv = ((S.vouchers || {})[lj] || []).find(x => x.code === code);
   if (lv) {
@@ -114,11 +114,11 @@ function validateVoucher(raw) {
     if (!S.vErr) return applyVoucher(lv, S.online ? 'lista baixada' : 'lista baixada, sem internet');
   } else if (S.online) {
     const v = (VOUCHERS[lj] || []).find(x => x.code === code);
-    if (!v) S.vErr = 'Voucher não encontrado nesta loja.';
-    else if (!v.ativo) S.vErr = 'Este voucher está pausado.';
-    else if (v.inicio > 0) S.vErr = 'Este voucher só começa a valer em ' + dateFromDias(v.inicio) + '.';
-    else if (v.dias < 0) S.vErr = 'Este voucher venceu em ' + dateFromDias(v.dias) + '.';
-    else if (v.limite != null && v.usos >= v.limite) S.vErr = 'Este voucher já foi usado o máximo de vezes.';
+    if (!v) S.vErr = 'Cupom não encontrado nesta loja.';
+    else if (!v.ativo) S.vErr = 'Este cupom está pausado.';
+    else if (v.inicio > 0) S.vErr = 'Este cupom só começa a valer em ' + dateFromDias(v.inicio) + '.';
+    else if (v.dias < 0) S.vErr = 'Este cupom venceu em ' + dateFromDias(v.dias) + '.';
+    else if (v.limite != null && v.usos >= v.limite) S.vErr = 'Este cupom já foi usado o máximo de vezes.';
     else return applyVoucher(v, 'conferido no Alva');
   } else S.vErr = 'Sem internet: este código não está na lista baixada' + (S.vAt ? ' em ' + dmy(S.vAt) : '') + '.';
   render();
@@ -133,7 +133,7 @@ function autoVoucher(raw) {
 const bgNote = () => { if (!S.term) return ''; const p = pending(); return 'Sincronização em segundo plano ativa' + (p ? ': ' + p + (p === 1 ? ' venda aguardando envio' : ' vendas aguardando envio') : '.') + (S.online ? '' : ' Sem internet: tenta de novo sozinha.'); };
 const updBg = () => { const e = $('#bgnote'); if (e) e.textContent = bgNote(); };
 const divTag = s => s.divs && s.divs.length ? '<span class="tg wait" title="A equipe confere em Loja › Divergências">' + s.divs.length + (s.divs.length === 1 ? ' divergência registrada' : ' divergências registradas') + '</span>' : '';
-const saleExtra = s => (s.voucher ? '<div class="kv"><span>Voucher</span><span>' + esc(s.voucher.code) + ' · − ' + brl(s.vd) + '</span></div>' : '') + (s.divs && s.divs.length ? '<div class="divs"><b>Divergências</b>' + s.divs.map(d => '<div><span class="tg wait">' + esc(d.tipo) + '</span> ' + esc(d.txt) + '</div>').join('') + '<small>A equipe confere em Loja › Divergências.</small></div>' : '') + ((s.pays || []).filter(x => x.why).map(x => '<div class="kv"><span>Pix à mão</span><span>' + esc(x.why) + '</span></div>').join('')) + (s.atSrv && Math.abs(s.at - s.atSrv) > 60000 ? '<small class="hint2">Hora do computador ' + dmy(s.at) + '; hora corrigida pelo servidor ' + dmy(s.atSrv) + '.</small>' : '');
+const saleExtra = s => (s.voucher ? '<div class="kv"><span>Cupom</span><span>' + esc(s.voucher.code) + ' · − ' + brl(s.vd) + '</span></div>' : '') + (s.divs && s.divs.length ? '<div class="divs"><b>Divergências</b>' + s.divs.map(d => '<div><span class="tg wait">' + esc(d.tipo) + '</span> ' + esc(d.txt) + '</div>').join('') + '<small>A equipe confere em Loja › Divergências.</small></div>' : '') + ((s.pays || []).filter(x => x.why).map(x => '<div class="kv"><span>Pix à mão</span><span>' + esc(x.why) + '</span></div>').join('')) + (s.atSrv && Math.abs(s.at - s.atSrv) > 60000 ? '<small class="hint2">Hora do computador ' + dmy(s.at) + '; hora corrigida pelo servidor ' + dmy(s.atSrv) + '.</small>' : '');
 function addItem(it) {
   if (S.panel === 'pay') { toast('warn', 'Termine o pagamento ou volte à venda antes de adicionar produtos.'); return; }
   if (S.panel === 'done') { S.panel = 'cart'; S.lastSale = null; }
@@ -345,7 +345,7 @@ function blockedView() {
 function enterApp() { S.cat = 'Todos'; S.q = ''; S.hi = 0; S.afterSync = 'sale'; S.screen = 'sync'; save(); render(); }
 function syncView() {
   const n = items().length, c = (CATS[S.lojaId] || []).length;
-  const mq = S.maqs.find(x => x.code === S.cfg.maq), st = [['Configurações', 'PDV, maquininha' + (mq ? ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : '') + ', parâmetros e modelo do comprovante'], ['Categorias', c + ' categorias'], ['Produtos', n + ' itens, com preço e estoque'], ['Vouchers', vouchersBaixados(S.lojaId).length + ' vouchers']];
+  const mq = S.maqs.find(x => x.code === S.cfg.maq), st = [['Configurações', 'PDV, maquininha' + (mq ? ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : '') + ', parâmetros e modelo do comprovante'], ['Categorias', c + ' categorias'], ['Produtos', n + ' itens, com preço e estoque'], ['Cupons', vouchersBaixados(S.lojaId).length + ' cupons']];
   return `<div class="sync"><div class="box"><div><h2>Baixando os dados da loja</h2><p style="color:var(--muted);margin:6px 0 0">${esc(loja().nome)}. Mudanças no cadastro (maquininha, parâmetros) só valem depois deste download. Depois dele, o PDV vende mesmo sem internet.</p></div>
    ${st.map((s, i) => `<div class="step" id="st${i}"><div class="h"><span>${s[0]}</span><span>${s[1]}</span></div><div class="bar"><i></i></div></div>`).join('')}</div></div>`;
 }
@@ -360,7 +360,7 @@ function runSync() {
   let i = 0;
   const step = () => {
     if (S.screen !== 'sync') return;
-    const el = $('#st' + i); if (!el) { S.cache = { at: Date.now(), loja: S.lojaId }; S.catver++; { const vs = vouchersBaixados(S.lojaId); S.vouchers[S.lojaId] = vs; S.vAt = Date.now(); logSync('Vouchers', true, 'Vouchers baixados: ' + vs.length + ' (com os pausados e os que ainda não começaram)'); clockCheck(false); } { const mq = S.maqs.find(x => x.code === S.cfg.maq); S.tpl = S.protoTpl ? RECEIPT_ALT : RECEIPT_DEFAULT; S.tplAt = Date.now(); logSync('Configurações', true, 'Configurações baixadas: PDV ' + termCode() + ', maquininha ' + (mq ? mq.code + ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : 'nenhuma') + ', parâmetros do PDV e modelo do comprovante (' + (S.protoTpl ? 'alterado pela igreja' : 'padrão') + ')'); } logSync('Produtos', true, 'Catálogo v' + S.catver + ' baixado: ' + items().length + ' itens (com preço e estoque) e ' + (CATS[S.lojaId] || []).length + ' categorias'); save(); S.screen = S.afterSync || 'sale'; S.afterSync = 'sale'; render(); toast('ok', 'Produtos atualizados.'); return; }
+    const el = $('#st' + i); if (!el) { S.cache = { at: Date.now(), loja: S.lojaId }; S.catver++; { const vs = vouchersBaixados(S.lojaId); S.vouchers[S.lojaId] = vs; S.vAt = Date.now(); logSync('Cupons', true, 'Cupons baixados: ' + vs.length + ' (com os pausados e os que ainda não começaram)'); clockCheck(false); } { const mq = S.maqs.find(x => x.code === S.cfg.maq); S.tpl = S.protoTpl ? RECEIPT_ALT : RECEIPT_DEFAULT; S.tplAt = Date.now(); logSync('Configurações', true, 'Configurações baixadas: PDV ' + termCode() + ', maquininha ' + (mq ? mq.code + ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : 'nenhuma') + ', parâmetros do PDV e modelo do comprovante (' + (S.protoTpl ? 'alterado pela igreja' : 'padrão') + ')'); } logSync('Produtos', true, 'Catálogo v' + S.catver + ' baixado: ' + items().length + ' itens (com preço e estoque) e ' + (CATS[S.lojaId] || []).length + ' categorias'); save(); S.screen = S.afterSync || 'sale'; S.afterSync = 'sale'; render(); toast('ok', 'Produtos atualizados.'); return; }
     $('i', el).style.width = '100%'; el.classList.add('done'); i++; syncTimer = setTimeout(step, 520);
   };
   syncTimer = setTimeout(step, 250);
@@ -379,8 +379,8 @@ function cartPanel() {
   if (S.panel === 'done') return donePanel();
   const t = calc(), d = S.disc;
   const vch = S.voucher
-    ? `<div class="row"><span class="vchip">${ic('ticket')}<b>${esc(S.voucher.code)}</b><small>${S.voucher.tipo === 'p' ? S.voucher.valor + '%' : brl(S.voucher.valor)} · ${esc(S.voucher.fonte)}</small><button data-a="vrm" aria-label="Tirar o voucher">${ic('x')}</button></span><b id="vdisc" style="color:var(--ok)">− ${brl(t.vd)}</b></div>`
-    : `<div class="vou">${ic('ticket')}<input class="inp vin" id="vcode" autocomplete="off" value="${esc(S.vTry)}" placeholder="Código do voucher (aplica sozinho)" ${S.cart.length ? '' : 'disabled'} aria-label="Voucher"><button class="btn sm" data-a="vval" ${S.cart.length ? '' : 'disabled'}>Validar</button></div>${S.vErr ? `<span class="verr">${esc(S.vErr)}</span>` : ''}`;
+    ? `<div class="row"><span class="vchip">${ic('ticket')}<b>${esc(S.voucher.code)}</b><small>${S.voucher.tipo === 'p' ? S.voucher.valor + '%' : brl(S.voucher.valor)} · ${esc(S.voucher.fonte)}</small><button data-a="vrm" aria-label="Tirar o cupom">${ic('x')}</button></span><b id="vdisc" style="color:var(--ok)">− ${brl(t.vd)}</b></div>`
+    : `<div class="vou">${ic('ticket')}<input class="inp vin" id="vcode" autocomplete="off" value="${esc(S.vTry)}" placeholder="Código do cupom (aplica sozinho)" ${S.cart.length ? '' : 'disabled'} aria-label="Cupom"><button class="btn sm" data-a="vval" ${S.cart.length ? '' : 'disabled'}>Validar</button></div>${S.vErr ? `<span class="verr">${esc(S.vErr)}</span>` : ''}`;
   const disc = S.discOpen
     ? `<div class="discbox"><div class="seg"><button data-a="dtype" data-v="v" aria-pressed="${d.t === 'v'}">R$</button><button data-a="dtype" data-v="p" aria-pressed="${d.t === 'p'}">%</button></div><input class="inp" id="dv" inputmode="decimal" value="${d.v ? String(d.v).replace('.', ',') : ''}" placeholder="${d.t === 'p' ? 'Porcentagem' : 'Valor do desconto'}" aria-label="Desconto"><button class="btn sm" data-a="dzero">Tirar</button><button class="btn sm pri" data-a="dok">OK</button></div>`
     : `<div class="row"><button class="tag" data-a="discount" ${S.cart.length ? '' : 'disabled'}>${ic('tag')}${t.disc ? 'Desconto' : 'Dar desconto'} <kbd>F4</kbd></button><b id="discv" style="color:${t.disc ? 'var(--ok)' : 'var(--soft)'}">${t.disc ? '− ' + brl(t.disc) : brl(0)}</b></div>`;
@@ -397,7 +397,7 @@ function updTotals() {
 }
 function payPanel() {
   const t = calc(), p = S.pay, tabs = [['cash', 'Dinheiro', '1'], ['pix', 'Pix', '2'], ['card', 'Cartão', '3']], paid = payPaid(), rem = payRem();
-  const ds = [t.vd ? 'voucher ' + S.voucher.code + ' − ' + brl(t.vd) : '', t.disc ? 'desconto − ' + brl(t.disc) : ''].filter(Boolean).join(' · ');
+  const ds = [t.vd ? 'cupom ' + S.voucher.code + ' − ' + brl(t.vd) : '', t.disc ? 'desconto − ' + brl(t.disc) : ''].filter(Boolean).join(' · ');
   return `<h2><button class="btn sm ghost" data-a="payBack">← Voltar</button>Pagamento</h2>
     <div class="paytot"><span>${paid ? 'Falta pagar' : 'Total a pagar'}</span><b>${brl(rem)}</b>${ds ? `<small>${esc(ds)}</small>` : ''}${paid ? `<div class="pparts">${p.parts.map(x => `<div><span>${esc(x.method)}${x.tipo ? ' ' + esc(String(x.tipo).toLowerCase()) : ''}</span><b>${brl(x.amount)}</b></div>`).join('')}<div><span>Total da venda</span><b>${brl(t.total)}</b></div></div>` : ''}</div>
     <div class="pbody"><div class="seg full" role="tablist">${tabs.map(x => `<button data-a="method" data-v="${x[0]}" aria-pressed="${p.method === x[0]}">${x[1]} <kbd>${x[2]}</kbd></button>`).join('')}</div><div id="paybody" class="pb2">${payBody()}</div></div>
@@ -544,7 +544,7 @@ function finalize() {
   const pays = S.pay.parts.slice(), divs = [];
   S.cart.forEach(l => { const it = items().find(x => x.id === l.id); if (it && round2(l.price) !== round2(it.price)) divs.push({ tipo: 'Preço', txt: l.name + ': cobrado ' + brl(l.price) + ', cadastro ' + brl(it.price) }); });
   S.cart.forEach(l => { const it = items().find(x => x.id === l.id); if (it) { it.stock -= l.qty; if (it.stock < 0) divs.push({ tipo: 'Estoque', txt: l.name + ': saldo ficou em ' + it.stock }); } });
-  if (S.voucher) { const lv = ((S.vouchers || {})[S.lojaId] || []).find(x => x.code === S.voucher.code); if (lv) { lv.usos++; if (lv.limite != null && lv.usos > lv.limite) divs.push({ tipo: 'Voucher', txt: 'Voucher ' + lv.code + ' usado acima do limite de ' + lv.limite + ' uso(s)' }); } }
+  if (S.voucher) { const lv = ((S.vouchers || {})[S.lojaId] || []).find(x => x.code === S.voucher.code); if (lv) { lv.usos++; if (lv.limite != null && lv.usos > lv.limite) divs.push({ tipo: 'Cupom', txt: 'Cupom ' + lv.code + ' usado acima do limite de ' + lv.limite + ' uso(s)' }); } }
   const sale = { id: 'v' + now, no: termCode() + '-' + pad(S.seq, 6), term: termCode(), at: now, atSrv: now - (S.clock ? S.clock.off : 0), loja: S.lojaId, lines: S.cart.map(l => ({ id: l.id, code: l.code, name: l.name, qty: l.qty, price: l.price })), sub: t.sub, vd: t.vd, voucher: S.voucher ? { code: S.voucher.code, nome: S.voucher.nome, tipo: S.voucher.tipo, valor: S.voucher.valor } : null, disc: t.disc, total: t.total, pays, pay: Object.assign({}, pays[0], { method: pays.length > 1 ? 'Misto' : pays[0].method }), divs, sent: S.online };
   S.sales.unshift(sale); S.cart = []; S.disc = { t: 'v', v: 0 }; S.voucher = null; S.vErr = ''; S.q = '';
   logSync('Vendas', S.online ? true : 'wait', S.online ? 'Venda ' + sale.no + ' enviada ao Alva' : 'Venda ' + sale.no + ' guardada no computador: sem internet');
@@ -565,7 +565,7 @@ const dmy0 = t => { const d = new Date(t); return pad(d.getDate(), 2) + '/' + pa
 /* monta o comprovante a partir do modelo (texto com marcas); a largura (58 ou 80 mm) é do agente de impressão */
 function rcpFormat(tpl, s, width) {
   const L = LOJAS.find(l => l.id === s.loja) || LOJAS[0], ig = IGREJAS.find(x => x.id === (S.term && S.term.igrejaId)) || IGREJAS[0], pays = s.pays || [s.pay];
-  const D = { igreja: ig.nome, cnpj: ig.cnpj || '', loja: L.nome, pdv: s.term || termCode(), numero: s.no, data: dmy0(s.at), hora: hhmm(s.at), subtotal: brl(s.sub), voucher: s.vd ? 'Voucher ' + s.voucher.code + '   − ' + brl(s.vd) : '', desconto: s.disc ? 'Desconto   − ' + brl(s.disc) : '', total: brl(s.total), pagamento: pays.length === 1 ? payText(pays[0]) : pays.map(x => brl(x.amount) + ' ' + payText(x).split(' · ')[0]).join('\n') };
+  const D = { igreja: ig.nome, cnpj: ig.cnpj || '', loja: L.nome, pdv: s.term || termCode(), numero: s.no, data: dmy0(s.at), hora: hhmm(s.at), subtotal: brl(s.sub), voucher: s.vd ? 'Cupom ' + s.voucher.code + '   − ' + brl(s.vd) : '', desconto: s.disc ? 'Desconto   − ' + brl(s.disc) : '', total: brl(s.total), pagamento: pays.length === 1 ? payText(pays[0]) : pays.map(x => brl(x.amount) + ' ' + payText(x).split(' · ')[0]).join('\n') };
   const out = String(tpl).replace(/\{\{#itens\}\}\n?([\s\S]*?)\{\{\/itens\}\}\n?/g, (_, b) => s.lines.map(l => b.replace(/\{\{qtd\}\}/g, l.qty).replace(/\{\{nome\}\}/g, l.name).replace(/\{\{valor\}\}/g, brl(l.qty * l.price)).replace(/\n$/, '')).join('\n') + '\n');
   const ls = out.split('\n').filter(l => !(/^\{\{(voucher|desconto)\}\}$/.test(l.trim()) && !D[l.trim().slice(2, -2)])).join('\n').replace(/\{\{(\w+)\}\}/g, (m, k) => k in D ? D[k] : m).split('\n');
   return ls.map(l => { if (/^-{5,}$/.test(l.trim())) return '-'.repeat(width); const m = l.match(/^(.*?\S)\s{2,}(\S.*)$/); if (!m) return l; const nm = m[1].length + 1 + m[2].length <= width ? m[1] : m[1].slice(0, Math.max(4, width - m[2].length - 1)); return nm + ' '.repeat(Math.max(1, width - nm.length - m[2].length)) + m[2]; }).join('\n') + (s.canc ? '\n\nVENDA CANCELADA' : '');
@@ -625,7 +625,7 @@ function productsView() {
    <div class="panel"><table class="tbl"><thead><tr><th>Produto</th><th>Código</th><th>Categoria</th><th class="r">Preço</th><th class="r">Estoque</th><th></th></tr></thead><tbody>
    ${l.map(i => `<tr><td><b>${esc(i.name)}</b></td><td style="font-family:var(--mono)">${esc(i.code)}</td><td>${esc(i.cat)}</td><td class="r">${brl(i.price)}</td><td class="r">${i.stock <= 3 ? `<span class="tg wait">${i.stock}</span>` : i.stock}</td><td class="r"><button class="btn sm" data-a="editProd" data-v="${i.id}" ${S.online && S.protoAdmin ? '' : 'disabled'}>${ic('edit')}Ajustar</button></td></tr>`).join('') || `<tr><td colspan="6" class="empty" style="padding:30px;text-align:center">Nenhum produto.</td></tr>`}</tbody></table></div></div>`;
 }
-const ctabs = cur => `<div class="utabs" role="tablist">${[['products', 'Produtos'], ['cats', 'Categorias'], ['vouchers', 'Vouchers']].map(x => `<button role="tab" data-a="go" data-v="${x[0]}" aria-selected="${cur === x[0]}">${x[1]}</button>`).join('')}</div>`;
+const ctabs = cur => `<div class="utabs" role="tablist">${[['products', 'Produtos'], ['cats', 'Categorias'], ['vouchers', 'Cupons']].map(x => `<button role="tab" data-a="go" data-v="${x[0]}" aria-selected="${cur === x[0]}">${x[1]}</button>`).join('')}</div>`;
 function catsView() {
   const q = (S.cq || '').toLowerCase(), cs = (CATS[S.lojaId] || []).filter(c => !q || c.toLowerCase().includes(q));
   return `<div class="pg"><h1>Catálogo</h1>${ctabs('cats')}<p class="sub">${(CATS[S.lojaId] || []).length} categorias de ${esc(loja().nome)}, baixadas com os produtos. Servem de filtro na venda.</p>
@@ -637,18 +637,18 @@ function catsView() {
 function vouchersView() {
   const q = (S.vq || '').toLowerCase(), all = (S.vouchers || {})[S.lojaId] || [], vs = all.filter(v => !q || (v.code + ' ' + v.nome).toLowerCase().includes(q));
   const sit = v => !v.ativo ? '<span class="tg mut">Pausado</span>' : v.de > Date.now() ? '<span class="tg wait">Começa em ' + dmy0(v.de) + '</span>' : v.ate < Date.now() ? '<span class="tg bad">Vencido</span>' : '<span class="tg ok">Ativo</span>';
-  return `<div class="pg"><h1>Catálogo</h1>${ctabs('vouchers')}<p class="sub">${all.length} vouchers de ${esc(loja().nome)}, baixados ${S.vAt ? 'em ' + dmy(S.vAt) : 'ainda não'}. Pausados e os que ainda não começaram aparecem aqui, e o caixa recusa na hora, dizendo o motivo. A pausa é no Alva Web.</p>
-   ${S.online ? '' : `<div class="banner">${ic('wifioff')}<span><b>Ajustes só com internet.</b> O PDV confere os vouchers por esta lista.</span></div>`}
-   <div class="tb"><label class="srch">${ic('search')}<input id="vq" placeholder="Buscar por código ou campanha" value="${esc(S.vq || '')}"></label><button class="btn" data-a="syncNow" ${S.online ? '' : 'disabled'}>${ic('refresh')}Atualizar agora</button><span class="grow"></span><button class="btn pri" data-a="newVou" ${S.online && S.protoAdmin ? '' : 'disabled'}>${ic('plus')}Novo voucher</button></div>
+  return `<div class="pg"><h1>Catálogo</h1>${ctabs('vouchers')}<p class="sub">${all.length} cupons de ${esc(loja().nome)}, baixados ${S.vAt ? 'em ' + dmy(S.vAt) : 'ainda não'}. Pausados e os que ainda não começaram aparecem aqui, e o caixa recusa na hora, dizendo o motivo. A pausa é no Alva Web.</p>
+   ${S.online ? '' : `<div class="banner">${ic('wifioff')}<span><b>Ajustes só com internet.</b> O PDV confere os cupons por esta lista.</span></div>`}
+   <div class="tb"><label class="srch">${ic('search')}<input id="vq" placeholder="Buscar por código ou campanha" value="${esc(S.vq || '')}"></label><button class="btn" data-a="syncNow" ${S.online ? '' : 'disabled'}>${ic('refresh')}Atualizar agora</button><span class="grow"></span><button class="btn pri" data-a="newVou" ${S.online && S.protoAdmin ? '' : 'disabled'}>${ic('plus')}Novo cupom</button></div>
    <div class="panel"><table class="tbl"><thead><tr><th>Código</th><th>Campanha</th><th>Desconto</th><th>Vale até</th><th>Situação</th><th class="r">Usos</th></tr></thead><tbody>
-   ${vs.map(v => `<tr><td style="font-family:var(--mono)"><b>${esc(v.code)}</b></td><td>${esc(v.nome)}</td><td>${v.tipo === 'p' ? v.valor + '%' : brl(v.valor)}</td><td>${dmy0(v.ate)}${!vRecusa(v) && v.ate - Date.now() < 7 * 864e5 ? ' <span class="tg wait">vence em breve</span>' : ''}</td><td>${sit(v)}</td><td class="r">${v.usos}${v.limite != null ? ' de ' + v.limite : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="empty" style="padding:30px;text-align:center">Nenhum voucher baixado.</td></tr>`}</tbody></table></div></div>`;
+   ${vs.map(v => `<tr><td style="font-family:var(--mono)"><b>${esc(v.code)}</b></td><td>${esc(v.nome)}</td><td>${v.tipo === 'p' ? v.valor + '%' : brl(v.valor)}</td><td>${dmy0(v.ate)}${!vRecusa(v) && v.ate - Date.now() < 7 * 864e5 ? ' <span class="tg wait">vence em breve</span>' : ''}</td><td>${sit(v)}</td><td class="r">${v.usos}${v.limite != null ? ' de ' + v.limite : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="empty" style="padding:30px;text-align:center">Nenhum cupom baixado.</td></tr>`}</tbody></table></div></div>`;
 }
 function editCat() { openModal(dlg('Nova categoria', `<div class="field"><label for="cn">Nome da categoria</label><input class="inp" id="cn" maxlength="40" placeholder="Ex.: Infantil"></div><p style="margin:0;color:var(--muted);font-size:12.5px">Vai direto para o cadastro da loja no Alva. Só o Admin da loja cria categorias.</p>`, `<button class="btn" data-a="closeModal">Cancelar</button><button class="btn pri" data-a="saveCat">Salvar</button>`), 460); }
 function editVou() {
-  openModal(dlg('Novo voucher', `<div class="two"><div class="field"><label for="vk">Código</label><input class="inp" id="vk" maxlength="20" placeholder="Ex.: PASCOA10" style="text-transform:uppercase"></div><div class="field"><label for="vn">Campanha</label><input class="inp" id="vn" maxlength="40" placeholder="Ex.: Páscoa"></div></div>
+  openModal(dlg('Novo cupom', `<div class="two"><div class="field"><label for="vk">Código</label><input class="inp" id="vk" maxlength="20" placeholder="Ex.: PASCOA10" style="text-transform:uppercase"></div><div class="field"><label for="vn">Campanha</label><input class="inp" id="vn" maxlength="40" placeholder="Ex.: Páscoa"></div></div>
    <div class="two"><div class="field"><label for="vt">Tipo de desconto</label><select class="inp" id="vt"><option value="p">Percentual (%)</option><option value="v">Valor fixo (R$)</option></select></div><div class="field"><label for="vv">Valor</label><input class="inp" id="vv" inputmode="decimal" placeholder="10"></div></div>
    <div class="two"><div class="field"><label for="vd">Vale por quantos dias</label><input class="inp" id="vd" inputmode="numeric" value="30"></div><div class="field"><label for="vl">Limite de usos (opcional)</label><input class="inp" id="vl" inputmode="numeric" placeholder="Sem limite"></div></div>
-   <p style="margin:0;color:var(--muted);font-size:12.5px">Vai direto para o cadastro da loja no Alva e entra na lista baixada deste PDV. Só o Admin da loja cria vouchers.</p>`, `<button class="btn" data-a="closeModal">Cancelar</button><button class="btn pri" data-a="saveVou">Salvar</button>`), 560);
+   <p style="margin:0;color:var(--muted);font-size:12.5px">Vai direto para o cadastro da loja no Alva e entra na lista baixada deste PDV. Só o Admin da loja cria cupons.</p>`, `<button class="btn" data-a="closeModal">Cancelar</button><button class="btn pri" data-a="saveVou">Salvar</button>`), 560);
 }
 function editProd(id) {
   const it = id ? items().find(x => x.id === id) : { id: '', code: '', name: '', cat: (CATS[S.lojaId] || [])[0], price: 0, stock: 0 };
@@ -673,7 +673,7 @@ function configView() {
      <p style="margin:0;color:var(--muted);font-size:12.5px">Comprovante simples, sem valor fiscal.</p></div></div>
     <div class="panel"><h3>${ic('refresh')} Atualizações do PDV</h3><div class="cont" style="padding:8px 18px 18px;display:flex;flex-direction:column;gap:10px">${updPanel()}</div></div>
     <div class="panel"><h3>${ic('refresh')} Sincronização <button class="btn sm" data-a="go" data-v="synclog" style="margin-left:10px">Ver registro</button></h3><div class="cont" style="padding:8px 18px 18px;display:flex;flex-direction:column;gap:10px">
-     <div class="row"><span class="l">Produtos atualizados</span><b>${S.cache ? dmy(S.cache.at) : 'nunca'}</b></div><div class="row"><span class="l">Vouchers baixados</span><b>${((S.vouchers || {})[S.lojaId] || []).length}${S.vAt ? ' · ' + dmy(S.vAt) : ''}</b></div><div class="row"><span class="l">Relógio vs. servidor</span><b>${S.clock.at ? fmtOff(S.clock.off) : '—'}${S.clock.bad ? ' · acerte a hora do Windows' : ''}</b></div><div class="row"><span class="l">Vendas aguardando envio</span><b>${p}</b></div>
+     <div class="row"><span class="l">Produtos atualizados</span><b>${S.cache ? dmy(S.cache.at) : 'nunca'}</b></div><div class="row"><span class="l">Cupons baixados</span><b>${((S.vouchers || {})[S.lojaId] || []).length}${S.vAt ? ' · ' + dmy(S.vAt) : ''}</b></div><div class="row"><span class="l">Relógio vs. servidor</span><b>${S.clock.at ? fmtOff(S.clock.off) : '—'}${S.clock.bad ? ' · acerte a hora do Windows' : ''}</b></div><div class="row"><span class="l">Vendas aguardando envio</span><b>${p}</b></div>
      <div class="tb"><button class="btn" data-a="syncNow" ${S.online ? '' : 'disabled'}>${ic('refresh')}Atualizar produtos agora</button><button class="btn" data-a="sendNow" ${S.online && p ? '' : 'disabled'}>Enviar vendas agora</button></div>
      ${S.online ? '' : `<span style="color:var(--muted);font-size:12.5px">Sem internet: tudo sai sozinho quando a conexão voltar.</span>`}</div></div></div></div>`;
 }
@@ -722,7 +722,7 @@ function syncLogView() {
    ${S.clock.bad ? `<div class="banner">${ic('x')}<span><b>O relógio deste computador está ${fmtOff(S.clock.off)} do servidor.</b> As vendas guardam também a hora corrigida, mas acerte a hora do Windows.</span></div>` : ''}
    <div class="cards c3"><div class="card"><b>${S.online ? 'Online' : 'Sem internet'}</b><span>Conexão</span></div>
     <div class="card"><b>${S.cache ? dmy(S.cache.at) : 'nunca'}</b><span>Produtos · catálogo v${S.catver} · ${items().length} itens</span></div>
-    <div class="card"><b>${((S.vouchers || {})[S.lojaId] || []).length}</b><span>Vouchers baixados · ${S.vAt ? dmy(S.vAt) : 'nunca'}</span></div>
+    <div class="card"><b>${((S.vouchers || {})[S.lojaId] || []).length}</b><span>Cupons baixados · ${S.vAt ? dmy(S.vAt) : 'nunca'}</span></div>
     <div class="card"><b>${S.lastSales ? dmy(S.lastSales) : 'nunca'}</b><span>Vendas · ${p} ${p === 1 ? 'aguardando envio' : 'aguardando envio'}</span></div>
     <div class="card"><b id="clockv">${S.clock.at ? fmtOff(S.clock.off) : '—'}</b><span>Relógio vs. servidor · ${S.clock.bad ? 'acerte a hora do Windows' : S.clock.at ? 'conferido às ' + hhmm(S.clock.at) : 'sem conferência'}</span></div>
     <div class="card"><b id="nextin">${left} s</b><span>Próxima verificação · última às <span id="lastcheck">${S.lastCheck ? hhmm(S.lastCheck) + ':' + pad(new Date(S.lastCheck).getSeconds(), 2) : '—'}</span></span></div></div>
@@ -871,13 +871,13 @@ const A = {
   saveVou() {
     const lj = S.lojaId, code = ($('#vk').value || '').trim().toUpperCase().replace(/\s+/g, ''), nome = ($('#vn').value || '').trim(), tipo = $('#vt').value, valor = num($('#vv').value), dias = parseInt($('#vd').value, 10), lim = ($('#vl').value || '').trim() ? parseInt($('#vl').value, 10) : null;
     if (!/^[A-Z0-9]{3,20}$/.test(code)) return toast('bad', 'O código tem de 3 a 20 letras ou números, sem espaço.');
-    if ((VOUCHERS[lj] || []).some(v => v.code === code)) return toast('bad', 'Já existe um voucher com esse código.');
+    if ((VOUCHERS[lj] || []).some(v => v.code === code)) return toast('bad', 'Já existe um cupom com esse código.');
     if (!nome) return toast('bad', 'Informe a campanha.');
     if (!(valor > 0) || (tipo === 'p' && valor > 100)) return toast('bad', tipo === 'p' ? 'O percentual vai de 1 a 100.' : 'Informe o valor do desconto.');
     if (!(dias > 0)) return toast('bad', 'Informe por quantos dias vale.');
     if (lim !== null && !(lim > 0)) return toast('bad', 'O limite de usos tem de ser maior que zero.');
     (VOUCHERS[lj] || (VOUCHERS[lj] = [])).push({ code, nome, tipo, valor, dias, ativo: true, limite: lim, usos: 0 });
-    S.vouchers[lj] = vouchersBaixados(lj); S.vAt = Date.now(); logSync('Vouchers', true, 'Voucher ' + code + ' criado neste PDV e baixado'); save(); closeModal(); render(); toast('ok', 'Voucher ' + code + ' criado.');
+    S.vouchers[lj] = vouchersBaixados(lj); S.vAt = Date.now(); logSync('Cupons', true, 'Cupom ' + code + ' criado neste PDV e baixado'); save(); closeModal(); render(); toast('ok', 'Cupom ' + code + ' criado.');
   },
   catGo(v) { S.pcat = v; S.pq = ''; S.screen = 'products'; render(); },
   toggleAdmin() { S.protoAdmin = !S.protoAdmin; toast(S.protoAdmin ? 'ok' : 'warn', S.protoAdmin ? 'Perfil Admin da loja: pode criar e ajustar no Catálogo.' : 'Perfil só vende: o Catálogo fica só para consulta.'); render(); },

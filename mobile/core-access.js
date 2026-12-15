@@ -10,7 +10,7 @@ Object.assign(I,{
  bag:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'
 });
-const VENDAS=['Visão geral','Itens','Vouchers','Vendas','Caixa diário','Movimentações','Resultados'];
+const VENDAS=['Visão geral','Itens','Cupons','Vendas','Caixa diário','Movimentações','Resultados'];
 /* [id, nome, ícone, tom, fase do protótipo, seções] */
 const GMODS=[
  ['pessoas','Pessoas','users','ceu',3,['Integração','Membros','Devocional']],

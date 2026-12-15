@@ -201,7 +201,7 @@ rpDef('agenda','Agenda e eventos','Eventos de todos os tipos (cultos, apresenta�
  {k:'inscricoes',l:'Inscrições',rows:()=>EVTS.flatMap(e=>e.regs.map(r=>Object.assign({e},r))),
   chip:{l:'Pagamento',by:r=>r.pay,items:[rpC('pago','Pagas',rpOk),rpC('pendente','Pendentes',rpWarn),rpC('—','Gratuitas',rpOff)]},
   fl:[{k:'ev',l:'Evento',opts:()=>EVTS.filter(e=>e.regs.length).map(e=>[e.id,e.t]),ok:(r,v)=>r.e.id===v}],
-  cols:[rpCol('n','Inscrito',r=>r.n),rpCol('ev','Evento',r=>r.e.t),rpCol('ed','Data do evento',r=>rpD(r.e.d),{raw:r=>r.e.d}),rpCol('d','Inscrição em',r=>rpD(r.d),{raw:r=>r.d}),rpCol('pay','Pagamento',r=>r.pay==='pago'?'Pago':r.pay==='pendente'?'Pendente':'Gratuita'),rpCol('val','Valor',r=>brl2(r.val),{n:1,raw:r=>r.val}),rpCol('vch','Voucher',r=>r.vch||'—')]},
+  cols:[rpCol('n','Inscrito',r=>r.n),rpCol('ev','Evento',r=>r.e.t),rpCol('ed','Data do evento',r=>rpD(r.e.d),{raw:r=>r.e.d}),rpCol('d','Inscrição em',r=>rpD(r.d),{raw:r=>r.d}),rpCol('pay','Pagamento',r=>r.pay==='pago'?'Pago':r.pay==='pendente'?'Pendente':'Gratuita'),rpCol('val','Valor',r=>brl2(r.val),{n:1,raw:r=>r.val}),rpCol('vch','Cupom',r=>r.vch||'—')]},
  {k:'financeiro',l:'Financeiro do evento',note:'Cada recorte mostra o mesmo dinheiro por um ângulo: ingressos mais compras adicionais somam o mesmo total de Forma de pagamento; Descontos mostra o quanto foi abatido. Exportar PDF e CSV exige Editar ou Administrar neste módulo.',
   rows:()=>evFinRepRows(),
   chip:{l:'Recorte',by:r=>r.g,items:[rpC('ing','Por ingresso',rpOk),rpC('buy','Compras adicionais',rpInfo),rpC('pay','Forma de pagamento',rpWarn),rpC('dsc','Descontos',rpOff)]},

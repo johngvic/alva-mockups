@@ -82,7 +82,7 @@ function evFinRepRows(){
    }else if(r.pay==='pendente'){parts.forEach(p=>add(p.g,p.id,p.lab,{rec:p.v}));const m=payM(r);add('pay',m,PAYFEE[m].n,{rec:tot});}
   });
   e.vouchers.forEach(v=>{const rs=e.regs.filter(r=>r.vch===v.code);if(!rs.length)return;
-   const dsc=rs.reduce((a,r)=>{const t=tkOf(e,r);return a+Math.max(0,(t?tkPrice(e,t):(+e.price||0))-(+r.val||0));},0);add('dsc',v.code,'Voucher '+v.code,{q:rs.length,gross:-dsc});});
+   const dsc=rs.reduce((a,r)=>{const t=tkOf(e,r);return a+Math.max(0,(t?tkPrice(e,t):(+e.price||0))-(+r.val||0));},0);add('dsc',v.code,'Cupom '+v.code,{q:rs.length,gross:-dsc});});
   {const cdv=e.regs.filter(r=>r.cd&&r.st!=='cancelada');if(cdv.length)add('dsc','balcao','Desconto de balcão',{q:cdv.length,gross:-cdv.reduce((a,r)=>a+r.cd,0)});}
   Object.values(acc).forEach(x=>{x.fee=Math.round(x.fee*100)/100;out.push(x);});
  });

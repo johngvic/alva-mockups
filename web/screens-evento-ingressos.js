@@ -102,15 +102,15 @@ function evVchCtx(){
 evVch=function(){S.vchCtx=evVchCtx;return vchCards(evVchCtx());};
 function vchCards(c){
  const one=c.one,ref=c.ref;
- return `<section class="card mtab"><div class="tbar"><span class="who" style="margin-right:auto">${c.intro}</span><button class="btn pri sm" data-a="vAdd">${ic('plus',14,2.2)}Novo voucher</button></div>
-  ${c.list.length?`<div class="vgrid">${c.list.map((v,i)=>{const exp=v.exp&&inDays(v.exp)<0,pct=v.type==='pct',full=pct?v.disc>=100:one&&v.disc>=ref;if(v.type==='q')return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.name)}</span><button class="ibtn sm" data-a="vQEdit" data-v="${i}" aria-label="Editar voucher">${ic('pen',14)}</button><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
+ return `<section class="card mtab"><div class="tbar"><span class="who" style="margin-right:auto">${c.intro}</span><button class="btn pri sm" data-a="vAdd">${ic('plus',14,2.2)}Novo cupom</button></div>
+  ${c.list.length?`<div class="vgrid">${c.list.map((v,i)=>{const exp=v.exp&&inDays(v.exp)<0,pct=v.type==='pct',full=pct?v.disc>=100:one&&v.disc>=ref;if(v.type==='q')return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.name)}</span><button class="ibtn sm" data-a="vQEdit" data-v="${i}" aria-label="Editar cupom">${ic('pen',14)}</button><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir cupom">${ic('x',14)}</button></div>
    <div class="vc2"><b>até ${Math.max(...v.faixas.map(f=>f.pct))}%</b><span>${vchFaixasTxt(v.faixas)} ${c.qun}</span></div>
    <div class="vc3"><span>${ic('users',13)}Entra sozinho, sem código</span><span>${v.uses} ${v.uses===1?'uso':'usos'}</span></div>
    <div class="vc4 ${exp?'bad':''}">${v.exp?(exp?'Expirou em ':'Vale até ')+dBR(v.exp):'Nunca expira'}</div></article>`;
-   return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.code)}</span><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir voucher">${ic('x',14)}</button></div>
+   return `<article class="vc ${exp?'exp':''}"><div class="vc1"><span class="mono vcode">${esc(v.code)}</span><button class="ibtn sm" data-a="vDel" data-v="${i}" aria-label="Excluir cupom">${ic('x',14)}</button></div>
    <div class="vc2"><b>${full?'100%':pct?v.disc+'%':'− '+brl(v.disc)}</b><span>${full?'bolsa integral':!pct&&one?`paga ${brl(Math.max(0,ref-v.disc))}`:'de desconto no '+c.item}</span></div>
    <div class="vc3"><span>${v.mode==='liberado'?`${ic('users',13)}Qualquer pessoa`:`${ic('lock',13)}${esc(v.email)}`}</span><span>${v.uses}${v.limit?' de '+v.limit:''} ${(v.limit||v.uses)===1?'uso':'usos'}</span></div>
-   <div class="vc4 ${exp?'bad':''}">${v.from&&inDays(v.from)>0?`Começa em ${dBR(v.from)}${v.exp?' · vale até '+dBR(v.exp):''}`:v.exp?(exp?`Expirou em ${dBR(v.exp)}`:`Vale até ${dBR(v.exp)}`):'Nunca expira'}</div></article>`;}).join('')}</div>`:`<div class="mempty"><p>Nenhum voucher.</p><span>${c.vazio}</span></div>`}</section>`;
+   <div class="vc4 ${exp?'bad':''}">${v.from&&inDays(v.from)>0?`Começa em ${dBR(v.from)}${v.exp?' · vale até '+dBR(v.exp):''}`:v.exp?(exp?`Expirou em ${dBR(v.exp)}`:`Vale até ${dBR(v.exp)}`):'Nunca expira'}</div></article>`;}).join('')}</div>`:`<div class="mempty"><p>Nenhum cupom.</p><span>${c.vazio}</span></div>`}</section>`;
 };
 
 /* ---------- diálogo de ingresso ---------- */
@@ -159,9 +159,9 @@ function vDisc(v,price){return v.type==='pct'?Math.min(price,Math.round(price*v.
 function regCalc(e,st,m){
  const t=e.tickets.find(x=>x.id===st.tk),base=t?tkPrice(e,t):0,code=(st.vc||'').trim().toUpperCase(),vc=code?e.vouchers.find(x=>x.code===code):null;
  let err='',disc=0;
- if(code&&!vc)err='Voucher não encontrado neste evento';
+ if(code&&!vc)err='Cupom não encontrado neste evento';
  else if(vc&&evVchBlock(vc))err=evVchBlock(vc);else if(vc&&vc.exp&&inDays(vc.exp)<0)err=`Expirou em ${dBR(vc.exp)}`;
- else if(vc&&vc.mode==='especifico'&&m&&vc.email!==m.e)err=`Este voucher é só para ${vc.email}`;
+ else if(vc&&vc.mode==='especifico'&&m&&vc.email!==m.e)err=`Este cupom é só para ${vc.email}`;
  else if(vc)disc=vDisc(vc,base);
  const adds=[...st.buy].map(id=>itById(e,id)).filter(i=>i&&!(t&&t.incl.includes(i.id))),add=adds.reduce((a,i)=>a+(+i.price||0),0);
  return {t,base,vc,code,disc,err,adds,add,val:base-disc,tot:base-disc+add};
@@ -169,7 +169,7 @@ function regCalc(e,st,m){
 function regTotHtml(e,c){
  if(!evMoney(e)&&!c.add)return '';
  const rows=[];if(c.t&&e.paid)rows.push(`<span>${esc(c.t.n)}</span><b>${brl(c.base)}</b>`);
- if(c.disc)rows.push(`<span>Voucher ${esc(c.code)}${c.vc&&c.vc.type==='pct'?' ('+c.vc.disc+'%)':''}</span><b>− ${brl(c.disc)}</b>`);
+ if(c.disc)rows.push(`<span>Cupom ${esc(c.code)}${c.vc&&c.vc.type==='pct'?' ('+c.vc.disc+'%)':''}</span><b>− ${brl(c.disc)}</b>`);
  if(c.add)rows.push(`<span>${c.adds.length} ${c.adds.length===1?'compra adicional':'compras adicionais'}</span><b>${brl(c.add)}</b>`);
  return `<div class="tg-tot">${rows.map(r=>`<div>${r}</div>`).join('')}<div class="tt"><span>Total</span><b>${c.tot?brl(c.tot):'Gratuito'}</b></div></div>`;
 }
@@ -196,7 +196,7 @@ Object.assign(A,{
   const email=()=>($('#rgE').value||'').trim().toLowerCase();
   const calc=()=>{const ps=prods(),tl=ps.filter(p=>p.k==='t'&&qty(p)),il=ps.filter(p=>p.k==='i'&&qty(p)),nT=tl.reduce((a,p)=>a+qty(p),0),nI=il.reduce((a,p)=>a+qty(p),0),tkTot=tl.reduce((a,p)=>a+p.price*qty(p),0),itTot=il.reduce((a,p)=>a+p.price*qty(p),0),
     code=st.vc.trim().toUpperCase(),vc=code?e.vouchers.find(x=>x.type!=='q'&&x.code===code):null;let err='',vd=0;
-   if(code&&!vc)err='Voucher não encontrado neste evento';else if(vc&&vc.exp&&inDays(vc.exp)<0)err=`Expirou em ${dBR(vc.exp)}`;else if(vc&&vc.mode==='especifico'&&vc.email!==email())err=`Este voucher é só para ${vc.email}`;else if(vc)vd=vDisc(vc,tkTot);
+   if(code&&!vc)err='Cupom não encontrado neste evento';else if(vc&&vc.exp&&inDays(vc.exp)<0)err=`Expirou em ${dBR(vc.exp)}`;else if(vc&&vc.mode==='especifico'&&vc.email!==email())err=`Este cupom é só para ${vc.email}`;else if(vc)vd=vDisc(vc,tkTot);
    /* desconto por quantidade: entra sozinho e não soma com o código; vale o maior */
    const qv=e.vouchers.find(x=>x.type==='q'&&!evVchBlock(x)&&!(x.exp&&inDays(x.exp)<0)),qd=qv?Math.round(tkTot*vchQtdPct(qv.faixas,nT))/100:0,auto=!err&&qd>vd;if(auto)vd=qd;
    const base=Math.round((tkTot-vd+itTot)*100)/100,disc=mny?posDisc(st,base):0;
@@ -205,7 +205,7 @@ Object.assign(A,{
    ${adds.length?`<div class="chips pos-cats">${[['all','Todos'],['t','Ingressos'],['i','Compras adicionais']].map(([v,l])=>`<button type="button" class="chipf ${v==='all'?'on':''}" data-pc="${v}">${l}</button>`).join('')}</div>`:''}<div class="pos-g" id="posG"></div></div>
    <aside class="pos-r"><p class="fl">Carrinho</p><div id="evCart"></div>
     ${mny?`<div style="margin-top:14px">${posPayHtml(st)}</div>`:''}
-    ${e.paid?`<p class="fl" style="margin-top:14px">Voucher <small>opcional</small></p><div class="pos-disc"><input id="rv" class="mono" placeholder="Código do voucher" autocomplete="off" style="text-transform:uppercase"></div><small class="hint" id="rvH"></small>`:''}
+    ${e.paid?`<p class="fl" style="margin-top:14px">Cupom <small>opcional</small></p><div class="pos-disc"><input id="rv" class="mono" placeholder="Código do cupom" autocomplete="off" style="text-transform:uppercase"></div><small class="hint" id="rvH"></small>`:''}
     <p class="fl" style="margin-top:14px">Comprador</p><div class="pos-buy"><div class="pos-disc"><input id="rgN" placeholder="Nome e sobrenome" autocomplete="off"></div><div class="pos-disc"><input id="rgE" type="email" placeholder="E-mail" autocomplete="off"></div><div class="pos-disc"><input id="rgP" type="tel" placeholder="Telefone com DDD" autocomplete="off"></div><div class="pos-disc"><input id="rgD" placeholder="CPF (opcional)" inputmode="numeric" autocomplete="off"></div></div><small class="hint" id="rgEh">Os ingressos e os QR Codes vão para este e-mail.</small>
     <div id="posTot" class="pos-tot"></div></aside></div>
    <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" id="evPosOk" data-a="evRegDo">Confirmar venda</button></div>`,'xl pos-dlg');
@@ -214,9 +214,9 @@ Object.assign(A,{
    $('#posG').innerHTML=l.length?l.map(p=>{const n=qty(p);return `<button type="button" class="pos-p ${n?'in':''}" data-add="${p.k}|${p.id}" ${p.off?'disabled':''}><span class="ax-kt" style="--k:${POS_COR[p.k]};--s:44px">${ic(p.ic,20)}</span><span class="dkt"><b>${esc(p.n)}</b><span>${esc(p.sub)||'&nbsp;'}</span></span><b class="fd-v">${p.price?brl(p.price):'Grátis'}</b>${n?`<em class="pos-badge">${n}</em>`:`<span class="pos-plus">${ic('plus',13,2.4)}</span>`}</button>`;}).join(''):'<div class="mempty"><p>Nada encontrado.</p></div>';};
   const paintC=()=>{const c=calc(),ps=prods().filter(p=>qty(p));
    $('#evCart').innerHTML=ps.length?`<div class="pos-cart">${ps.map(p=>`<div class="pos-ln"><span class="dkt"><b>${esc(p.n)}</b><span>${p.price?brl(p.price)+' cada':'Grátis'}</span></span><span class="pos-q"><button type="button" data-q="${p.k}|${p.id}|-1" aria-label="Menos">${ic('minus',12,2.4)}</button><b>${qty(p)}</b><button type="button" data-q="${p.k}|${p.id}|1" aria-label="Mais">${ic('plus',12,2.4)}</button></span><b class="fd-v">${brl(p.price*qty(p))}</b><button type="button" class="ibtn sm" data-rm="${p.k}|${p.id}" aria-label="Tirar ${esc(p.n)}">${ic('x',12)}</button></div>`).join('')}</div>`:`<div class="pos-empty">${ic('ticket',18)}<span>Toque nos ingressos para adicionar.</span></div>`;
-   const rows=[];if(mny&&c.nT)rows.push(`<div><span>Subtotal</span><b>${brl(c.tkTot+c.itTot)}</b></div>`);if(c.vd)rows.push(`<div><span>${c.auto?'Desconto por quantidade ('+vchQtdPct(c.vc.faixas,c.nT)+'%)':'Voucher '+esc(c.code)}</span><b>− ${brl(c.vd)}</b></div>`);if(c.disc)rows.push(`<div><span>Desconto</span><b>− ${brl(c.disc)}</b></div>`);
+   const rows=[];if(mny&&c.nT)rows.push(`<div><span>Subtotal</span><b>${brl(c.tkTot+c.itTot)}</b></div>`);if(c.vd)rows.push(`<div><span>${c.auto?'Desconto por quantidade ('+vchQtdPct(c.vc.faixas,c.nT)+'%)':'Cupom '+esc(c.code)}</span><b>− ${brl(c.vd)}</b></div>`);if(c.disc)rows.push(`<div><span>Desconto</span><b>− ${brl(c.disc)}</b></div>`);
    $('#posTot').innerHTML=rows.join('')+(mny?`<div class="big"><span>Total · ${st.m}</span><b>${c.nT?brl(c.tot):"—"}</b></div>`:`<div class="big"><span>Inscrições</span><b>${c.nT}</b></div>`);
-   const rv=$('#rv'),h=$('#rvH');if(rv){rv.classList.toggle('bad',!!c.err&&!!c.code);h.textContent=c.auto?(st.vc.trim()?'O desconto por quantidade é maior: vale só ele.':'Desconto por quantidade aplicado.'):c.code?(c.err||'Voucher aplicado.'):'';}
+   const rv=$('#rv'),h=$('#rvH');if(rv){rv.classList.toggle('bad',!!c.err&&!!c.code);h.textContent=c.auto?(st.vc.trim()?'O desconto por quantidade é maior: vale só ele.':'Desconto por quantidade aplicado.'):c.code?(c.err||'Cupom aplicado.'):'';}
    const ok=$('#evPosOk');ok.disabled=!c.nT;ok.textContent=c.nT?(mny?`Confirmar venda · ${brl(c.tot)}`:`Confirmar ${c.nT===1?'inscrição':c.nT+' inscrições'}`):'Confirmar venda';};
   const act=d=>{const [k,id,dl]=String(d.add||d.q||d.rm||'').split('|'),m=k==='t'?st.tk:st.buy;
    if(d.pc!=null){st.cat=d.pc;$$('.pos-cats .chipf').forEach(x=>x.classList.toggle('on',x.dataset.pc===d.pc));}
@@ -243,7 +243,7 @@ Object.assign(A,{
   if($('#rgD').value.trim()&&doc.length!==11&&fail('#rgD','O CPF tem 11 números'))return;
   if(past(e)){toast('O evento já terminou. Não dá mais para vender no balcão.');return;}
   if(c.code&&c.err){toast(c.err);return;}
-  if(mny&&c.base>0&&c.tot<=0){toast('O desconto não pode ser igual ao total. Para cortesia, use um voucher de bolsa integral.');return;}
+  if(mny&&c.base>0&&c.tot<=0){toast('O desconto não pode ser igual ao total. Para cortesia, use um cupom de bolsa integral.');return;}
   b.classList.add('busy');
   setTimeout(()=>{const units=[];c.tl.forEach(p=>{for(let k=0;k<st.tk[p.id];k++)units.push(D._tks.find(t=>t.id===p.id));});
    const buyIds=[];c.il.forEach(p=>{for(let k=0;k<st.buy[p.id];k++)buyIds.push(p.id);});

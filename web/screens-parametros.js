@@ -64,7 +64,7 @@ const SPAR=[
 ].map(p=>({...p,val:p.def}));
 
 function spReceiptRender(tpl){
- const D={igreja:'Alva Sede',cnpj:'12.345.678/0001-90',loja:'Loja Alva Sede',pdv:'PDV-SEDE-01',numero:'PDV-SEDE-01-000123',data:'30/09/2026',hora:'17:42',subtotal:'R$ 105,00',voucher:'Voucher BEMVINDO10   − R$ 10,50',desconto:'',total:'R$ 94,50',pagamento:'Pix R$ 40,00 · Cartão crédito R$ 54,50'},
+ const D={igreja:'Alva Sede',cnpj:'12.345.678/0001-90',loja:'Loja Alva Sede',pdv:'PDV-SEDE-01',numero:'PDV-SEDE-01-000123',data:'30/09/2026',hora:'17:42',subtotal:'R$ 105,00',voucher:'Cupom BEMVINDO10   − R$ 10,50',desconto:'',total:'R$ 94,50',pagamento:'Pix R$ 40,00 · Cartão crédito R$ 54,50'},
   IT=[{qtd:1,nome:'Livro · Uma vida com propósito',valor:'R$ 49,00'},{qtd:2,nome:'Caneca Alva',valor:'R$ 56,00'}];
  let o=String(tpl).replace(/\{\{#itens\}\}\n?([\s\S]*?)\{\{\/itens\}\}\n?/g,(_,b)=>IT.map(i=>b.replace(/\{\{qtd\}\}/g,i.qtd).replace(/\{\{nome\}\}/g,i.nome).replace(/\{\{valor\}\}/g,i.valor).replace(/\n$/,'')).join('\n')+'\n');
  return o.split('\n').filter(l=>!(/^\{\{(voucher|desconto)\}\}$/.test(l.trim())&&!D[l.trim().slice(2,-2)])).map(l=>l.replace(/\{\{(\w+)\}\}/g,(m,k)=>k in D?D[k]:m)).join('\n');}

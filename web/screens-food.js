@@ -38,7 +38,7 @@ const foodOrigin=s=>s.app?'App':s.totemNo?'Totem':s.pdv?'PDV':'Balcão';
 function foodSeedItems(k,si){const st=FOOD_STORES[k];st.items.forEach((it,i)=>{if(i<4){it.totem=true;it.totemCode='TT-'+(si+1)+String(i+1).padStart(2,'0');}});if(st.items[2])st.items[2].stock=-2;}
 FOOD_SALES.forEach((s,i)=>{if(s.method!=='Dinheiro'&&i%2===0)s.totemNo='T-'+String(2000+i);});
 Object.keys(FOOD_STORES).forEach((k,si)=>foodSeedItems(k,si));
-const FOOD_DIV_T={neg:['Estoque negativo','bad','alert'],line:['Linha sem item','warn','box'],price:['Preço diferente','info','tag'],voucher:['Voucher acima do limite','warn','ticket']};
+const FOOD_DIV_T={neg:['Estoque negativo','bad','alert'],line:['Linha sem item','warn','box'],price:['Preço diferente','info','tag'],voucher:['Cupom acima do limite','warn','ticket']};
 const FOOD_DIV={};
 function foodDivSeed(k){const st=FOOD_STORES[k],a=st.items[2],b=st.items[4]||st.items[0],m=x=>(x/100).toLocaleString('pt-BR',{minimumFractionDigits:2});
  return [

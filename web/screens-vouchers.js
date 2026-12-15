@@ -29,27 +29,27 @@ function vchPage(k){
  const list=all.filter(v=>(st==='all'||(st==='ativo'&&vchStatus(v)[0]==='Ativo')||(st==='pausado'&&v.paused)||(st==='vencido'&&['Vencido','Esgotado'].includes(vchStatus(v)[0])))&&(!q||norm(v.code+' '+v.name).includes(q)));
  const ativos=all.filter(v=>vchStatus(v)[0]==='Ativo');
  const cnt=x=>all.filter(v=>x==='all'||(x==='ativo'&&vchStatus(v)[0]==='Ativo')||(x==='pausado'&&v.paused)||(x==='vencido'&&['Vencido','Esgotado'].includes(vchStatus(v)[0]))).length;
- return foodHead(k,'Vouchers',vchNote[k],`<button class="btn pri" data-a="vchNew" data-v="${k}">${ic('plus',15,2.2)}Novo voucher</button>`)+
+ return foodHead(k,'Cupons',vchNote[k],`<button class="btn pri" data-a="vchNew" data-v="${k}">${ic('plus',15,2.2)}Novo cupom</button>`)+
   foodKpis([['Ativos',ativos.length,'valem agora'],['Usos',all.reduce((n,v)=>n+v.uses,0),'desde o início'],['Desconto concedido',foodMoney(all.reduce((n,v)=>n+v.disc,0)),'em todas as campanhas'],['Vencem em 7 dias',all.filter(in7).length,'confira a validade',all.some(in7)?'var(--st-sol)':'']])+
   `<section class="card mtab rise" style="--d:2"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="foodSearch" value="${esc(S.foodQuery)}" placeholder="Buscar por código ou campanha" autocomplete="off"></label>${foodChips('vchSt',st,[['all','Todos',cnt('all')],['ativo','Ativos',cnt('ativo')],['pausado','Pausados',cnt('pausado')],['vencido','Vencidos e esgotados',cnt('vencido')]])}</div>
-  ${list.length?`<div class="trow fd-vc thead"><span>Código</span><span>Campanha</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Situação</span><span></span></div>${list.map(v=>{const [sl,sk]=vchStatus(v);return `<div class="trow fd-vc" data-a="vchEdit" data-v="${k}|${v.id}"><span class="vc-code">${esc(v.code)}</span><span class="dkt"><b>${esc(v.name)}</b></span><span>${vchValue(v)}</span><span>${v.to?'até '+dBR(v.to).slice(0,5)+(in7(v)?' · '+foodPill('em breve','warn'):''):'sem data final'}</span><span>${v.uses}${v.limit!=null?' de '+v.limit:''}</span><span>${foodPill(sl,sk)}</span><span class="vc-act"><button class="btn sec sm" data-a="vchToggle" data-v="${k}|${v.id}">${v.paused?'Ativar':'Pausar'}</button></span></div>`;}).join('')}`:foodEmpty('Nenhum voucher corresponde ao filtro.')}</section>`;
+  ${list.length?`<div class="trow fd-vc thead"><span>Código</span><span>Campanha</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Situação</span><span></span></div>${list.map(v=>{const [sl,sk]=vchStatus(v);return `<div class="trow fd-vc" data-a="vchEdit" data-v="${k}|${v.id}"><span class="vc-code">${esc(v.code)}</span><span class="dkt"><b>${esc(v.name)}</b></span><span>${vchValue(v)}</span><span>${v.to?'até '+dBR(v.to).slice(0,5)+(in7(v)?' · '+foodPill('em breve','warn'):''):'sem data final'}</span><span>${v.uses}${v.limit!=null?' de '+v.limit:''}</span><span>${foodPill(sl,sk)}</span><span class="vc-act"><button class="btn sec sm" data-a="vchToggle" data-v="${k}|${v.id}">${v.paused?'Ativar':'Pausar'}</button></span></div>`;}).join('')}`:foodEmpty('Nenhum cupom corresponde ao filtro.')}</section>`;
 }
 function vchForm(k,id,esc_){
  /* esc_ = escopo fora dos módulos de venda (turma, evento): { list, sub, done, codigo (abre o formulário com código) } */
  const list=esc_?esc_.list:VCH[k],temCod=!esc_||!!esc_.codigo;
  const v=id?list.find(x=>x.id===id):{code:'',name:'',type:esc_?'q':'p',value:'',from:FOOD_DATE,to:'',limit:null};
  let type=v.type;const val0=id&&type!=='q'?(v.type==='p'?v.value:v.value/100):'',F=(v.faixas||[{min:2,pct:10},{min:4,pct:15}]).map(f=>({...f}));
- openDlg(`${dlgHead(id?'Editar voucher':'Novo voucher',esc_?esc_.sub:'O código vale só neste módulo. Para tirar de circulação, pause.')}<form class="fgrid" id="vchF" novalidate style="grid-template-columns:1fr 1fr">
+ openDlg(`${dlgHead(id?'Editar cupom':'Novo cupom',esc_?esc_.sub:'O código vale só neste módulo. Para tirar de circulação, pause.')}<form class="fgrid" id="vchF" novalidate style="grid-template-columns:1fr 1fr">
   ${!id&&temCod&&esc_?`<div class="fld wide"><span class="fl">Tipo</span><div class="chips">${[['c','Com código'],['q','Por quantidade']].map(([t,l])=>`<button type="button" class="chipf ${(type==='q')===(t==='q')?'on':''}" data-vk="${t}">${l}</button>`).join('')}</div></div>`:''}
   <label class="fld wide" data-só="c"><span class="fl">Código</span><input name="code" class="mono" value="${esc(v.code)}" maxlength="20" placeholder="Ex.: PASCOA10" autocomplete="off" style="text-transform:uppercase" ${id?'readonly':''}><span class="err"></span></label>
   <label class="fld wide"><span class="fl">Campanha</span><input name="name" value="${esc(v.name)}" maxlength="40" placeholder="Ex.: Páscoa · 10%" autocomplete="off"><span class="err"></span></label>
   <div class="fld" data-só="c"><span class="fl">Desconto</span><div class="pos-disc"><div class="segc"><button type="button" data-vt="v" aria-pressed="${type==='v'}">R$</button><button type="button" data-vt="p" aria-pressed="${type!=='v'}">%</button></div><input name="disc" type="number" min="1" step="any" inputmode="decimal" placeholder="0" value="${val0}"></div><span class="hint" id="vchVh"></span><span class="err"></span></div>
-  <label class="fld" data-só="c"><span class="fl">Limite de usos <small>opcional</small></span><input name="limit" type="number" min="1" inputmode="numeric" placeholder="Sem limite" value="${v.limit==null?'':v.limit}"><span class="hint">Cada venda com o voucher conta um uso.</span></label>
+  <label class="fld" data-só="c"><span class="fl">Limite de usos <small>opcional</small></span><input name="limit" type="number" min="1" inputmode="numeric" placeholder="Sem limite" value="${v.limit==null?'':v.limit}"><span class="hint">Cada venda com o cupom conta um uso.</span></label>
   <div class="fld wide" data-só="q"><span class="fl">Faixas por quantidade</span><div id="vchFx"></div><span class="hint">Entra sozinho, sem código. A última faixa é o teto. Não soma com outro voucher: vale o maior.</span><span class="err"></span></div>
   <label class="fld"><span class="fl">Vale a partir de</span><input name="from" type="date" value="${v.from}"></label>
   <label class="fld"><span class="fl">Vale até <small>opcional</small></span><input name="to" type="date" value="${v.to||''}"></label>
   <p class="hint" data-só="c" style="grid-column:1/-1;margin:0">Vale para qualquer pessoa que tiver o código. O desconto nunca passa do valor da venda.</p>
-  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${id?'Salvar':'Criar voucher'}</button></div></form>`,'sm');
+  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${id?'Salvar':'Criar cupom'}</button></div></form>`,'sm');
  const f=$('#vchF'),hint=()=>{const d=+f.disc.value;$('#vchVh').textContent=type==='p'?(d>=100?'100%: a venda fica gratuita':'De 1% a 100% do valor da venda'):'Em reais; nunca passa do valor da venda';f.disc.max=type==='p'?100:'';};
  const faixas=()=>{$('#vchFx').innerHTML=F.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">A partir de <input class="ens-ni" type="number" min="2" data-fx="${i}|min" value="${x.min}" aria-label="Quantidade"> <input class="ens-ni" type="number" min="1" max="100" data-fx="${i}|pct" value="${x.pct}" aria-label="Percentual"> %${F.length>1?`<button type="button" class="ibtn sm" data-fxrm="${i}" aria-label="Remover faixa">${ic('x',13)}</button>`:''}</div>`).join('')+`<button type="button" class="btn sec sm" data-fxadd="1">${ic('plus',13,2)}Adicionar faixa</button>`;};
  const modo=()=>{$$('#vchF [data-só]').forEach(el=>{el.style.display=(el.dataset['só']==='q')===(type==='q')?'':'none';});};
@@ -62,7 +62,7 @@ function vchForm(k,id,esc_){
  f.addEventListener('input',x=>{x.target.closest('.fld')?.classList.remove('bad');if(x.target.name==='code')x.target.value=x.target.value.toUpperCase().replace(/\s/g,'');if(x.target.dataset.fx){const [i,c]=x.target.dataset.fx.split('|');F[+i][c]=+x.target.value;}hint();});
  const bad=(el,msg)=>{const fl=el.closest('.fld');fl.classList.add('bad');const er=fl.querySelector('.err');if(er)er.textContent=msg;el.focus();};
  f.onsubmit=e=>{e.preventDefault();const q=type==='q',code=q?'AUTOMÁTICO':f.code.value.trim().toUpperCase(),name=f.elements.name.value.trim(),raw=+f.disc.value,from=f.from.value,to=f.to.value,limit=!q&&f.limit.value?parseInt(f.limit.value,10):null;
-  if(!id&&!q){if(!/^[A-Z0-9]{3,20}$/.test(code))return bad(f.code,'3 a 20 letras ou números, sem espaço');if(list.some(x=>x.code===code))return bad(f.code,'Já existe um voucher com esse código neste módulo');}
+  if(!id&&!q){if(!/^[A-Z0-9]{3,20}$/.test(code))return bad(f.code,'3 a 20 letras ou números, sem espaço');if(list.some(x=>x.code===code))return bad(f.code,'Já existe um cupom com esse código neste módulo');}
   if(!id&&q&&list.some(x=>x.type==='q'))return bad(f.elements.name,'Já existe um desconto por quantidade aqui: edite o que existe');
   if(!name)return bad(f.elements.name,'Informe a campanha');
   if(q){const S_=F.slice().sort((a,b)=>a.min-b.min);if(S_.some((x,i)=>!(x.min>=2)||!(x.pct>0&&x.pct<=100)||i&&(x.min===S_[i-1].min||x.pct<=S_[i-1].pct)))return bad($('#vchFx input'),'Quantidades a partir de 2, sem repetir, e o percentual subindo até 100%');F.splice(0,F.length,...S_);}
@@ -71,14 +71,14 @@ function vchForm(k,id,esc_){
   if(!q&&f.limit.value&&!(limit>0))return bad(f.limit,'Maior que zero');
   const d={name,type,value:q?0:type==='p'?Math.round(raw):Math.round(raw*100),from,to,exp:to,limit,faixas:q?F:null};
   if(id)Object.assign(v,d);else list.unshift({id:(k||'q')+'-v'+Date.now(),code,...d,uses:0,disc:0,paused:false,mode:'liberado'});
-  closeDlg();if(esc_&&esc_.done)esc_.done();else render();toast(id?'Voucher salvo':q?'Desconto por quantidade criado':'Voucher '+code+' criado');};
+  closeDlg();if(esc_&&esc_.done)esc_.done();else render();toast(id?'Cupom salvo':q?'Desconto por quantidade criado':'Cupom '+code+' criado');};
 }
 Object.assign(A,{foodOrg:v=>{S.foodOrg=v;render();},vchNew:k=>vchForm(k),vchEdit:v=>{const [k,id]=v.split('|');vchForm(k,id);},
  vchToggle:v=>{const [k,id]=v.split('|'),x=VCH[k].find(y=>y.id===id);x.paused=!x.paused;render();toast(x.paused?x.code+' pausado: sai de circulação':x.code+' ativado');},
  vchSt:v=>{S.vchSt=v;render();}});
 /* menu e páginas: o item Vouchers entra logo depois de Categorias nos quatro módulos */
 ['cafe','rest','shop','social'].forEach(k=>{const grp=NAV.find(g=>g[1].some(i=>i[0]===k));if(!grp)return;const m=grp[1].find(i=>i[0]===k);
- if(m&&!m[3].some(x=>x[0]===k+'-vouchers')){const at=m[3].findIndex(x=>x[0]===k+'-cats');m[3].splice(at<0?m[3].length:at+1,0,[k+'-vouchers','Vouchers']);}});
+ if(m&&!m[3].some(x=>x[0]===k+'-vouchers')){const at=m[3].findIndex(x=>x[0]===k+'-cats');m[3].splice(at<0?m[3].length:at+1,0,[k+'-vouchers','Cupons']);}});
 CAFE_PAGES.vouchers=vchPage;REST_PAGES.vouchers=vchPage;SHOP_PAGES.vouchers=vchPage;SOCIAL_PAGES.vouchers=vchPage;
 /* dados de exemplo do PDV na Loja e no Mercado Social: origem PDV, pagamento dividido, voucher, divergências e código de barras */
 (()=>{const pdvOf={shop:'PDV-SEDE-01',social:'PDV-SOCIAL-01'};
@@ -94,7 +94,7 @@ CAFE_PAGES.vouchers=vchPage;REST_PAGES.vouchers=vchPage;SHOP_PAGES.vouchers=vchP
   });});
  const sh=FOOD_STORES.shop.items;
  FOOD_DIV.shop.push({id:'shop-d4',t:'price',title:`${sh[0].name}: R$ 41,00 cobrado no PDV, R$ ${(sh[0].price/100).toLocaleString('pt-BR',{minimumFractionDigits:2})} no cadastro`,sub:'O operador mudou o preço à mão no PDV. A venda foi aceita; confira qual vale.',item:sh[0].id},
-  {id:'shop-d5',t:'voucher',title:'UNICO50 usado 2 vezes (limite 1)',sub:'Dois PDVs usaram o voucher enquanto estavam sem internet. As duas vendas foram aceitas.'});
+  {id:'shop-d5',t:'voucher',title:'UNICO50 usado 2 vezes (limite 1)',sub:'Dois PDVs usaram o cupom enquanto estavam sem internet. As duas vendas foram aceitas.'});
 })();
 /* voucher de evento: ainda não vale ou esgotado (os novos campos "vale a partir de" e "limite de usos") */
-const evVchBlock=v=>v.from&&inDays(v.from)>0?'Este voucher ainda não começou a valer':(v.limit&&v.uses>=v.limit)?'Este voucher já foi usado o máximo de vezes':'';
+const evVchBlock=v=>v.from&&inDays(v.from)>0?'Este cupom ainda não começou a valer':(v.limit&&v.uses>=v.limit)?'Este cupom já foi usado o máximo de vezes':'';

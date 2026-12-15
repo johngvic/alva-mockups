@@ -35,7 +35,7 @@ const AJ=[
   ['De onde vêm a presença e a ocupação das crianças?','Do sistema infantil externo. O check-in e check-out, a etiqueta e a retirada autorizada continuam nesse sistema; o Alva mostra a ocupação e o histórico, que a família também consegue ver.','presença check-in ocupação sistema externo'],
   ['Sala do Kids é a mesma coisa que Sala de Espaços?','Não. A sala do Kids é do ministério infantil; a sala de Espaços é reservável. São cadastros separados.','sala espaço kids reserva']]},
  {id:'agenda',n:'Agenda',ic:'calendar',go:'eventos',lede:'Cultos, eventos, escalas, apresentações e inscrições.',f:[
-  ['Como crio um evento pago?','Em Agenda › Eventos, crie o evento e, em Detalhes, marque a inscrição como Paga. Crie os tipos de ingresso e as compras adicionais (almoço, camiseta…), e use a aba Vouchers para descontos.','evento pago ingresso criar compras adicionais voucher'],
+  ['Como crio um evento pago?','Em Agenda › Eventos, crie o evento e, em Detalhes, marque a inscrição como Paga. Crie os tipos de ingresso e as compras adicionais (almoço, camiseta…), e use a aba Cupons para descontos.','evento pago ingresso criar compras adicionais cupom'],
   ['Onde vejo o dinheiro de um evento?','Em Detalhes do evento há o card Financeiro com três números: arrecadado, líquido e a receber. O detalhe por ingresso, compra, forma de pagamento e desconto fica em Relatórios › Agenda e eventos › Financeiro do evento.','financeiro evento arrecadado líquido receber taxa'],
   ['Como faço o check-in de um evento?','Em Detalhes do evento, escolha o check-in (desabilitado, evento inteiro ou por período). O Alva só acompanha: a entrada é confirmada pela equipe no app do VEM, com leitor de QR.','check-in qr portaria vem'],
   ['Como monto uma escala?','Em Agenda › Escalas, crie o agrupamento do ministério, adicione as datas (ligadas a cultos ou eventos) e monte os blocos com as pessoas. Ao enviar, cada pessoa aceita ou recusa.','escala bloco aceite montar ministério'],
@@ -154,7 +154,7 @@ const AJ_GUIDE={
   ['Siga pelos passos **Programação**, **Local** e **Inscrição**. Em Inscrição, escolha **Paga**.'],
   ['Depois de criado, abra o evento. Em **Detalhes**, crie os **Ingressos** e as **Compras adicionais** (almoço, camiseta…).'],
   ['O card **Financeiro** do evento mostra o **Arrecadado**, o **Líquido** e o **A receber**.','agenda-evento-detalhes','Os três números do evento, em Detalhes.']],
-  tip:'Para dar descontos, use a aba **Vouchers** do evento.'},
+  tip:'Para dar descontos, use a aba **Cupons** do evento.'},
  'agenda|Como funcionam as apresentações de bebês?':{steps:[
   ['Apresentação é um **tipo de evento**, com data própria. Em **Agenda › Eventos**, filtre o **Tipo** por **Apresentação** ou crie um **Novo evento** desse tipo.'],
   ['Abra o evento. Na aba **Bebês** ficam os pedidos das famílias, as vagas e os confirmados.','agenda-bebes-data','A aba Bebês do evento, com o botão Adicionar bebê.'],
@@ -522,10 +522,10 @@ FLW.push(
   lede:'Retiro, conferência e evento especial podem ter inscrição. O evento gratuito e o pago funcionam igual, a diferença é o pagamento.',
   rules:['O evento nasce com as vendas fechadas. A equipe abre quando estiver pronto.','Evento pago precisa de ao menos um ingresso ativo para ser publicado.','Cancela-se a compra inteira, nunca um ingresso isolado.','Com check-in feito em qualquer inscrição, a pessoa não cancela mais.'],
   nodes:[
-   ['s','lider','Prepara o evento','Liga a participação por inscrição, cria os ingressos, itens adicionais e vouchers, e define a política de reembolso e a janela de check-in.'],
+   ['s','lider','Prepara o evento','Liga a participação por inscrição, cria os ingressos, itens adicionais e cupons, e define a política de reembolso e a janela de check-in.'],
    ['s','lider','Abre as vendas','O evento é publicado e a inscrição fica disponível no app.'],
    ['f','Como a pessoa se inscreve',[
-     [['h','Pelo app'],['s','pessoa','Monta o carrinho','Ingressos para si e para outras pessoas, itens adicionais e voucher.'],['s','alva','Grava a compra','Evento gratuito: a inscrição já nasce confirmada. Pago: fica pendente.'],['s','ext','Paga pelo Asaas','Link, Pix ou cartão. O Alva pede a cobrança ao Conectores.'],['s','alva','Confirma a inscrição','Pelo aviso do Asaas, ou pelo job que confere os pagamentos pendentes. Compra vencida sem pagamento expira.']],
+     [['h','Pelo app'],['s','pessoa','Monta o carrinho','Ingressos para si e para outras pessoas, itens adicionais e cupom.'],['s','alva','Grava a compra','Evento gratuito: a inscrição já nasce confirmada. Pago: fica pendente.'],['s','ext','Paga pelo Asaas','Link, Pix ou cartão. O Alva pede a cobrança ao Conectores.'],['s','alva','Confirma a inscrição','Pelo aviso do Asaas, ou pelo job que confere os pagamentos pendentes. Compra vencida sem pagamento expira.']],
      [['h','No balcão'],['s','lider','Vende na hora','A mesma janela da venda rápida da cafeteria e da loja. Nome, e-mail e telefone obrigatórios.'],['s','pessoa','Paga na hora','Pix, cartão ou dinheiro. A equipe pode dar desconto, que nunca zera o total.'],['s','alva','Inscrição já paga','Vende mesmo com as vendas fechadas e acima das vagas, até o fim do último dia do evento.']]]],
    ['s','alva','Envia o ingresso com código','Cada inscrição tem o seu código QR e o seu check-in. Uma compra com 3 ingressos gera 3 inscrições.'],
    ['f','Se a pessoa cancelar',[
@@ -538,7 +538,7 @@ FLW.push(
   nodes:[
    ['f','Quem faz o check-in',[
      [['h','Evento gratuito'],['s','pessoa','Toca em Fazer check-in','No dia e no horário, no app. Registra a presença na hora.']],
-     [['h','Evento pago'],['s','pessoa','Mostra o código do ingresso','No app, no dia e no horário.'],['s','lider','Lê o código ou procura o nome','A equipe lê o QR ou busca por nome, e-mail, telefone, CPF, voucher ou código, e faz o check-in na ficha.']]]],
+     [['h','Evento pago'],['s','pessoa','Mostra o código do ingresso','No app, no dia e no horário.'],['s','lider','Lê o código ou procura o nome','A equipe lê o QR ou busca por nome, e-mail, telefone, CPF, cupom ou código, e faz o check-in na ficha.']]]],
    ['s','alva','Valida e registra','Inscrição confirmada, sem duplicidade e dentro da janela. Se recusar, a tela diz o motivo (já entrou, não confirmada, fora do horário).'],
    ['s','lider','Retira os itens','Almoço, camiseta e outros itens: cada unidade comprada ou inclusa é uma retirada.'],
    ['s','lider','Desfaz, se clicou errado','Só a equipe desfaz, pela ficha da inscrição. A pessoa nunca desfaz.'],
