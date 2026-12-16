@@ -6927,3 +6927,4 @@ button.tag.tg{border:0;cursor:pointer;font:inherit}
 .ens-ok{display:inline-flex;align-items:center;gap:6px;flex:none;width:78px;cursor:pointer;font:500 12.5px/16px var(--font-text);color:var(--ink-muted)}
 .fld .ens-ok input{-webkit-appearance:auto;appearance:auto;width:18px;height:18px;margin:0;padding:0;box-shadow:none;background:none;accent-color:var(--brand);cursor:pointer;flex:none}
 .ens-ok:has(input:checked){color:var(--brand-text);font-weight:700}
+.kd-obs{display:inline-flex;align-items:center;gap:4px;font:400 12px/16px var(--font-text);color:var(--ink-muted)}.kd-obs .ic{color:var(--ink-soft)}

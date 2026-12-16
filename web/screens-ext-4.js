@@ -293,7 +293,7 @@ const cxOut=x=>cxValid(x).filter(e=>e.t==='out'&&!e.xfer).reduce((a,e)=>a+e.v,0)
 const cxXf=x=>cxValid(x).filter(e=>e.xfer).reduce((a,e)=>a+(e.t==='in'?e.v:-e.v),0);
 const cxBal=x=>cxIn(x)-cxOut(x)+cxXf(x)+(x.ini?x.ini.v:0);
 const cxXfer=(from,to,v,d,by)=>{const k=to.main?'Repasse':from.main?'Aporte':'Transferência';cxAdd(from,'out',v,d,k+' para '+(from.ownerId===to.ownerId?to.name:cxOwnerName(to)),k,by,{xfer:true});cxAdd(to,'in',v,d,k+(from.main?' do ':' de ')+(from.ownerId===to.ownerId?from.name:cxOwnerName(from)),k,by,{xfer:true});};
-const cxOwnerName=x=>x.ownerType==='zel'?((zJob(x.ownerId)||{}).n||'Trabalho'):x.ownerType==='min'?'Ministério de '+((mnById(x.ownerId)||{}).n||'—'):((eById(x.ownerId)||{}).t||'Evento');
+const cxOwnerName=x=>x.ownerName?x.ownerName:x.ownerType==='zel'?((zJob(x.ownerId)||{}).n||'Trabalho'):x.ownerType==='min'?'Ministério de '+((mnById(x.ownerId)||{}).n||'—'):((eById(x.ownerId)||{}).t||'Evento');
 const cxOwnerKind=x=>x.ownerType==='zel'?'Trabalho':x.ownerType==='min'?'Ministério':((eById(x.ownerId)||{}).kind==='culto'?'Culto':'Evento');
 const cxNew=(type,id,name,o={})=>{const x={id:'cx'+(++_cxid),ownerType:type,ownerId:id,name,main:!!o.main,status:o.status||'aberto',closedAt:o.closedAt||'',entries:[]};CAIXAS.push(x);return x;};
 const cxAdd=(x,t,v,d,desc,cat,by,o={})=>{x.entries.push(Object.assign({id:'ce'+(++_cxe),t,v:Math.round(v*100),d,desc,cat,by:by||'Rafael Pereira'},o));return x;};
@@ -370,7 +370,9 @@ function cxEncAsk(c,dest,bal){c.closeReq={dest,bal,by:ME_NAME,d:myTd()};
  if(typeof APROVS!=='undefined')APROVS.push(AP('enc','Encerramento · '+cxOwnerName(c),bal/100,myTd(),ME_NAME,{cxid:c.id,dest,why:(bal>0?'Sobra '+cxMoney(bal)+' para '+cxEncDestName(c,dest):'Sem sobra a destinar')+(cxVerbaOk(c)?' · a verba não usada expira':'')}));}
 /* dá baixa no adiantamento: o que foi gasto com o caixa é a prestação de contas; o resto volta para a igreja primeiro */
 function cxAdvSettle(c,v){const usedC=cxAdvs(c).filter(y=>y.st==='prestado').reduce((a,y)=>a+y.used,0),free=Math.max(0,cxGastoCx(c)-usedC);v.used=Math.min(v.v,free);v.st='prestado';v.at=myTd();return v.v-v.used;}
-function cxEncApprove(a){const c=CAIXAS.find(x=>x.id===a.cxid);if(!c)return;cxAdvs(c).filter(v=>v.st==='aberto').forEach(v=>cxAdvSettle(c,v));const t=myTd(),bal=cxBal(c),dest=a.dest||'';
+/* adiantamento sem prestação de contas trava o encerramento: a baixa vem antes, o encerramento não baixa sozinho (FIN-P-187 e 206) */
+const cxAdvPend=c=>cxAdvs(c).filter(v=>v.st==='aberto');
+function cxEncApprove(a){const c=CAIXAS.find(x=>x.id===a.cxid);if(!c||cxAdvPend(c).length)return;const t=myTd(),bal=cxBal(c),dest=a.dest||'';
  if(bal>0){if(String(dest).startsWith('to:')){const to=CAIXAS.find(x=>x.id===dest.slice(3));if(to)cxXfer(c,to,bal/100,t,'Financeiro');}else if(dest==='church')cxAdd(c,'out',bal/100,t,'Repasse à igreja no encerramento','Repasse','Financeiro');}
  cxVerbas(c).forEach(v=>{if(v.st==='aprovada')v.st='expirada';});c.status='encerrado';c.closedAt=t;c.closeReq=null;}
 function cxEncReject(a,why){const c=CAIXAS.find(x=>x.id===a.cxid);if(c){c.closeReq=null;c.closeNote=why||'';}}
@@ -514,6 +516,13 @@ for(const k of ['nav','mnOpen','mnTab','evOpen','evTab']){const base=A[k];if(bas
  const rj=EVTS.find(e=>e.t==='Retiro de Jovens 2026');if(rj){const p=cxNew('evt',rj.id,'Caixa principal',{main:true});cxVerbaAdd(p,3000,'2026-09-05','Rafael Pereira','aprovada','Orçamento do retiro');cxAdd(p,'out',1500,'2026-09-12','Sinal da chácara','Hospedagem','Isabela Rocha',{file:'contrato-chacara.pdf',pay:'bolso',st:'conferir'});}
  const cmi=EVTS.find(e=>e.t==='Conferência Missões');if(cmi)cxNew('evt',cmi.id,'Caixa principal',{main:true});
  ['Jovens e Adolescentes','Eventos'].forEach(n=>{const id=mi(n);if(id)cxNew('min',id,'Caixa principal',{main:true});});
+ /* exemplos fictícios: caixas de dono excluído ou inativado, que aguardam o Financeiro fechar */
+ const orf=(type,id,ownerName,wait)=>Object.assign(cxNew(type,id,'Caixa principal',{main:true}),{ownerName,wait});
+ {const p=orf('evt','x-noite','Noite de Talentos 2026','Evento excluído');cxAdd(p,'in',950,'2026-08-22','Ingressos vendidos na porta','Inscrição','Paula Nunes',{fm:'Pix',st:'banco'});cxAdd(p,'out',380,'2026-08-23','Aluguel de iluminação','Serviços','Paula Nunes',{file:'recibo-luz.pdf',pay:'cx',st:'ok'});}
+ {const p=orf('min','x-teatro','Ministério de Teatro','Ministério inativado');cxAdd(p,'in',600,'2026-05-10','Repasse da igreja · figurinos','Repasse da igreja','Rafael Pereira');cxAdd(p,'out',145.5,'2026-06-02','Tecidos','Material','Bruno Castro',{file:'nota-tecidos.pdf',st:'ok'});}
+ {const p=orf('evt','x-cha','Chá de Mulheres 2026','Evento excluído');cxAdd(p,'in',720,'2026-09-03','Convites antecipados','Inscrição','Juliana Reis',{fm:'Pix',st:'banco'});cxAdd(p,'out',210,'2026-09-08','Flores e toalhas','Material','Juliana Reis',{file:'nota-flores.pdf',pay:'cx',st:'ok'});cxAdvs(p).push({id:'adx1',v:40000,d:'2026-09-05',by:'Rafael Pereira',who:'Juliana Reis',due:'2026-10-20',st:'aberto',used:0});}
+ /* pedido de encerramento de evento já realizado, com adiantamento ainda sem prestação de contas */
+ {const p=orf('evt','x-casais','Retiro de Casais 2026','');cxAdd(p,'in',1200,'2026-09-02','Inscrições do retiro','Inscrição','Paula Nunes',{fm:'Pix',st:'banco'});cxAdd(p,'out',500,'2026-09-13','Alimentação do retiro','Alimentação','Paula Nunes',{file:'nota-retiro.pdf',pay:'cx',st:'ok'});cxAdvs(p).push({id:'adx2',v:80000,d:'2026-09-10',by:'Rafael Pereira',who:'Paula Nunes',due:'2026-10-15',st:'aberto',used:0});p.closeReq={dest:'church',bal:70000,by:'Paula Nunes',d:'2026-09-29'};APROVS.push(AP('enc','Encerramento · Retiro de Casais 2026',700,'2026-09-29','Paula Nunes',{cxid:p.id,dest:'church',why:'Sobra R$ 700,00 para a igreja'}));}
 })();
 
 /* ---------- Registrar e concluir encontro: UMA tela para todo encontro (Tiago, 07/11/2026) ----------

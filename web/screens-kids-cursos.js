@@ -20,7 +20,7 @@ const kcInit=()=>{if(S.kc)return S.kc;let n=0;const id=p=>p+(++n);
    L('Noé e a arca','ok',{yt:'https://youtube.com/watch?v=noe-kids',ref:'Gênesis 6:9',vt:'Noé era homem justo, íntegro entre o povo da sua época; ele andava com Deus.',desc:'Deus cuidou de Noé e da família dele.',tips:'Leve bichinhos de pelúcia e monte a arca com as crianças.',files:F('Atividade-arca.pdf','Desenho-para-colorir.pdf')}),
    L('Abraão, amigo de Deus','ok',{ref:'Gênesis 12:1',desc:'Abraão saiu da sua terra porque confiou em Deus.',files:F('Atividade-estrelas.pdf')}),
    L('Moisés e o mar aberto','rev',{yt:'https://youtube.com/watch?v=moises-kids',ref:'Êxodo 14:21',tips:'Use um pano azul para o mar.'}),
-   L('Davi e o gigante','back',{yt:'https://youtube.com/watch?v=davi-kids',ref:'1 Samuel 17:45',why:'O vídeo está fora do ar. Troque o link e salve de novo.'})]),
+   L('Davi e o gigante','back',{yt:'https://youtube.com/watch?v=davi-kids',ref:'1 Samuel 17:45',why:'O vídeo está fora do ar. Troque o link e salve de novo.'})],{cover:'capa.jpg'}),
   C('Jesus, meu amigo','Maternal · 3 e 4 anos','Histórias curtas da vida de Jesus.',true,[
    L('Jesus nasceu','ok',{ref:'Lucas 2:11',files:F('Presepio-de-papel.pdf')}),
    L('Jesus acalma a tempestade','ok',{yt:'https://youtube.com/watch?v=tempestade-kids',ref:'Marcos 4:39'}),
@@ -38,8 +38,8 @@ const kcOnAir=c=>c.on&&c.ls.some(l=>l.st==='ok'||l.st==='rev');
 const kcReview=c=>c.ls.some(l=>l.st==='rev'||l.st==='wait');
 const kcPill=c=>!c.on?sxPill('Inativo','var(--ink-muted)','var(--surface-2)'):kcOnAir(c)?sxPill('No ar','var(--st-int)','var(--st-int-bg)'):sxPill('Aguardando o Ensino','var(--st-ace)','var(--st-ace-bg)');
 const kcSum=l=>{const p=[];if(l.yt)p.push(`${ic('play',11)}Vídeo`);if(l.files.length)p.push(`${ic('file',11)}${l.files.length} arquivo${l.files.length===1?'':'s'}`);if(l.ref)p.push(esc(l.ref));if(l.tips)p.push('Dicas para a equipe');return p.length?p.join(' · '):'<span class="soft">Só o título</span>';};
-/* a lista não traz a capa, e o curso só traz o id do arquivo: o ícone fica no lugar */
-const kcCover=(c,s)=>`<span class="htile kc-cv" style="--s:${s}px">${ic('book',Math.round(s/2.3))}</span>`;
+/* a capa vem como endereço temporário (coverUrl) na lista e no curso; sem capa, o ícone do livro */
+const kcCover=(c,s)=>c.cover?`<span class="htile kc-cv" style="--s:${s}px;background:linear-gradient(135deg,var(--tone-ceu),var(--tone-salvia))" role="img" aria-label="Capa"></span>`:`<span class="htile kc-cv" style="--s:${s}px">${ic('book',Math.round(s/2.3))}</span>`;
 
 /* ---------- lista ---------- */
 function kcLista(){
@@ -71,7 +71,7 @@ function kcCurso(){
 /* ---------- curso: criar e editar ---------- */
 function kcCursoDlg(c){
  const novo=!c,o=c||{n:'',cat:'',desc:'',cert:false,cover:''};let cover=o.cover;
- const cv=()=>cover?`<div class="ct-file">${fTile(cover,38)}<span class="dkt"><b>Capa enviada</b></span><button type="button" class="ibtn sm" id="kcCvX" aria-label="Tirar a capa">${ic('x',13)}</button></div>`:`<div class="ct-drop" id="kcCvUp">${ic('upload',18)}<span><b>Capa do curso</b><small>Clique para enviar · JPG ou PNG</small></span></div>`;
+ const cv=()=>cover?`<div class="ct-file">${fTile(cover,38)}<span class="dkt"><b>Capa atual</b></span><button type="button" class="ibtn sm" id="kcCvX" aria-label="Tirar a capa">${ic('x',13)}</button></div>`:`<div class="ct-drop" id="kcCvUp">${ic('upload',18)}<span><b>Capa do curso</b><small>Clique para enviar · JPG ou PNG</small></span></div>`;
  const d=openDlg(dlgHead(novo?'Novo curso':'Editar curso',novo?'Do Ministério Kids e só para ele. Vai para a análise do Ensino junto com as aulas.':esc(o.n))
  +`<form class="fgrid one" novalidate>${sxF('Nome',`<input id="kcN" value="${esc(o.n)}" maxlength="150" autocomplete="off">`)}
   ${sxF('Categoria <small>opcional</small>',`<input id="kcC" value="${esc(o.cat)}" maxlength="60" placeholder="Ex.: Histórias bíblicas" autocomplete="off">`)}
@@ -91,7 +91,7 @@ function kcCursoDlg(c){
 const kcCnt=(el,max)=>{const s=el.closest('.fld').querySelector('.kc-n');if(s)s.textContent=`${el.value.length}/${max}`;};
 function kcAulaDlg(lid){
  const c=kcCur(),l=lid&&c.ls.find(x=>x.id===lid),novo=!l,o=l||{t:'',desc:'',yt:'',ref:'',vt:'',tips:'',files:[],st:'wait'},files=o.files.map(f=>({...f}));
- const fl=()=>files.length?files.map((f,i)=>`<div class="ct-file">${fTile(f.n,38)}<span class="dkt"><b>${esc(f.n)}</b></span><button type="button" class="ibtn sm" data-kf="${i}" aria-label="Remover ${esc(f.n)}">${ic('x',13)}</button></div>`).join('')+(files.length<10?`<button type="button" class="btn ghost sm" data-kup style="margin-top:8px">${ic('upload',13)}Enviar mais</button>`:'<p class="hint" style="margin:8px 0 0">Limite de 10 arquivos por aula.</p>')
+ const fl=()=>files.length?files.map((f,i)=>`<div class="ct-file">${fTile(f.n,38)}<span class="dkt"><b>${esc(f.n)}</b></span><button type="button" class="ibtn sm" data-kf="${i}" aria-label="Remover ${esc(f.n)}">${ic('x',13)}</button></div>`).join('')+(files.length<20?`<button type="button" class="btn ghost sm" data-kup style="margin-top:8px">${ic('upload',13)}Enviar mais</button>`:'<p class="hint" style="margin:8px 0 0">Limite de 20 arquivos por aula.</p>')
   :`<div class="ct-drop" data-kup>${ic('upload',18)}<span><b>Atividade, desenho ou música</b><small>Clique para enviar · PDF, imagem ou MP3</small></span></div>`;
  const note=o.st==='ok'?['var(--st-sol)','Esta aula está no ar.','Ao salvar, ela volta para a análise do Ensino e segue em uso já com a mudança.']
   :o.st==='back'?['var(--st-rec)','Inativada pelo Ensino.',o.why||'Corrija e salve: ela volta para a análise.']

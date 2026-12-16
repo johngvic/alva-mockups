@@ -56,7 +56,7 @@ const AJ=[
  {id:'rest',n:'Restaurante',ic:'chef',go:'rest-vis',lede:'Itens, vendas e caixa do restaurante.',f:[
   ['O Restaurante e a Cafeteria se misturam?','Não. Cada um tem menu, permissão, dados e relatórios próprios, porque quem opera cada um é diferente.','restaurante cafeteria separado permissão'],
   ['Como vejo o que foi vendido no dia?','No Caixa diário, que mostra as vendas válidas do dia. As vendas podem ser Concluídas, Canceladas ou Estornadas, com meio de pagamento (Pix, Cartão ou Dinheiro).','vendas dia caixa estorno pagamento'],
-  ['O valor das vendas entra no Financeiro?','Sim. As vendas entram como receita, e o painel do Financeiro mostra Cafeteria, Restaurante, Loja e Mercado Social.','financeiro receita vendas']]},
+  ['O valor das vendas entra no Financeiro?','Cartão e online aparecem em Contas a receber e a receita é do mês da venda. Dinheiro e Pix de balcão ficam a confirmar em Caixas e vendas e só viram receita quando o Financeiro diz que recebeu.','financeiro receita vendas']]},
  {id:'loja',n:'Loja',ic:'bag',go:'shop-vis',lede:'Venda de livros, camisetas e acessórios, no balcão e pelo app.',f:[
   ['Como faço uma venda rápida?','Digite o código do item, a quantidade e o valor e aperte Enter; a lista vai se montando. O valor vem do preço do item, mas pode ser alterado, e há um botão de desconto. Confirme a venda no fim.','venda rápida balcão desconto'],
   ['Como funcionam os pedidos feitos pelo app?','Em Loja › Pedidos do app, a equipe vê o quadro Separando, Pronto para retirar e Retirados. Ao marcar como pronto, o comprador é avisado no app. A retirada é na igreja.','pedidos app retirada separando'],
@@ -77,8 +77,8 @@ const AJ=[
   ['O Alva mostra quem abriu o e-mail ou push?','Não. Não há rastreamento de abertura nem recibo de leitura; a auditoria de envio é só técnica.','abertura leitura rastreamento']]},
  {id:'fin',n:'Financeiro',ic:'wallet',go:'fvis',lede:'Lançamentos, contas e análises.',f:[
   ['O que é o card Financeiro do evento?','No detalhe do evento, mostra o vendido bruto, o recebido líquido e o que falta receber das inscrições pagas. Clicar nele abre o relatório Financeiro do evento.','financeiro evento card receita inscrições'],
-  ['O dinheiro de um evento entra sozinho no Financeiro?','Não. O evento não lança nada no Financeiro: o card mostra só o vendido, o recebido líquido e o que falta receber das inscrições. O dinheiro entra na conta pelo extrato, e o Financeiro lança ou importa por lá. O caixa do evento não soma as inscrições.','inscrição receita líquido taxa lançamento evento'],
-  ['Onde acompanho os estornos?','Em Financeiro › Estornos. O que foi pago pelo app ou link é devolvido pelo provedor, sem ação sua. O que foi pago no balcão (dinheiro, maquininha ou Pix), e o que falhar no provedor, fica esperando: devolva e use Marcar como devolvido, que lança a saída no Financeiro. Entram na lista as compras, vendas, pedidos, doações e matrículas estornadas. Ao excluir um evento pago, entram as compras ainda ativas e pagas; quem já tinha cancelado fica como está.','estorno estornos devolução reembolso evento excluído balcão'],
+  ['O dinheiro de um evento entra sozinho no Financeiro?','Não. O evento não lança nada no Financeiro: o card mostra só o vendido, o recebido líquido e o que falta receber das inscrições. O que foi pago no cartão ou online aparece em Contas a receber e é baixado quando cai no banco. O caixa do evento não soma as inscrições.','inscrição receita líquido taxa lançamento evento'],
+  ['Onde acompanho os estornos?','Em Financeiro › Estornos. O que foi pago pelo app ou link é devolvido pelo provedor, sem ação sua. O que foi pago no balcão (dinheiro, maquininha ou Pix), e o que falhar no provedor, fica esperando: devolva e use Marcar como devolvido. Na maquininha e no que falhou no provedor, a saída é lançada no Financeiro; em dinheiro ou Pix de balcão, a saída só é lançada se o recebimento da venda já tinha sido confirmado (sai da conta onde o dinheiro entrou); sem confirmação, nada é lançado. Entram na lista as compras, vendas, pedidos, doações e matrículas estornadas. Ao excluir um evento pago, entram as compras ainda ativas e pagas; quem já tinha cancelado fica como está.','estorno estornos devolução reembolso evento excluído balcão'],
   ['Como emito o informe de contribuições?','Em Financeiro › Análises, escolha o ano-calendário. O informe só inclui doadores identificados com cadastro e CPF, e dá para gerar por pessoa ou de uma vez para todos.','informe contribuições imposto de renda cpf doador'],
   ['Onde estão o DRE e o fluxo de caixa?','Em Financeiro › Análises. São visões gerenciais por período; as listas exportáveis ficam em Relatórios.','dre fluxo de caixa análises']]},
  {id:'sec',n:'Secretaria',ic:'file',go:'sec-vis',lede:'Atos, documentos, mandatos e a vida formal da igreja.',f:[
@@ -207,7 +207,7 @@ const AJ_GUIDE={
   ['Abra **Financeiro › Lançamentos** e clique em **Novo lançamento**.'],
   ['Escolha **Entrada** ou **Saída** e informe o **Valor** e a **Descrição**.','fin-lanc'],
   ['Escolha a **Categoria**, a **Data** e a **Competência**.'],
-  ['Clique em **Enviar para aprovação**. O lançamento entra como pendente e só passa a contar no saldo depois de aprovado, em **Aprovações**.']]},
+  ['Salve. O lançamento do **Admin** já entra aprovado. O de quem tem **Editar** fica pendente e só conta no saldo depois de aprovado, em **Aprovações**.']]},
  'sec|Como emito uma certidão ou declaração?':{steps:[
   ['Abra **Secretaria › Documentos** e clique em **Emitir documento**.'],
   ['Escolha o **Tipo** e a **Pessoa**. O campo **Assinado por** vem dos mandatos vigentes (Pastor presidente e Secretário).','sec-emitir'],
@@ -249,7 +249,7 @@ const AJ_NEW=[
   ['Preencha a **Quantidade inicial** e o **Estoque mínimo**; o Alva avisa quando o saldo chegar nele.'],
   ['Clique em **Adicionar item**.']]}],
  ['conteudo','Como cadastro uma pregação?','Informe título e pregador, escolha séries e visibilidade, e depois adicione vídeo, passagem e arquivos.','pregação cadastrar nova série visibilidade','pregacoes'],
- ['fin','Como registro um lançamento?','Todo lançamento novo entra pendente e só conta no saldo depois de aprovado.','lançamento entrada saída aprovação categoria competência','flanc']
+ ['fin','Como registro um lançamento?','O lançamento do Admin já entra aprovado; o de quem tem Editar só conta no saldo depois de aprovado.','lançamento entrada saída aprovação categoria competência','flanc']
 ];
 
 /* junta as perguntas novas aos módulos e liga cada pergunta ao seu guia (se houver) */
@@ -393,10 +393,10 @@ const FLW=[
      [['s','ext','Aviso do Asaas (webhook)','Normalmente chega na hora.']],
      [['s','alva','Se o aviso se perder','A cada 10 minutos, o job de pagamentos consulta o Asaas sobre o que ficou sem aviso e dá a baixa.']]]],
    ['s','alva','Confirma o pagamento','Já com valor, taxa, líquido e data de recebimento. Nasce conciliado com o provedor.'],
-   ['s','alva','Entra na carteira Asaas como a liberar','É uma previsão. Ainda não é receita nem saldo.'],
+   ['s','alva','Entra na carteira Asaas como a liberar','Aparece em Contas a receber, com a receita no mês da venda. Ainda não é saldo.'],
    ['x','carteira','Continua em Da carteira ao banco.']]},
  {id:'maq',n:'Maquininha e totem',go:['fapr','Abrir Aprovações'],tag:'Em definição',
-  lede:'A venda no cartão é registrada pelo módulo. A cobrança vem da adquirente (Mercado Pago). O Alva liga as duas e guarda a taxa e o valor líquido.',
+  lede:'A venda no cartão é registrada pelo módulo. A cobrança vem da adquirente (Mercado Pago, PagBank, Stone ou Getnet; a busca automática existe hoje só no Mercado Pago). O Alva liga as duas e guarda a taxa e o valor líquido.',
   rules:['O totem não cobra: quem cobra é a maquininha ligada a ele.','Com o mesmo código de autorização, o vínculo é automático e sem aviso.','Sem código, o Alva compara maquininha, valor, forma e horário, e só vincula sozinho quando não há dúvida.','O que não tem par aparece em Aprovações, na aba Conciliação, com três saídas: vincular, classificar ou ignorar com motivo.'],
   nodes:[
    ['s','pessoa','Passa o cartão','No balcão ou no totem.'],
@@ -412,20 +412,19 @@ const FLW=[
      [['s','fin','Maquininha da igreja','Sugestão: lançar como oferta do culto do horário. O Financeiro confirma, uma cobrança por vez.']],
      [['s','fin','Sem par','Vira exceção em Aprovações, e toda exceção tem saída: vincular à mão, classificar ou ignorar com motivo.']]]],
    ['s','alva','Conciliada','Ficam registrados o bruto, a taxa, o líquido e a data prevista.'],
-   ['s','alva','Entra na carteira Mercado Pago como a liberar','É uma previsão. Ainda não é receita nem saldo.'],
+   ['s','alva','Entra na carteira Mercado Pago como a liberar','Aparece em Contas a receber, com a receita no mês da venda. Ainda não é saldo.'],
    ['x','carteira','Continua em Da carteira ao banco.'],
    ['n','Em definição: o aviso (webhook) do Mercado Pago para venda direta na maquininha será testado. Sem ele vale a consulta do job. Como o Totify avisa por webhook e não permite consultar depois, uma cobrança sem venda também revela um aviso perdido.']]},
- {id:'pixd',n:'Pix e dinheiro',go:['fimp','Abrir Importar e conciliar'],tag:'Em definição',
-  lede:'Pix e dinheiro não passam pela adquirente. O dinheiro chega direto ao banco, e é o extrato do banco que concilia.',
-  rules:['O Alva não conta como recebido o que ainda não apareceu no extrato.','Dinheiro é depositado somando o dia, por módulo.'],
+ {id:'pixd',n:'Pix e dinheiro',go:['fprev','Abrir Caixas e vendas'],
+  lede:'Dinheiro e Pix de balcão não viram receita sozinhos. A venda fica a confirmar até o Financeiro dizer que recebeu.',
+  rules:['As vendas a confirmar aparecem somadas por dia e por área, com o detalhe de cada uma.','Se o valor recebido for diferente, informe o valor e o motivo.','A receita conta no mês da venda.','Não há depósito obrigatório: levar o dinheiro ao banco é uma transferência entre contas, não é receita.'],
   nodes:[
    ['f','Duas formas',[
-     [['h','Pix'],['s','pessoa','Paga por Pix','No balcão, no app ou no totem.'],['s','alva','Venda registrada','Fica A conferir.'],['s','ext','Cai direto no banco','Na hora.'],['s','alva','O extrato concilia','A linha do banco bate com uma venda de mesmo valor e horário próximo.'],['e','Recebida no banco','']],
-     [['h','Dinheiro'],['s','lider','Recebe em dinheiro','Fica no caixa do módulo.'],['s','lider','Deposita no banco','Normalmente no dia seguinte, somando as vendas do dia.'],['s','alva','O extrato concilia','A linha do banco bate com a soma do dia daquele módulo.'],['e','Depositada no banco','']]]],
-   ['n','Em definição: como o Totify trata o Pix ainda será confirmado.']]},
+     [['h','Pix'],['s','pessoa','Paga por Pix','No balcão.'],['s','alva','Venda registrada','Fica A confirmar.'],['s','fin','Confirma','À mão ou pelo extrato importado. Entra na conta do banco.'],['e','Recebida no banco','']],
+     [['h','Dinheiro'],['s','lider','Recebe em dinheiro','No balcão.'],['s','alva','Venda registrada','Fica A confirmar.'],['s','fin','Confirma que recebeu','Entra no Caixa físico.'],['e','Recebida no caixa','']]]]]},
  {id:'carteira',n:'Da carteira ao banco',go:['fcon','Abrir Contas financeiras'],tag:'Em definição',
   lede:'O Mercado Pago e o Asaas guardam o dinheiro numa conta própria antes de ele ir ao banco. No Alva, cada um é uma conta do tipo carteira, com saldo e extrato.',
-  rules:['A conciliação só gera previsão (a liberar).','A receita e a taxa nascem quando o dinheiro é liberado.','O saque para o banco é uma transferência entre contas: não é receita nem despesa.','Assim a receita é contada uma vez, mesmo que o valor sacado seja diferente do repasse.'],
+  rules:['A conciliação só gera previsão (a liberar).','A receita é do mês da venda; a taxa é registrada na baixa.','O saque para o banco é uma transferência entre contas: não é receita nem despesa.','Assim a receita é contada uma vez, mesmo que o valor sacado seja diferente do repasse.'],
   nodes:[
    ['h','Exemplo: venda de R$ 100,00 no crédito, com taxa de R$ 3,49'],
    ['s','alva','27/09 · Conciliada: a liberar','R$ 96,51 previstos na carteira. É só previsão.'],
@@ -434,7 +433,7 @@ const FLW=[
    ['s','fin','Saque para o banco','Alguém transfere da carteira para a conta da igreja. No Alva é uma Transferência.'],
    ['s','alva','O extrato do banco confirma','A linha do banco casa com a transferência. O saldo total da igreja não muda.'],
    ['e','Dinheiro na Conta principal',''],
-   ['n','Em definição: se a conta da igreja guarda o saldo no Mercado Pago ou deposita direto no banco; e se a competência da receita é o mês da venda (setembro) e não o mês da liberação.']]}
+   ['n','Em definição: se a conta da igreja guarda o saldo no Mercado Pago ou deposita direto no banco.']]}
 ];
 const flwNode=(n,i)=>{
  const t=n[0];
@@ -457,7 +456,7 @@ FLW.forEach(f=>{f.area=FLW_AREA[f.id];});
 FLW.push(
  {id:'adiantamento',area:'fin',n:'Adiantamento',go:['fprev','Abrir Caixas e vendas'],
   lede:'Adiantamento é dinheiro de verdade que a igreja entrega ao responsável de uma obra ou de um evento. Reserva a verba até ele prestar contas e não é receita nem despesa.',
-  rules:['Verba é autorização. Adiantamento é dinheiro. Os dois são separados.','O adiantamento em aberto reduz o Limite restante: a verba fica reservada até a prestação de contas.','Dinheiro no caixa = adiantamento recebido + receitas − despesas pagas com o caixa. A verba nunca entra.','Não aparece na DRE. No plano de contas é um ativo (adiantamentos a prestar contas).','O prazo para prestar contas é um parâmetro do sistema. Vencido, o Financeiro não lança outro adiantamento e o caixa não pode ser encerrado.'],
+  rules:['Verba é autorização. Adiantamento é dinheiro. Os dois são separados.','O adiantamento em aberto reduz o Limite restante: a verba fica reservada até a prestação de contas.','Dinheiro no caixa = adiantamento recebido + receitas − despesas pagas com o caixa. A verba nunca entra.','Não aparece na DRE. No plano de contas é um ativo (adiantamentos a prestar contas).','O prazo para prestar contas é um parâmetro do sistema. Vencido, o Financeiro não lança outro adiantamento.','Com adiantamento sem prestação de contas, o caixa não pode ser encerrado: a baixa vem antes.'],
   nodes:[
    ['s','fin','Lança o adiantamento','Na página do caixa: valor e quem recebe. Precisa caber no limite restante.'],
    ['s','alva','Reserva a verba','O valor sai do Limite restante e entra em Adiantamento em aberto. O Dinheiro no caixa sobe.'],
@@ -465,7 +464,7 @@ FLW.push(
    ['f','Quando o prazo chega',[
      [['h','Prestou contas'],['s','fin','Dá baixa','O gasto conferido vira a prestação de contas. O que não foi justificado volta para a igreja primeiro.']],
      [['h','Venceu'],['s','alva','Avisa e trava','Aparece como aviso na revisão do fechamento, não deixa lançar outro adiantamento e impede o encerramento do caixa.']]]],
-   ['e','Caixa encerrado','No encerramento, o adiantamento em aberto é baixado: o não justificado volta à igreja, a verba não usada expira e a sobra real segue o destino escolhido.']]},
+   ['e','Caixa encerrado','Só depois da baixa de todos os adiantamentos: o encerramento não baixa sozinho. A verba não usada expira e a sobra real segue o destino escolhido.']]},
  {id:'fechamento',area:'fin',n:'Fechamento do mês',go:['ffech','Abrir Fechamentos'],
   lede:'Fechar o mês trava os lançamentos daquele mês. Nunca é direto: o Admin vê a revisão e só então dá o ok.',
   rules:['Só se fecha o mês seguinte ao último fechado, depois que ele terminou.','Três coisas bloqueiam: aprovação pendente, Conciliação aberta e saldo diferente do extrato do banco.','O resto só avisa, e os avisos ficam registrados no fechamento.','O Admin pode reabrir o último mês fechado; o anterior fica selado.'],
@@ -514,7 +513,7 @@ FLW.push(
    ['s','lider','Lança os gastos','Valor, categoria, material ou mão de obra, fornecedor e comprovante. Paguei com: caixa ou bolso.'],
    ['s','fin','Confere os gastos','Aceita ou devolve. Gasto do bolso gera um reembolso a pagar ao líder.'],
    ['s','lider','Conclui o trabalho','A etapa vira Prestação de contas. O caixa não recebe mais lançamento novo, mas segue aberto para conferência.'],
-   ['s','fin','Faz a prestação de contas','Confere tudo o que falta. O botão Encerrar obra fica desabilitado enquanto houver lançamento a conferir, devolvido ou com reembolso de receita solicitado.'],
+   ['s','fin','Faz a prestação de contas','Confere tudo o que falta. O botão Encerrar obra fica desabilitado enquanto houver lançamento a conferir, devolvido ou com reembolso de receita solicitado, ou adiantamento sem prestação de contas.'],
    ['s','fin','Encerra a obra','A verba que não foi usada expira. A sobra de dinheiro real, se houver, vai para a igreja.'],
    ['e','Obra encerrada','Sai do quadro e fica no filtro Encerradas, só para consulta.'],
    ['n','Reembolso a pagar ao líder só avisa: não impede o encerramento.']]},
@@ -546,7 +545,7 @@ FLW.push(
    ['n','Vendas pela internet seguem o prazo e as vagas. A venda de balcão continua até o fim do último dia do evento, mesmo com vendas fechadas ou sem vagas.']]},
  {id:'eenc',area:'evt',n:'Encerramento do evento e do caixa',go:['fapr','Abrir Aprovações'],
   lede:'Quando o evento termina, o dinheiro precisa ser fechado. O líder pede o encerramento e o Financeiro decide.',
-  rules:['O caixa só encerra com o evento terminado e a prestação de contas feita.','Não pode haver subcaixa aberta nem lançamento a conferir ou devolvido.','A verba que não foi usada expira.','A sobra de dinheiro real vai para o ministério do evento ou para a igreja. Não existe deixar no caixa.'],
+  rules:['O caixa só encerra com o evento terminado e a prestação de contas feita.','Não pode haver subcaixa aberta nem lançamento a conferir ou devolvido.','Adiantamento sem prestação de contas bloqueia o encerramento: dê a baixa no caixa antes.','A verba que não foi usada expira.','A sobra de dinheiro real vai para o ministério do evento ou para a igreja. Não existe deixar no caixa.'],
   nodes:[
    ['s','lider','Pede o encerramento','Botão Encerrar caixa no caixa principal. O líder escolhe o destino da sobra.'],
    ['s','alva','Trava o caixa','Enquanto o pedido espera, o caixa não recebe lançamento novo.'],
