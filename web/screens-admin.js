@@ -122,8 +122,14 @@ function funcRows(){ensSeed();
  return [...CASAS.flatMap(c=>c.leaders.map(n=>[n,'Líder de casa',c.n])),
   ...REDES.map(r=>[r.sup,'Supervisor de rede de casas',r.n]),
   ...MINIS.filter(m=>m.active).flatMap(m=>[...mnLeaders(m).map(n=>[n,'Líder de ministério','Ministério de '+m.n]),...m.teams.map(t=>[t.lead,'Líder de time',t.n+' · Ministério de '+m.n])]),
-  ...S.ens.turmas.flatMap(t=>[...new Set(S.ens.enc.filter(e=>e.turma===t.id).flatMap(e=>e.profs||[]))].map(n=>[n,'Professor',t.n]))].filter(x=>x[0]);}
-function funcTab(){const l=funcRows();return `<p class="fi-note">${ic('info',15)}<span><b>Só consulta.</b> A função nasce e acaba na ficha de cada casa, rede, ministério, time ou turma e vale só ali. Não dá acesso ao módulo.</span></p>
+  ...S.ens.turmas.flatMap(t=>[...new Set(S.ens.enc.filter(e=>e.turma===t.id).flatMap(e=>e.profs||[]))].map(n=>[n,'Professor',t.n])),
+  ...DISC.filter(p=>!p.gone).map(p=>[p,DISC.filter(c=>c.parent===p.id&&!c.gone).length]).filter(x=>x[1]).map(([p,q])=>[p.n,'Discipulador',q===1?'1 discípulo':q+' discípulos']),
+  ...INTEGS.filter(g=>g.resp).map(g=>[(MEMBERS.find(x=>x.id===g.resp)||{}).n,'Responsável pela integração','Integração '+g.n]),
+  ...SHOP_CFG.resp.map(n=>[n,'Responsável de loja','Loja']),
+  ...CAFE_CFG.resp.map(n=>[n,'Responsável de cafeteria','Cafeteria']),
+  ...REST_CFG.resp.map(n=>[n,'Responsável de restaurante','Restaurante']),
+  ...[...new Set(ESCALAS.filter(x=>x.min==='Kids').flatMap(x=>x.dates).flatMap(d=>d.blocks).flatMap(b=>b.members).filter(m=>m.st!=='recusado').map(m=>m.n))].map(n=>[n,'Voluntário do Kids escalado','Kids · nos dias da escala'])].filter(x=>x[0]);}
+function funcTab(){const l=funcRows();return `<p class="fi-note">${ic('info',15)}<span><b>Só consulta.</b> A função nasce e acaba onde a pessoa é designada (ficha da casa, rede, ministério, time, turma ou integração, configuração da loja, cafeteria ou restaurante, discipulado e escala do Kids) e vale só ali. Não dá acesso ao módulo.</span></p>
  <section class="card mtab">${idDTable(['Pessoa','Função','Onde'],l.map(([n,f,o])=>`<tr><td><b>${esc(n)}</b></td><td>${f}</td><td>${esc(o)}</td></tr>`))}<div class="tfoot"><span>${l.length} funções</span></div></section>`;}
 function matrixTab(){const r=S.mxRole,d=S.mxDraft||(S.mxDraft=JSON.parse(JSON.stringify(RPERM[r]))),dirty=JSON.stringify(d)!==JSON.stringify(RPERM[r]),n=MODS.filter(m=>d[m].length).length,locked=idProtected(r);
  return `<p class="fi-note">${ic('info',15)}<span>Define o acesso <b>global</b> de cada role aos módulos, com um nível por módulo: <b>Nenhum</b>, <b>Ver</b> (só consulta), <b>Editar</b> (dia a dia: criar, editar, cancelar o que é seu) ou <b>Administrar</b> (o crítico: excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior, a mesma régua do acesso por área. O nome da role é livre (Tesoureiro, Visualizador…). Quem cuida só de um ministério, casa, rede ou turma entra pela função, em <button class="lnk" data-a="uTab" data-v="func">Acessos por função</button>.</span></p>
