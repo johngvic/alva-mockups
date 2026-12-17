@@ -33,3 +33,14 @@ const SOCIAL_PAGES={vis:nxShopOverview,sales:nxShopSales,cash:nxShopCash,moves:n
  if(grp){const at=grp[1].findIndex(i=>i[0]==='shop'),shop=grp[1][at];
   if(!grp[1].some(i=>i[0]==='social')){const copy=shop.slice();copy[0]='social';copy[1]='cart';copy[2]='Mercado Social';
    copy[3]=shop[3].filter(x=>x[0]!=='shop-orders').map(([id,l])=>['social-'+id.slice(5),l]);grp[1].splice(at+1,0,copy);}}}
+/* Configurar: quem responde pelo Mercado Social (recebe os avisos; o acesso é o do módulo) */
+const MS_CFG={resp:['Larissa Pires']};
+function msCfgForm(){
+ const opts=[...new Set([...MS_CFG.resp,...MEMBERS.slice(0,8).map(m=>m.n)])];
+ openDlg(`${dlgHead('Configurar o Mercado Social','Quem responde pelo Mercado Social.')}<form id="msCfgF" class="fgrid one" novalidate>
+  <div class="fld"><span class="fl">Responsáveis</span><div class="rp-cl">${opts.map(n=>`<label class="chk3"><input type="checkbox" name="r" value="${esc(n)}" ${MS_CFG.resp.includes(n)?'checked':''}><span>${esc(n)}</span></label>`).join('')}</div><span class="hint">Recebem os avisos do Mercado Social.</span></div>
+  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>`,'sm');
+ const f=$('#msCfgF');
+ f.onsubmit=e=>{e.preventDefault();MS_CFG.resp=[...f.querySelectorAll('input[name=r]:checked')].map(x=>x.value);closeDlg();render();toast('Configuração do Mercado Social salva');};
+}
+Object.assign(A,{msCfg:()=>msCfgForm()});

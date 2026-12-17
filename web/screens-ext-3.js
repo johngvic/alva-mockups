@@ -1,6 +1,6 @@
 /* ---- Quadros de tarefas (estilo Trello) em Ministérios, Eventos e Cultos ---- */
 if(!MINIS.some(m=>m.n==='Almoxarifado'))MINIS.push(MN('Almoxarifado','Bruno Carvalho',5,1,{icon:'box',tone:'salvia'}));
-[['Pastoral','Carlos Eduardo Silva','heart','rosado'],['Secretaria','Larissa Pinto Rocha','file','ceu'],['Financeiro','Rafael Pereira','wallet','menta']].forEach(x=>{if(!MINIS.some(m=>m.n===x[0]))MINIS.push(MN(x[0],x[1],4,1,{icon:x[2],tone:x[3]}));});
+[['Pastoral','Carlos Eduardo Silva','heart','rosado'],['Secretaria','Larissa Pinto Rocha','file','ceu'],['Financeiro','Rafael Pereira','wallet','menta'],['Mercado Social','Larissa Pires','cart','salvia']].forEach(x=>{if(!MINIS.some(m=>m.n===x[0]))MINIS.push(MN(x[0],x[1],4,1,{icon:x[2],tone:x[3]}));});
 let _bdid=0,_tkid=0;
 const BOARDS=[];
 const BD_STD=['A fazer','Fazendo','Feito'];
