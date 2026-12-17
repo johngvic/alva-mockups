@@ -14,7 +14,8 @@ const VENDAS=['Visão geral','Itens','Cupons','Vendas','Caixa diário','Moviment
 /* [id, nome, ícone, tom, fase do protótipo, seções] */
 const GMODS=[
  ['pessoas','Pessoas','users','ceu',3,['Integração','Membros','Devocional']],
- ['comunidade','Comunidade','home','menta',3,['Casas de Apascentamento','Redes de casa','Ministérios']],
+ ['comunidade','Casas e redes','home','menta',3,['Casas de Apascentamento','Redes de casa']],
+ ['ministerios','Ministérios','users','menta',3,['Ministérios']],
  ['cuidado','Cuidado','heart','rosado',3,['Discipulado','Acompanhamento','Pedidos de oração']],
  ['kids','Kids','baby','ambar',3,['Visão geral','Salas','Planejamento','Escalas']],
  ['conteudo','Conteúdo','layers','oceano',5,['Pregações','Vídeos','Músicas','Séries','Jornadas','Cursos','Material de apoio']],
@@ -32,7 +33,7 @@ const GMODS=[
  ['admin','Administração','shield','brasa',6,['Usuários e permissões']]
 ];
 const gMod=id=>GMODS.find(m=>m[0]===id);
-const GPEND={pessoas:[],cuidado:[],kids:[],agenda:[],espacos:[],almox:[],zeladoria:[],shop:[],social:[],cafe:[],rest:[],conteudo:[],comunicacao:[],secretaria:[],financeiro:[],admin:[]};
+const GPEND={ministerios:[],pessoas:[],cuidado:[],kids:[],agenda:[],espacos:[],almox:[],zeladoria:[],shop:[],social:[],cafe:[],rest:[],conteudo:[],comunicacao:[],secretaria:[],financeiro:[],admin:[]};
 /* ESCOPO DO APP (Tiago, 08/11/2026): o app leva o que dá praticidade a quem está no celular (decidir, registrar, ajustar, consultar);
    cadastro, configuração, importação, relatório e análise ficam no web. Por seção: noAdd = sem botão de novo; ro = sem Editar nem Excluir
    (as ações de estado, como aprovar, continuam); acts:[] = sem ações. Quem não está aqui segue o desenho da própria seção. */
@@ -41,7 +42,7 @@ const APPSEC={
  'pessoas|Devocional':{noAdd:1,ro:1,acts:[]},
  'cuidado|Discipulado':{noAdd:1,ro:1},
  'cuidado|Acompanhamento':{ro:1},
- 'comunidade|Casas de Apascentamento':{noAdd:1,ro:1},'comunidade|Redes de casa':{noAdd:1,ro:1},'comunidade|Ministérios':{noAdd:1,ro:1},
+ 'comunidade|Casas de Apascentamento':{noAdd:1,ro:1},'comunidade|Redes de casa':{noAdd:1,ro:1},'ministerios|Ministérios':{noAdd:1,ro:1},
  'kids|Salas':{noAdd:1,ro:1},
  'conteudo|Pregações':{noAdd:1,ro:1},'conteudo|Vídeos':{noAdd:1,ro:1},'conteudo|Músicas':{noAdd:1,ro:1},'conteudo|Séries':{noAdd:1,ro:1},'conteudo|Jornadas':{noAdd:1,ro:1},'conteudo|Cursos':{noAdd:1,ro:1},'conteudo|Material de apoio':{noAdd:1,ro:1},
  'agenda|Eventos':{noAdd:1,ro:1},'agenda|Cultos':{noAdd:1,ro:1},'agenda|Apresentações':{noAdd:1,ro:1},'agenda|Batismos':{noAdd:1,ro:1},'agenda|Consagrações':{noAdd:1,ro:1},'agenda|Casamentos':{noAdd:1,ro:1},'agenda|Escalas':{noAdd:1},'agenda|Inscrições':{noAdd:1,ro:1},

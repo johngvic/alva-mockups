@@ -1,7 +1,7 @@
 /* ================= Administração ================= */
 /* Cuidado deixou de ser um módulo: cada parte tem o seu (17/10/2026) */
 const CUI=['Discipulado','Acompanhamento','Pedidos de oração'];
-const AREAS_P=['Membros','Integração',...CUI,'Comunidade','Kids','Ensino','Eventos','Conteúdo','Financeiro','Administração'];
+const AREAS_P=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Eventos','Conteúdo','Financeiro','Administração'];
 /* Matriz de papéis (Tiago, 14/11/2026): 3 níveis por papel e por módulo — Nenhum, Ver, Editar, Administrar (mesma régua do acesso por área).
  * Ver só consulta; Editar é o dia a dia (criar, editar, cancelar o que é seu); Administrar é o crítico (excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior:
  * a lista guarda os níveis acumulados (Nenhum=[], Ver=['Ver'], Editar=['Ver','Editar'], Administrar=todos), então o tamanho da lista é o nível. */
@@ -32,11 +32,11 @@ const PM=o=>{const p={};AREAS_P.forEach(a=>p[a]=o[a]||[]);return p;};
 const ALL=PM(Object.fromEntries(AREAS_P.map(a=>[a,ACTS])));
 const USERS=[
  U('Rafael Pereira','rafael@alvaigreja.com.br','Administrador',['g1','g2','g3'],ALL,'agora','ceu'),
- U('Ana Lima','ana.lima@alvaigreja.com.br','Líder',['g1','g2'],PM({Membros:['Ver','Editar'],Comunidade:['Ver','Editar'],Eventos:['Ver']}),'há 2 h','rosado'),
- U('Marcos Souza','marcos@alvaigreja.com.br','Pastor',['g1','g2'],PM({Membros:['Ver','Editar'],Integração:['Ver','Editar'],...Object.fromEntries(CUI.map(m=>[m,ACTS])),Comunidade:['Ver'],Eventos:['Ver']}),'ontem','salvia'),
+ U('Ana Lima','ana.lima@alvaigreja.com.br','Líder',['g1','g2'],PM({Membros:['Ver','Editar'],'Casas e redes':['Ver','Editar'],Ministérios:['Ver','Editar'],Eventos:['Ver']}),'há 2 h','rosado'),
+ U('Marcos Souza','marcos@alvaigreja.com.br','Pastor',['g1','g2'],PM({Membros:['Ver','Editar'],Integração:['Ver','Editar'],...Object.fromEntries(CUI.map(m=>[m,ACTS])),'Casas e redes':['Ver'],Ministérios:['Ver'],Eventos:['Ver']}),'ontem','salvia'),
  U('Juliana Prado','juliana@alvaigreja.com.br','Voluntário',['g1'],PM({Eventos:['Ver','Editar'],Kids:['Ver']}),'há 3 dias','lima'),
  U('Patrícia Oliveira','patricia@alvaigreja.com.br','Secretaria',['g1','g2'],PM({Membros:ACTS,Integração:ACTS,Eventos:['Ver','Editar'],Financeiro:['Ver']}),'hoje','damasco'),
- U('Diego Martins','diego@alvaigreja.com.br','Líder',['g3'],PM({Comunidade:['Ver','Editar'],Eventos:ACTS}),'convite enviado','menta'),
+ U('Diego Martins','diego@alvaigreja.com.br','Líder',['g3'],PM({'Casas e redes':['Ver','Editar'],Ministérios:['Ver','Editar'],Eventos:ACTS}),'convite enviado','menta'),
 ];
 const LOG=[
  {u:'Rafael Pereira',a:'Excluiu',e:'Membro',x:'Bruno Carvalho',d:'2026-09-18',t:'09:12'},
@@ -60,11 +60,11 @@ const dBRs=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`;};
 const admHead=(t,sub,act)=>`<header class="ph rise"><div><p class="eb">Administração</p><h1>${t}</h1><p class="lede">${sub}</p></div><div class="pact">${act||''}</div></header>`;
 
 /* ---------- Usuários ---------- */
-const MODS=['Membros','Integração',...CUI,'Comunidade','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro','Multi-igreja'];
+const MODS=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro','Multi-igreja'];
 const RPERM={};const rp=o=>Object.fromEntries(MODS.map(m=>[m,o[m]||[]]));
 RPERM.Administrador=rp(Object.fromEntries(MODS.map(m=>[m,ACTS])));
-RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),Comunidade:ACTS,Kids:['Ver'],Ensino:['Ver'],'Agenda e eventos':['Ver','Editar'],Conteúdo:['Ver','Editar'],Comunicação:['Ver','Editar'],Financeiro:['Ver']});
-RPERM['Líder']=rp({Membros:['Ver'],Comunidade:['Ver','Editar'],'Agenda e eventos':['Ver','Editar'],Espaços:['Ver','Editar'],Almoxarifado:['Ver','Editar']});
+RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),'Casas e redes':ACTS,Ministérios:ACTS,Kids:['Ver'],Ensino:['Ver'],'Agenda e eventos':['Ver','Editar'],Conteúdo:['Ver','Editar'],Comunicação:['Ver','Editar'],Financeiro:['Ver']});
+RPERM['Líder']=rp({Membros:['Ver'],'Casas e redes':['Ver','Editar'],Ministérios:['Ver','Editar'],'Agenda e eventos':['Ver','Editar'],Espaços:['Ver','Editar'],Almoxarifado:['Ver','Editar']});
 RPERM.Secretaria=rp({Membros:ACTS,Integração:ACTS,'Agenda e eventos':ACTS,Espaços:ACTS,Comunicação:['Ver','Editar'],Financeiro:['Ver']});
 RPERM['Voluntário']=rp({'Agenda e eventos':['Ver'],Kids:['Ver'],Ensino:['Ver'],Espaços:['Ver']});
 /* Módulos e ministérios: cada módulo pertence a um ministério. Módulo sem ministério não é usado (some do menu) e não recebe acesso por área. Escolher o ministério não dá acesso a ninguém. */
@@ -72,10 +72,10 @@ const MODMAP=[['Integração','userplus','integracao'],['Cuidado','heart','cuida
 const MODAREAS=MODMAP.map(m=>m[0]);
 const MODMIN={'Integração':'Integração','Cuidado':'Pastoral','Kids':'Kids','Ensino':'Ensino','Agenda':'Eventos','Espaços':'Zeladoria','Loja':'Eventos','Mercado Social':'Eventos','Almoxarifado':'Almoxarifado','Cafeteria':'Cafeteria','Restaurante':'Cozinha','Conteúdo':'Mídia','Comunicação':'Comunicação','Secretaria':'Secretaria','Financeiro':'Financeiro'};
 const modOn=nav=>{const m=MODMAP.find(x=>x[2]===nav);return !m||!!MODMIN[m[0]];};
-const SAREAS=[['Almoxarifado','box'],['Ministério de Louvor','music'],['Ministério Infantil','baby'],['Casa Norte — Lapa','home'],['Integração','userplus'],['Financeiro','wallet']];
-const SPERM={Visualizar:['Só consulta','eye','var(--ink-muted)','var(--surface-2)'],Editar:['Cria e altera','pen','var(--st-ace)','var(--st-ace-bg)'],Admin:['Líder da área — pode conceder acesso','shield','var(--st-rec)','var(--st-rec-bg)']};
+const SAREAS=[['Almoxarifado','box'],['Casas e redes','home'],['Ministérios','users'],['Integração','userplus'],['Financeiro','wallet']];
+const SPERM={Visualizar:['Só consulta','eye','var(--ink-muted)','var(--surface-2)'],Editar:['Cria e altera','pen','var(--st-ace)','var(--st-ace-bg)'],Admin:['Administra a área — pode conceder acesso','shield','var(--st-rec)','var(--st-rec-bg)']};
 let _scid=0;const SC=(area,who,perm)=>({id:'sc'+(++_scid),area,who,perm});
-const SCOPES=[SC('Almoxarifado','Lucas Teixeira','Admin'),SC('Ministério de Louvor','Ana Clara Lima','Admin'),SC('Ministério de Louvor','Bruno Reis','Visualizar'),SC('Ministério Infantil','Daniela Rocha','Admin'),SC('Ministério Infantil','Clara Nunes','Editar'),SC('Casa Norte — Lapa','Otávio Lins','Admin'),SC('Integração','Helena Duarte','Editar')];
+const SCOPES=[SC('Almoxarifado','Lucas Teixeira','Admin'),SC('Integração','Helena Duarte','Editar')];
 Object.assign(S,{utab:'users',mxRole:'Administrador',mxDraft:null});
 const spPill=p=>`<span class="stp" style="--c:${SPERM[p][2]};--b:${SPERM[p][3]}"><i></i>${p}</span>`;
 function usersList(){
@@ -84,9 +84,9 @@ function usersList(){
   <div class="k4"><span class="kl">Administradores</span><span class="kv" style="color:var(--st-rec)">${USERS.filter(u=>u.role==='Administrador').length}</span><span class="kd">acesso total</span></div>
   <div class="k4"><span class="kl">Líderes</span><span class="kv">${USERS.filter(u=>u.role==='Líder').length}</span><span class="kd">${Object.keys(ROLES).length} roles cadastradas</span></div>
   <div class="k4"><span class="kl">Acessos por área</span><span class="kv">${SCOPES.length}</span><span class="kd">em ${new Set(SCOPES.map(x=>x.area)).size} áreas</span></div></section>`;
- const tabs=`<div class="utabs rise" style="--d:2" role="tablist">${[['users','Usuários',USERS.length],['scope','Acessos por área',SCOPES.length],['matrix','Papéis e matriz',Object.keys(ROLES).length],['mods','Módulos e ministérios',MODMAP.filter(m=>MODMIN[m[0]]).length+'/'+MODMAP.length]].map(t=>`<button role="tab" class="${S.utab===t[0]?'on':''}" aria-selected="${S.utab===t[0]}" data-a="uTab" data-v="${t[0]}">${t[1]}<small class="cnt">${t[2]}</small></button>`).join('')}</div>`;
- return `${admHead('Usuários e permissões','Pessoas, papéis e acessos por área',`<button class="btn pri" data-a="uInvite">${ic('plus',15,2.2)}Adicionar usuário</button>`)}${kp}${tabs}
- <div class="rise" style="--d:3">${S.utab==='scope'?scopeTab():S.utab==='matrix'?matrixTab():S.utab==='mods'?modsTab():usersTab()}</div>`;
+ const tabs=`<div class="utabs rise" style="--d:2" role="tablist">${[['users','Usuários',USERS.length],['scope','Acessos por área',SCOPES.length],['func','Acessos por função',funcRows().length],['matrix','Papéis e matriz',Object.keys(ROLES).length],['mods','Módulos e ministérios',MODMAP.filter(m=>MODMIN[m[0]]).length+'/'+MODMAP.length]].map(t=>`<button role="tab" class="${S.utab===t[0]?'on':''}" aria-selected="${S.utab===t[0]}" data-a="uTab" data-v="${t[0]}">${t[1]}<small class="cnt">${t[2]}</small></button>`).join('')}</div>`;
+ return `${admHead('Usuários e permissões','Pessoas, papéis e acessos por área e por função',`<button class="btn pri" data-a="uInvite">${ic('plus',15,2.2)}Adicionar usuário</button>`)}${kp}${tabs}
+ <div class="rise" style="--d:3">${S.utab==='scope'?scopeTab():S.utab==='func'?funcTab():S.utab==='matrix'?matrixTab():S.utab==='mods'?modsTab():usersTab()}</div>`;
 }
 function usersTab(){const q=norm(S.uq),l=USERS.filter(u=>!q||norm(u.n+' '+u.e+' '+u.role).includes(q));
  return `<section class="card mtab"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="uq" placeholder="Buscar por nome, e-mail ou role" value="${esc(S.uq)}" autocomplete="off"></label></div>
@@ -110,15 +110,23 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dat
 function scopeTab(owner=null){
  const areas=owner?new Set(idUserAreaRows(owner).map(x=>x.area)):null;
  const byA={};SCOPES.filter(x=>!areas||areas.has(x.area)).forEach(x=>{(byA[x.area]=byA[x.area]||[]).push(x);});
- return `${owner?'':`<p class="fi-note">${ic('info',15)}<span>Acesso restrito a <b>uma área</b> (só o Almoxarifado, só o Louvor…): a pessoa não vê os outros módulos. Quem é <b>Admin</b> da área pode conceder Visualizar ou Editar a outros ali — nunca acima do próprio nível. O acesso global por role fica na <button class="lnk" data-a="uTab" data-v="matrix">Matriz de permissões</button>.</span></p>
+ return `${owner?'':`<p class="fi-note">${ic('info',15)}<span>Acesso a um <b>módulo inteiro</b> (só o Almoxarifado, só os Ministérios…): a pessoa não vê os outros módulos. Líder, supervisor e professor ficam em <button class="lnk" data-a="uTab" data-v="func">Acessos por função</button>. Quem é <b>Admin</b> da área pode conceder Visualizar ou Editar a outros ali — nunca acima do próprio nível. O acesso global por role fica na <button class="lnk" data-a="uTab" data-v="matrix">Matriz de permissões</button>.</span></p>
  `}
  <div class="sc-g">${Object.entries(byA).map(([a,xs])=>{const canManage=!owner||xs.some(x=>x.who===owner.n&&x.perm==='Admin');const ai=(SAREAS.find(s=>s[0]===a)||[a,'layers'])[1];return `<article class="card sc-c"><div class="sc-h"><span class="sc-ai">${ic(ai,18)}</span><div class="dkt"><b>${esc(a)}</b><span>${xs.length} pessoa${xs.length>1?'s':''} com acesso${MODMIN[a]?' · Ministério: '+esc(MODMIN[a]):''}</span></div>${canManage?`<button class="ibtn sm" data-a="scNew" data-v="${esc(a)}" aria-label="Adicionar acesso em ${esc(a)}" title="Adicionar pessoa">${ic('plus',14,2.2)}</button>`:''}</div>
   ${xs.sort((p,q)=>Object.keys(SPERM).indexOf(q.perm)-Object.keys(SPERM).indexOf(p.perm)).map(x=>`<div class="sc-r" id="${x.id}">${pav(x.who,TONES[x.who.length%6],'')}<span class="dkt"><b>${esc(x.who)}</b><span>${SPERM[x.perm][0]}</span></span>
    ${!canManage||(owner&&x.who===owner.n)?`<span class="who">${x.perm==='Visualizar'?'Ver':x.perm}</span>`:`<div class="sc-seg" role="radiogroup" aria-label="Permissão de ${esc(x.who)}">${Object.keys(SPERM).map(p=>`<button class="${x.perm===p?'on':''}" data-a="scSet" data-v="${x.id}|${p}" style="--c:${SPERM[p][2]};--b:${SPERM[p][3]}" title="${SPERM[p][0]}">${p==='Visualizar'?'Ver':p}</button>`).join('')}</div>`}
    <button class="lnk" data-a="idScopeHistory" data-v="${esc(x.who)}">Histórico</button>${!canManage||(owner&&x.who===owner.n)?'':`<button class="ibtn sm sc-x" data-a="scDel" data-v="${x.id}" aria-label="Remover acesso">${ic('x',13)}</button>`}</div>`).join('')}</article>`;}).join('')}
   ${owner?'':`<button class="cm-badd" data-a="scNew" style="min-height:180px"><span>${ic('plus',20,2)}</span><b>Adicionar acesso</b><small>Área, pessoa e nível</small></button>`}</div>`;}
+/* Acessos por função (IDN-P-127): só consulta; a designação é feita na ficha de cada unidade */
+function funcRows(){ensSeed();
+ return [...CASAS.flatMap(c=>c.leaders.map(n=>[n,'Líder de casa',c.n])),
+  ...REDES.map(r=>[r.sup,'Supervisor de rede de casas',r.n]),
+  ...MINIS.filter(m=>m.active).flatMap(m=>[...mnLeaders(m).map(n=>[n,'Líder de ministério','Ministério de '+m.n]),...m.teams.map(t=>[t.lead,'Líder de time',t.n+' · Ministério de '+m.n])]),
+  ...S.ens.turmas.flatMap(t=>[...new Set(S.ens.enc.filter(e=>e.turma===t.id).flatMap(e=>e.profs||[]))].map(n=>[n,'Professor',t.n]))].filter(x=>x[0]);}
+function funcTab(){const l=funcRows();return `<p class="fi-note">${ic('info',15)}<span><b>Só consulta.</b> A função nasce e acaba na ficha de cada casa, rede, ministério, time ou turma e vale só ali. Não dá acesso ao módulo.</span></p>
+ <section class="card mtab">${idDTable(['Pessoa','Função','Onde'],l.map(([n,f,o])=>`<tr><td><b>${esc(n)}</b></td><td>${f}</td><td>${esc(o)}</td></tr>`))}<div class="tfoot"><span>${l.length} funções</span></div></section>`;}
 function matrixTab(){const r=S.mxRole,d=S.mxDraft||(S.mxDraft=JSON.parse(JSON.stringify(RPERM[r]))),dirty=JSON.stringify(d)!==JSON.stringify(RPERM[r]),n=MODS.filter(m=>d[m].length).length,locked=idProtected(r);
- return `<p class="fi-note">${ic('info',15)}<span>Define o acesso <b>global</b> de cada role aos módulos, com um nível por módulo: <b>Nenhum</b>, <b>Ver</b> (só consulta), <b>Editar</b> (dia a dia: criar, editar, cancelar o que é seu) ou <b>Administrar</b> (o crítico: excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior, a mesma régua do acesso por área. O nome da role é livre (Tesoureiro, Visualizador…). Acesso a um ministério ou departamento específico fica em <button class="lnk" data-a="uTab" data-v="scope">Acessos por área</button>.</span></p>
+ return `<p class="fi-note">${ic('info',15)}<span>Define o acesso <b>global</b> de cada role aos módulos, com um nível por módulo: <b>Nenhum</b>, <b>Ver</b> (só consulta), <b>Editar</b> (dia a dia: criar, editar, cancelar o que é seu) ou <b>Administrar</b> (o crítico: excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior, a mesma régua do acesso por área. O nome da role é livre (Tesoureiro, Visualizador…). Quem cuida só de um ministério, casa, rede ou turma entra pela função, em <button class="lnk" data-a="uTab" data-v="func">Acessos por função</button>.</span></p>
  <section class="card mx-c"><div class="mx-roles">${Object.keys(ROLES).map(k=>`<button class="mx-rb ${k===r?'on':''}" data-a="mxRole" data-v="${esc(k)}" style="--c:var(--${ROLES[k][0]})"><i></i><b>${esc(k)}</b><small>${USERS.filter(u=>u.role===k).length} usuário${USERS.filter(u=>u.role===k).length===1?'':'s'}</small></button>`).join('')}<button class="mx-rb new" data-a="mxNew">${ic('plus',14,2.2)}<b>Novo papel</b></button></div>
   <div class="mx-sum" style="--c:var(--${ROLES[r][0]})"><div class="mx-id">${ring(Math.round(n/MODS.length*100),64,`var(--${ROLES[r][0]})`)}<div><b>${esc(r)}</b><span>${n} de ${MODS.length} módulos com acesso</span>${locked?`<small>${ic('lock',11)} Sempre acesso total</small>`:`<small class="ok">${MODS.filter(m=>d[m].length>=ACTS.length).length} como Administrar</small>`}</div></div>
    <div class="mx-acts">${ACTS.map(a=>{const c=MODS.filter(m=>d[m].includes(a)).length;return `<div class="mx-ab"><span><b>${a==='Ver'?'Ver ou mais':a==='Editar'?'Editar ou mais':'Administrar'}</b><em>${c}/${MODS.length}</em></span><span class="mx-abb"><i style="width:${c/MODS.length*100}%"></i></span></div>`;}).join('')}</div>

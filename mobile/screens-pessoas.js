@@ -3,7 +3,7 @@
    Molde "Lista compacta" + ficha em folha: cada seção é uma configuração (estados, linhas, ações).
    O acesso do Gestão decide os botões: Editar muda estado e edita, Admin da área exclui.
    ========================================================= */
-const LS_READY=['pessoas','cuidado','comunidade','kids'];
+const LS_READY=['pessoas','cuidado','comunidade','ministerios','kids'];
 const lsAv=['ceu','rosado','lima','damasco','menta','salvia'];
 const PN=['Ana Costa','Bruno Reis','Clara Nunes','Diego Faria','Elisa Moura','Felipe Andrade','Helena Duarte','Igor Matos','Júlia Rocha','Lucas Pereira','Marina Lopes','Otávio Braga'];
 const LSCASAS=['Casa Jardins','Casa Centro','Casa Pinheiros','Casa Jovens SP'];
@@ -55,7 +55,7 @@ function pmD(r){return [...(r.st==='int'?[['Situação',r.sit||'Ativo']]:[]),['I
 function pmExtra(r){const dg=r.tel.replace(/\D/g,'');
  return `<div class="row g3"><a class="btn outline md grow" href="tel:+55${dg}">Ligar</a><a class="btn outline md grow" href="https://wa.me/55${dg}" target="_blank" rel="noopener">WhatsApp</a></div>${r.st==='int'&&can('pessoas','editar')?`<button class="btn outline md block" data-a="pmMin" data-v="${r.id}">Adicionar a um ministério</button>`:''}`;}
 Object.assign(A,{
- pmMin:id=>{const r=LSD.pessoas['Membros'].rows.find(x=>x.id===id),l=LSD.comunidade['Ministérios'].rows.map(x=>x.n).filter(n=>!r.mins.includes(n));
+ pmMin:id=>{const r=LSD.pessoas['Membros'].rows.find(x=>x.id===id),l=LSD.ministerios['Ministérios'].rows.map(x=>x.n).filter(n=>!r.mins.includes(n));
   sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar a um ministério</h3><p class="callout">${esc(r.n)} entra no ministério escolhido.</p></div>${l.length?`<div class="vl">${l.map(n=>`<button class="vr tap" data-a="pmMinGo" data-v="${id}|${esc(n)}"><span class="grow vn">${esc(n)}</span></button>`).join('')}</div>`:vsEmpty('Já está em todos','Não há outro ministério para escolher.')}<button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);},
  pmMinGo:v=>{const [id,n]=v.split('|'),r=LSD.pessoas['Membros'].rows.find(x=>x.id===id);r.mins.push(n);r.s=pmS(r);r.d=pmD(r);closeSheet();softRender();toast('success','Adicionado ao ministério',r.n.split(' ')[0]+' · '+n);}
 });

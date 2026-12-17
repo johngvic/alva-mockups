@@ -33,10 +33,10 @@ function rCard(r){
  </article>`;
 }
 function rForm(r){
- const leaders=MEMBERS.filter(m=>m.tit);
+ const leaders=MEMBERS.filter(m=>sxSitOf(m)==='ativo');
  return `<form class="fgrid one" id="rF" novalidate>
   <label class="fld"><span class="fl">Nome da rede</span><input name="n" value="${esc(r?r.n:'')}" placeholder="Ex.: Rede Centro" autocomplete="off"><span class="err"></span></label>
-  <label class="fld"><span class="fl">Supervisor</span><span class="selw"><select name="sup">${[...new Set([...(r?[r.sup]:[]),...leaders.map(m=>m.n)])].map(n=>`<option ${r&&r.sup===n?'selected':''}>${esc(n)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="hint">Precisa ser um membro cadastrado.</span></label>
+  <label class="fld"><span class="fl">Supervisor</span><span class="selw"><select name="sup">${[...new Set([...(r?[r.sup]:[]),...leaders.map(m=>m.n)])].map(n=>`<option ${r&&r.sup===n?'selected':''}>${esc(n)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="hint">Qualquer membro ativo.</span></label>
   <div class="fld"><span class="fl">Casas vinculadas <small>opcional</small></span><div class="cpick">${CASAS.map(c=>{const o=casaRede(c.id),mine=r&&o===r;return `<label class="${o&&!mine?'taken':''}"><input type="checkbox" name="casa" value="${c.id}" ${mine?'checked':''}>${hTile(c,26)}<span><b>${esc(c.n)}</b><small>${o&&!mine?'Hoje em '+esc(o.n)+' · será movida':esc(c.leader)}</small></span><i class="cb">${ic('check',12,2.8)}</i></label>`;}).join('')}</div></div>
   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${r?'Salvar':'Criar rede'}</button></div></form>`;
 }
@@ -70,7 +70,7 @@ function redeDetail(r){
  </header>
  <div class="rise" style="--d:2">${rTabBody(r)}</div>`;
 }
-function rTabBody(r){return ({geral:rGeral,casas:rCasasTab,enc:r=>seCanSee(r)?seEncounters('rede',r):'<section class="card mempty"><p>Sem acesso aos encontros desta rede.</p><span>Só o supervisor e quem tem Editar ou Admin na rede veem os encontros.</span></section>',msg:()=>msgTabHtml('rede'),hist:rHist})[S.rtab](r);}
+function rTabBody(r){return ({geral:rGeral,casas:rCasasTab,enc:r=>seCanSee(r)?seEncounters('rede',r):'<section class="card mempty"><p>Sem acesso aos encontros desta rede.</p><span>Só o supervisor e quem tem Editar em Casas e redes veem os encontros.</span></section>',msg:()=>msgTabHtml('rede'),hist:rHist})[S.rtab](r);}
 function rGeral(r){
  const ct=rSupCt(r.sup),cs=rCasasOf(r),none='<span class="soft">Não informado</span>';
  return `<div class="pgrid"><div class="col"><section class="card pc"><div class="sh"><h2>Supervisor</h2></div>

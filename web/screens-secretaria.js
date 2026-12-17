@@ -303,7 +303,7 @@ function sxDocDlg(pre){
   +`<div id="sxPw">${sxF('Pessoa',sxSel('m',ms.map(m=>[m.id,m.n+(sxSitOf(m)!=='ativo'?' · '+SX_SITS[sxSitOf(m)][0].toLowerCase():'')]),pre.mid||ms[0].id))}</div>`
   +`<div id="sxBw" hidden>${sxF('Bebê apresentado',sxSel('bb',bbs.map(p=>[p.id,p.cert+' · '+dBR(bbEv(p).d)+(bbDoc(p)?' · já emitido':'')]),pre.bb||(bbs[0]||{}).id),bbs.length?'Só apresentações realizadas. O nome é o que a família confirmou em Agenda › Apresentações.':'Nenhuma apresentação realizada ainda.')}</div>`
   +`<div id="sxDw" hidden>${sxF('Igreja ou comunidade de destino','<input name="dest" placeholder="Opcional na recomendação" autocomplete="off" value="'+esc(pre.dest||'')+'">')}</div>`
-  +sxF('Assinado por',sig.length?sxSel('sig',sig,sig[0][0]):'<input name="sig" disabled value="Sem signatário vigente">',sig.length?'Vem dos mandatos vigentes (Pastor presidente e Secretário).':'Cadastre o mandato do Pastor presidente em Cargos e mandatos.')
+  +sxF('Assinado por',`<input name="sig" disabled value="${esc(sig.length?(sig.find(s=>s[0].endsWith('Pastor presidente'))||sig[0])[0]:'Sem signatário vigente')}">`,sig.length?'Automático pelo cargo: Pastor presidente; sem ele, o Secretário.':'Cadastre o mandato do Pastor presidente em Cargos e mandatos.')
   +sxF('Observação (opcional)','<input name="obs" autocomplete="off">')+'<div id="sxPv"></div>',sxOk('Emitir documento'));
  const f=$('#sxF'),upd=()=>{const T=SX_DOC_T[f.t.value];$('#sxDw').hidden=!T.dest;$('#sxPw').hidden=!!T.bb;$('#sxBw').hidden=!T.bb;};const pv=()=>{const t=f.t.value,T=SX_DOC_T[t];let m;if(T.bb){const p=sxBbP(f.bb.value);m=p&&{id:'bb'+p.id,n:p.cert,bbp:p};}else m=byId(f.m.value);
   const box=$('#sxPv');if(!m){box.innerHTML='';return;}const why=T.need(m);
@@ -470,7 +470,7 @@ function secCargos(){
  :`<div class="sx-cg rise" style="--d:3">${SX_CARGOS.map(c=>{const n=vig.filter(x=>x.cg===c.id);return `<article class="card sx-cgc"><div class="sx-cgh"><b>${esc(c.n)}</b><small>${n.length?n.map(x=>esc(x.pessoa)).join(', '):'Sem ocupante vigente'}</small></div><p>${esc(c.desc)}</p><div class="sx-cgf">${c.ac?`<span class="sx-via">${ic('key',12,2)}Acesso sugerido: ${esc(c.ac.area)} · ${c.ac.perm==='Visualizar'?'Ver':c.ac.perm}</span>`:'<span class="sx-via off">Sem acesso sugerido</span>'}<button class="lnk" data-a="sxCgEdit" data-v="${c.id}">Editar</button></div></article>`;}).join('')}</div>`);
 }
 function sxCgDlg(id){
- const c=id?sxCargo(id):null,areas=['Secretaria','Financeiro','Integração','Almoxarifado','Ministério de Louvor','Ministério Infantil'];
+ const c=id?sxCargo(id):null,areas=['Secretaria','Financeiro','Integração','Almoxarifado','Casas e redes','Ministérios'];
  sxDlg(c?'Editar cargo':'Novo cargo','O acesso sugerido é uma ajuda ao conceder o mandato: nunca é automático.',
   sxF('Nome do cargo',`<input name="n" value="${esc(c?c.n:'')}" placeholder="Ex.: Tesoureiro(a)" autocomplete="off">`)+sxF('Descrição',`<input name="ds" value="${esc(c?c.desc:'')}" autocomplete="off">`)
   +`<div class="fgrid" style="gap:14px">${sxF('Acesso sugerido (área)',sxSel('ar',[['','Sem acesso sugerido'],...areas],c&&c.ac?c.ac.area:''))}${sxF('Nível',sxSel('pm',[['Visualizar','Ver'],['Editar','Editar'],['Admin','Administrar']],c&&c.ac?c.ac.perm:'Editar'))}</div>`,sxOk(c?'Salvar':'Criar cargo'));

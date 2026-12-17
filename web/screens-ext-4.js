@@ -106,7 +106,7 @@ function sePool(k,o){const out=[],seen=new Set(),add=(n,from,role)=>{if(n&&!seen
 const SE_SEED_R=['sim','sim','','nao','sim','','sim'];
 function seInv(k,o,m){if(m.inv)return m.inv;const pool=sePool(k,o),lead=seLeaders(k,o);
  m.inv=(m.done?pool.filter(p=>lead.includes(p.n)):pool.slice(0,7)).map((p,i)=>{const r=m.done?(m.pres&&m.pres[p.n]?'sim':(i%2?'nao':'')):SE_SEED_R[i%SE_SEED_R.length];return {n:p.n,from:p.from,role:p.role,r,why:r==='nao'?(i%2?'Viagem a trabalho':'Compromisso familiar'):''};});return m.inv;}
-const seCanSee=o=>{const u=USERS.find(x=>x.n===ME_NAME);return o.sup===ME_NAME||!!(u&&(u.role==='Administrador'||((u.perm||{}).Comunidade||[]).includes('Editar')));};
+const seCanSee=o=>{const u=USERS.find(x=>x.n===ME_NAME);return o.sup===ME_NAME||!!(u&&(u.role==='Administrador'||((u.perm||{})['Casas e redes']||[]).includes('Editar')));};
 const rsCount=l=>({ok:l.filter(x=>x.r==='sim').length,no:l.filter(x=>x.r==='nao').length,pe:l.filter(x=>!x.r).length});
 const rsSum=(l,act,v)=>{const c=rsCount(l);return '<button type="button" class="rsum" data-a="'+act+'" data-v="'+v+'" title="Ver respostas"><span class="r-ok">'+ic('check',11,2.6)+c.ok+' aceit'+(c.ok===1?'ou':'aram')+'</span>'+(c.no?'<span class="r-no">'+ic('x',11,2.6)+c.no+' recus'+(c.no===1?'ou':'aram')+'</span>':'')+(c.pe?'<span class="r-pe">'+c.pe+' sem resposta</span>':'')+'</button>';};
 function rsBlock(l,o={}){const c=rsCount(l),t=l.length||1,chip=p=>'<span class="mv-p">'+avN(p.n)+'<span><b>'+esc(p.n)+'</b><small>'+esc(p.why||p.sub||'')+'</small></span></span>';
@@ -131,7 +131,7 @@ seEncounters=function(k,o){
   +nxEncList('Agendados',sched.map(m=>item(m,'sched')))+nxEncList('Realizados',done.map(m=>item(m,'done')))+nxEncList('Cancelados',canc.map(m=>item(m,'canc')))+'</section>';};
 {const _s=seEncounters;seEncounters=function(){return encPost(_s.apply(this,arguments));};}
 function seBody(k,o){
- if(!seCanSee(o))return '<section class="card mempty rise"><p>Sem acesso aos encontros desta rede.</p><span>Só o supervisor e quem tem Editar ou Admin na rede veem os encontros e as respostas.</span></section>';
+ if(!seCanSee(o))return '<section class="card mempty rise"><p>Sem acesso aos encontros desta rede.</p><span>Só o supervisor e quem tem Editar no módulo veem os encontros e as respostas.</span></section>';
  o.meets.forEach(m=>seInv(k,o,m));
  const done=o.meets.filter(m=>m.done&&!m.cancelled),sched=o.meets.filter(m=>!m.done&&!m.cancelled).sort((a,b)=>a.d.localeCompare(b.d)),nx=sched[0];
  const tp=done.reduce((a,m)=>a+m.inv.length,0),avg=tp?Math.round(done.reduce((a,m)=>a+m.inv.filter(x=>m.pres&&m.pres[x.n]).length,0)/tp*100):0;
@@ -140,13 +140,13 @@ function seBody(k,o){
   +'<section class="card kpis4 k3 rise" style="--d:1"><div class="k4"><span class="kl">Realizados</span><span class="kv">'+done.length+'</span><span class="kd">encontros da rede</span></div><div class="k4"><span class="kl">Agendados</span><span class="kv">'+sched.length+'</span><span class="kd">'+(nx?'próximo em '+fmtD(nx.d):'nenhum marcado')+'</span></div><div class="k4"><span class="kl">Presença média</span><span class="kv">'+(done.length?avg+'%':'—')+'</span><span class="kd">dos convocados nos encontros</span></div></section>'
   +(nx?'<section class="card pc rise se-next" style="--d:2"><div class="sh"><div><h2>Próximo encontro · respostas</h2><span class="who">'+esc(nx.topic||'Encontro com os convocados')+' · '+wd(nx.d)+', '+fmtD(nx.d)+(nx.start?' · '+nxEncTime(nx.start):'')+'</span></div><button class="btn sec sm" data-a="seInvView" data-v="'+seKey(k,o,nx)+'">Ver respostas</button></div>'
    +'<div class="se-rs"><div class="se-k ok"><b>'+c.ok+'</b><span>aceitaram</span></div><div class="se-k no"><b>'+c.no+'</b><span>recusaram</span></div><div class="se-k pe"><b>'+c.pe+'</b><span>sem resposta</span></div><div class="se-av">'+nx.inv.slice(0,8).map(x=>'<span class="se-a '+(x.r==='sim'?'ok':x.r==='nao'?'no':'pe')+'" title="'+esc(x.n+' · '+RS_L[x.r])+'">'+avN(x.n)+'</span>').join('')+(nx.inv.length>8?'<small>+'+(nx.inv.length-8)+'</small>':'')+'</div></div>'
-   +'<p class="rs-note">'+ic('lock',13,2)+'Visível ao supervisor e a quem tem Editar ou Admin nesta rede.</p></section>':'')
+   +'<p class="rs-note">'+ic('lock',13,2)+'Visível ao supervisor e a quem tem Editar no módulo.</p></section>':'')
   +'<div class="rise" style="--d:3">'+seEncounters(k,o)+'</div>';};
 seDetail=function(){
  const k=S.seK,o=SE_O(k,S.seId);if(!o){S.seK=null;S.seId=null;return k==='net'?multiList():redesList();}
  const isNet=k==='net',pool=sePool(k,o),units=isNet?netChurches(o).length:o.casas.length,unitL=isNet?(units===1?'igreja':'igrejas'):(units===1?'casa':'casas');
  const crumb='<nav class="crumb rise" aria-label="Você está em"><span class="soft">'+(isNet?'Administração':'Comunidade')+'</span>'+ic('chevR',13,2)+'<button class="lnk back" data-a="seBack">'+(isNet?'Multi-igreja':'Redes de casa')+'</button>'+ic('chevR',13,2)+'<span>'+esc(o.n)+'</span></nav>';
- if(!seCanSee(o))return crumb+'<section class="card mempty rise"><p>Sem acesso aos encontros desta rede.</p><span>Só o supervisor e quem tem Editar ou Admin na rede veem os encontros e as respostas.</span></section>';
+ if(!seCanSee(o))return crumb+'<section class="card mempty rise"><p>Sem acesso aos encontros desta rede.</p><span>Só o supervisor e quem tem Editar no módulo veem os encontros e as respostas.</span></section>';
  return crumb
   +'<header class="ph rise"><div><p class="eb">Encontros do supervisor</p><h1>'+esc(o.n)+'</h1><p class="lede">'+(o.sup?'Supervisor: '+esc(o.sup):'Sem supervisor definido')+' · '+units+' '+unitL+' · '+pool.length+' pessoas que podem ser convocadas</p></div></header>'
   +seBody(k,o);};
@@ -191,7 +191,7 @@ seCallDlg=function(k,oid,mid){
 Object.assign(A,{
  seInvView:v=>{const {k,o,m}=SE_PARSE(v),inv=seInv(k,o,m),key=v;
   meetView({mt:m,title:'Encontro agendado',sub:esc(o.n),d:m.d,state:'sched',stateL:'Agendado · '+nxEncWhen(m.d),time:nxEncTime(m.start),mode:m.mode,where:m.mode==='Presencial'?m.where:'',blocks:[['Pauta',m.topic]],
-   extra:rsBlock(inv.map(x=>({...x,sub:x.from})),{title:'Convocados',note:(k==='min'?'Visível a quem tem Editar ou Admin neste ministério.':'Visível ao supervisor e a quem tem Editar ou Admin nesta rede.')+' O convite chega na Agenda do app de cada convocado.'}),
+   extra:rsBlock(inv.map(x=>({...x,sub:x.from})),{title:'Convocados',note:(k==='min'?'Visível ao líder do ministério e a quem tem Editar em Ministérios.':'Visível ao supervisor e a quem tem Editar no módulo.')+' O convite chega na Agenda do app de cada convocado.'}),
    edit:'<button class="btn sec" data-a="seSchedFromView" data-v="'+key+'" style="margin-right:auto">'+ic('users',14)+'Editar convocados</button>'});},
  seSchedFromView:v=>{closeDlg();setTimeout(()=>A.seSched(v),60);},
  seNudge:v=>{const {k,o,m}=SE_PARSE(v),n=rsCount(seInv(k,o,m)).pe;toast('Lembrete enviado para '+n+' pessoa'+(n>1?'s':''));},

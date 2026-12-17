@@ -25,7 +25,7 @@ const idChurchId=()=>IGREJAS.find(g=>g.n.startsWith(idChurch().n))?.id||'g1';
 const idStatus=u=>u.revoked?'Revogado':!u.active?'Suspenso':u.last==='convite enviado'?'Convidado':'Ativo';
 const idLast=u=>u.LastLoginAt?new Date(u.LastLoginAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Nunca acessou';
 USERS.forEach((u,i)=>{u.LastLoginAt=u.last==='convite enviado'?null:`2026-09-${String(30-i).padStart(2,'0')}T09:30:00`;});
-USERS[3].active=false;SCOPES.push(SC('Integração',USERS[0].n,'Admin'));SCOPES.push(SC('Ministério de Louvor',USERS[1].n,'Editar'));
+USERS[3].active=false;SCOPES.push(SC('Integração',USERS[0].n,'Admin'));
 const idHistoryFor=n=>ID_HISTORY[n]||(ID_HISTORY[n]=[{at:'2026-09-01T09:00:00',title:'Acesso administrativo registrado',detail:'Cadastro inicial da demonstração',actor:'Administração'}]);
 function idRecord(n,title,detail){idHistoryFor(n).push({at:new Date().toISOString(),title,detail,actor:'Rafael Pereira'});}
 function idTimeline(n){return `<section class="card pc id-history"><div class="sh"><h2>Histórico</h2></div><ol class="htl">${idHistoryFor(n).slice().reverse().map(e=>`<li><span class="hd2">${new Date(e.at).toLocaleDateString('pt-BR')}<small>${new Date(e.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></span><span class="hdot"></span><span class="hb"><b>${esc(e.title)}</b><span>${esc(e.detail)}</span><span>Por ${esc(e.actor)}</span></span></li>`).join('')}</ol></section>`;}

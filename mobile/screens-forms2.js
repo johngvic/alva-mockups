@@ -10,7 +10,7 @@ const tx=B('text'),ar=B('area'),dt=B('date'),tm=B('time'),nu=B('num'),mo=B('mone
 const sl=(k,l,opts,o)=>Object.assign({k,l,t:'sel',opts},o||{}),mu=(k,l,opts,o)=>Object.assign({k,l,t:'multi',opts},o||{}),fl=(k,l,o)=>Object.assign({k,l,t:'file'},o||{});
 const H=h=>({h}),half=o=>Object.assign({half:1},o||{});
 const names=(m,s)=>LSD[m][s].rows.map(r=>r.n);
-const PEOPLE=names('pessoas','Membros'),SALAS=names('kids','Salas'),MINIST=names('comunidade','Ministérios'),CASAS=names('comunidade','Casas de Apascentamento');
+const PEOPLE=names('pessoas','Membros'),SALAS=names('kids','Salas'),MINIST=names('ministerios','Ministérios'),CASAS=names('comunidade','Casas de Apascentamento');
 const FAIXAS=['0 a 2 anos','3 a 4 anos','5 a 6 anos','7 a 9 anos','10 a 12 anos'],PASTORES=['Pr. Rafael Pereira','Pr. Marcos Lima','Convidado'];
 const conv=(f,p)=>{const t=f.t||'text';if(f.pre&&p.startsWith(f.pre))p=p.slice(f.pre.length);
  if(t==='date')return rfIso(p)||'';if(t==='num')return String(parseInt(p.replace(/\./g,''))||'');if(t==='money')return p.replace(/[^\d.,]/g,'');if(t==='multi')return [p];return p;};

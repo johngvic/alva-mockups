@@ -353,7 +353,7 @@ const ensTeams=()=>{const m=ensMin();mnPpl(m);m.teams.forEach((t,k)=>t.ppl.forEa
      membro da escala e o Planejamento o lê de lá (ensConv). Quem entra como professor recomeça como "aguardando". */
 const ensEvId=e=>'evE'+e.id;
 const ensHoraEv=h=>{const [a,b]=String(h||'19:30').split(':');return (+a)+'h'+(b&&b!=='00'?b:'');};
-const ensProfOpts=e=>{const l=((ensTeams()[0]||{}).ppl||[]).slice();((e&&e.profs)||[]).forEach(p=>{if(!l.includes(p))l.unshift(p);});return l;};
+const ensProfOpts=e=>{const l=((ensTeams()[0]||{}).ppl||[]).slice();((e&&e.profs)||[]).forEach(p=>{if(!l.includes(p))l.unshift(p);});MEMBERS.forEach(m=>{if(sxSitOf(m)==='ativo'&&!l.includes(m.n))l.push(m.n);});return l;};
 const ensApoios=()=>((ensTeams()[1]||{}).ppl||[]);
 const ensRecente=d=>d>=ensAddD(NOWD,-14);
 function ensSyncAgenda(){
@@ -1039,7 +1039,7 @@ function ensPlanejar(id,pre,opt){
   <form class="fgrid" id="ensPF" novalidate style="grid-template-columns:1fr 1fr">
    ${dm?ensFl('Aula',`<span class="selw"><select name="aula" id="ensAS">${au.map((a,i)=>{const z=ensAulaSt(t.id,a.id),gi=todas.findIndex(x=>x.id===a.id),novo=ensMulti(t)&&(!i||au[i-1].mk!==a.mk);return `${novo?(i?'</optgroup>':'')+`<optgroup label="${ensModRot(t,ensModKeys(t).indexOf(a.mk))}">`:''}<option value="${a.id}" ${a.id===e.aula?'selected':''}>${a.prova?esc(a.t):(gi+1)+'. '+esc(a.t)+' — '+(z.k>0?'faltam '+z.k+(z.k===1?' encontro':' encontros'):'já tem todos agendados (acrescenta um)')}</option>`;}).join('')}${ensMulti(t)?'</optgroup>':''}</select>${ic('updown',14)}</span>`,1,e.prova?'A data da prova deste módulo.':`Encontro ${e.n} de ${e.tot}. O encontro projetado da aula ocupa esta data.`):''}
    ${ensFl('Data',`<input name="d" type="date" value="${v.d}">`,0,`O curso vai de ${dBR(t.ini)} a ${dBR(t.fim)}`)}${ensFl('Hora',`<input name="hora" type="time" value="${v.hora}">`)}
-   <div class="fld wide" id="ensPFld"><span class="fl">${e.prova?'Quem aplica a prova <small>opcional</small>':'Professores / palestrantes'}</span><div class="mtf-sel" id="ensPS" style="margin-top:0"></div><div class="mtf-list" id="ensPP" style="max-height:176px;margin-top:8px"></div><span class="hint">Escolha um ou mais, do time de Professores. Quem muda recomeça como aguardando na escala.</span><span class="err"></span></div>
+   <div class="fld wide" id="ensPFld"><span class="fl">${e.prova?'Quem aplica a prova <small>opcional</small>':'Professores / palestrantes'}</span><div class="mtf-sel" id="ensPS" style="margin-top:0"></div><div class="mtf-list" id="ensPP" style="max-height:176px;margin-top:8px"></div><span class="hint">Escolha um ou mais: o time de Professores vem primeiro, mas vale qualquer membro ativo. Quem muda recomeça como aguardando na escala.</span><span class="err"></span></div>
    ${semProf?`<label class="tog wide"><input type="checkbox" name="irm"><span class="sw"></span><span><b>Usar os mesmos professores nos outros encontros desta aula</b><small>${semProf} ${semProf===1?'encontro ainda sem professor':'encontros ainda sem professor'}.</small></span></label>`:''}
    <div class="fld wide" ${e.prova?'hidden':''}><span class="fl">Modalidade</span><div class="chips" id="ensPM" role="radiogroup">${[['presencial','Presencial'],['online','Online']].map(x=>`<button type="button" role="radio" class="chipf ${v.mod===x[0]?'on':''}" data-m="${x[0]}" aria-checked="${v.mod===x[0]}">${x[1]}</button>`).join('')}</div></div>
    <div id="ensPE" style="grid-column:1/-1" ${v.mod==='online'?'hidden':''}>${ensFl('Endereço',`<input name="end" value="${esc(v.end)}" autocomplete="off" placeholder="Onde será o encontro">`,1)}</div>
@@ -1049,7 +1049,7 @@ function ensPlanejar(id,pre,opt){
  const f=$('#ensPF');let mod=v.mod;
  if(dm)$('#ensAS').addEventListener('change',x=>ensPlanejar(null,f.elements.d.value||pre,{tid:t.id,aula:x.target.value,profs:profs.slice(),hora:f.elements.hora.value,mod}));
  const paint=()=>{$('#ensPS').innerHTML=profs.length?profs.map(n=>`<span class="mtf-chip">${mnAv(n)}${esc(n.split(' ').slice(0,2).join(' '))}<button type="button" data-rm="${esc(n)}" aria-label="Tirar ${esc(n)}">${ic('x',11,2.4)}</button></span>`).join(''):`<div class="mtf-empty">${ic('users',18)}<span>Escolha um ou mais professores ou palestrantes abaixo.</span></div>`;
-  $('#ensPP').innerHTML=pf.map(n=>`<button type="button" class="mtf-p ${profs.includes(n)?'on':''}" data-p="${esc(n)}">${mnAv(n)}<span class="dkt"><b>${esc(n)}</b><span>${profs.includes(n)?'Dá esta aula':'Time de Professores'}</span></span><i class="mtf-ck">${ic('check',12,2.6)}</i></button>`).join('');};
+  $('#ensPP').innerHTML=pf.map(n=>`<button type="button" class="mtf-p ${profs.includes(n)?'on':''}" data-p="${esc(n)}">${mnAv(n)}<span class="dkt"><b>${esc(n)}</b><span>${profs.includes(n)?'Dá esta aula':((ensTeams()[0]||{}).ppl||[]).includes(n)?'Time de Professores':'Membro'}</span></span><i class="mtf-ck">${ic('check',12,2.6)}</i></button>`).join('');};
  paint();
  f.addEventListener('click',x=>{const r=x.target.closest('[data-rm]'),p=x.target.closest('[data-p]');if(!r&&!p)return;if(r)profs=profs.filter(z=>z!==r.dataset.rm);else profs=profs.includes(p.dataset.p)?profs.filter(z=>z!==p.dataset.p):[...profs,p.dataset.p];$('#ensPFld').classList.remove('bad');paint();});
  f.addEventListener('input',x=>x.target.closest('.fld')?.classList.remove('bad'));

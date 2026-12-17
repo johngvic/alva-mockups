@@ -173,9 +173,9 @@ Object.assign(A,{
 /* ---------- Redes: ficha ---------- */
 function cmRedeExtra(r){return cuBtns(r.tel)+`<div class="stack g2"><p class="eb2">Casas da rede</p><div class="vl">${cmCasasOf(r).map(c=>`<button class="vr tap" data-a="cmGoCasa" data-v="${c.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(c.n)}</span><span class="vs">${esc(c.leaders.join(' e ')||'Sem líder')} · ${c.ppl.length} pessoas${mtgPct(c)!==null?' · presença '+mtgPct(c)+'%':''}</span></span>${vsTag(c.st==='at'?'ok':'off',c.st==='at'?'Ativa':'Inativa')}</button>`).join('')}</div></div>`+mtgBlock('rede',r);}
 /* ---------- Ministérios: ficha ---------- */
-function cmMinExtra(r){const ed=can('comunidade','editar');
+function cmMinExtra(r){const ed=can('ministerios','editar');
  return (r.tel?cuBtns(r.tel):'')+`<div class="stack g2"><div class="row between" style="align-items:center"><p class="eb2">Membros</p>${ed&&r.st==='at'?`<button class="link" data-a="cmAddM" data-v="${r.id}">Adicionar</button>`:''}</div>${fndBox('cmMl','Buscar membro')}<div class="vl" id="cmMl">${r.ppl.map((p,i)=>`<div class="vr" data-q="${esc(p.n+' '+p.role)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(p.n)}</span><span class="vs">${esc(p.role)}</span></span>${ed&&p.role!=='Líder'?`<button class="link" data-a="cmRmM" data-v="${r.id}|${i}" aria-label="Tirar ${esc(p.n)}">Tirar</button>`:''}</div>`).join('')||vsEmpty('Nenhum membro','Use Adicionar para incluir alguém.')}</div>${r.total>r.ppl.length?`<p class="vs">Mostrando ${r.ppl.length} de ${r.total}. A lista completa fica na web.</p>`:''}</div>`
-  +sclMinBlock(r)+qdBlock(r.n,'min:'+r.id)+cxBlock(r.n,'min:'+r.id)+msgBlock('min:'+r.n,'comunidade')+(r.times.length?`<div class="stack g2"><p class="eb2">Times</p><div class="vl">${r.times.map(t=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(t[0])}</span><span class="vs">líder ${esc(t[1])} · ${t[2]} pessoas</span></span></div>`).join('')}</div></div>`:'');}
+  +sclMinBlock(r)+qdBlock(r.n,'min:'+r.id)+cxBlock(r.n,'min:'+r.id)+msgBlock('min:'+r.n,'ministerios')+(r.times.length?`<div class="stack g2"><p class="eb2">Times</p><div class="vl">${r.times.map(t=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(t[0])}</span><span class="vs">líder ${esc(t[1])} · ${t[2]} pessoas</span></span></div>`).join('')}</div></div>`:'');}
 function cmAddMSheet(id){const r=CM_MINS.find(x=>x.id===id),pool=dvgInt().filter(n=>!r.ppl.some(p=>p.n===n));
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar ao ministério</h3><p class="callout">${esc(r.n)}. Só entram membros integrados.</p></div>${field({id:'cmFn',label:'Função',val:'Membro',ph:'Ex.: Voz, Recepção'})}${fndBox('cmAm','Buscar pelo nome')}<div class="vl" id="cmAm">${pool.map(n=>`<button class="vr tap" data-q="${esc(n)}" data-a="cmAddMGo" data-v="${id}|${esc(n)}"><span class="grow vn">${esc(n)}</span><span class="vs">Adicionar</span></button>`).join('')||vsEmpty('Ninguém para adicionar','Todos os membros integrados já estão no ministério.')}</div><button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);}
 Object.assign(A,{
@@ -186,9 +186,9 @@ Object.assign(A,{
 /* ---------- as seções ---------- */
 LSD.comunidade={
  'Casas de Apascentamento':{noun:'casas',av:1,ST:{at:['ok','Ativa'],in:['off','Inativa']},acts:[],extra:r=>cmCasaExtra(r),rows:[]},
- 'Redes de casa':{noun:'redes',av:1,ST:{at:['ok','Ativa'],in:['off','Inativa']},acts:[],extra:r=>cmRedeExtra(r),rows:[]},
- 'Ministérios':{noun:'ministérios',av:1,ST:{at:['ok','Ativo'],in:['off','Inativo']},acts:[],extra:r=>cmMinExtra(r),rows:[]}};
-LSD.comunidade['Casas de Apascentamento'].rows=CM_CASAS;LSD.comunidade['Redes de casa'].rows=CM_REDES;LSD.comunidade['Ministérios'].rows=CM_MINS;
+ 'Redes de casa':{noun:'redes',av:1,ST:{at:['ok','Ativa'],in:['off','Inativa']},acts:[],extra:r=>cmRedeExtra(r),rows:[]}};
+LSD.ministerios={'Ministérios':{noun:'ministérios',av:1,ST:{at:['ok','Ativo'],in:['off','Inativo']},acts:[],extra:r=>cmMinExtra(r),rows:[]}};
+LSD.comunidade['Casas de Apascentamento'].rows=CM_CASAS;LSD.comunidade['Redes de casa'].rows=CM_REDES;LSD.ministerios['Ministérios'].rows=CM_MINS;
 /* pendências do módulo saem dos dados */
 Object.defineProperty(GPEND,'comunidade',{configurable:true,enumerable:true,get:()=>[['Pedidos para entrar nas casas',CM_CASAS.reduce((a,c)=>a+c.reqs.length,0)],['Chamadas pendentes',[...CM_CASAS,...CM_REDES].reduce((a,r)=>a+mtgPend(r),0)]].filter(x=>x[1]>0)});
 
@@ -208,6 +208,7 @@ function mvgMins(){const a=CM_MINS.filter(m=>m.st==='at'),mem=a.reduce((x,m)=>x+
  return pgK([[a.length,'Ministérios',(CM_MINS.length-a.length)+(CM_MINS.length-a.length===1?' inativo':' inativos')],[mem,'Membros vinculados','média de '+Math.round(mem/Math.max(1,a.length))+' por ministério'],[tm,'Times ativos','em '+a.length+' ministérios']])+pgAtt([]);}
 Object.assign(LSD.comunidade,{
  'Visão geral · Casas de Apascentamento':{noun:'',ST:{},rows:[],custom:()=>mvgCasas()},
- 'Visão geral · Redes de casa':{noun:'',ST:{},rows:[],custom:()=>mvgRedes()},
- 'Visão geral · Ministérios':{noun:'',ST:{},rows:[],custom:()=>mvgMins()}});
-gMod('comunidade')[5]=['Visão geral · Casas de Apascentamento','Casas de Apascentamento','Visão geral · Redes de casa','Redes de casa','Visão geral · Ministérios','Ministérios'];
+ 'Visão geral · Redes de casa':{noun:'',ST:{},rows:[],custom:()=>mvgRedes()}});
+LSD.ministerios['Visão geral · Ministérios']={noun:'',ST:{},rows:[],custom:()=>mvgMins()};
+gMod('comunidade')[5]=['Visão geral · Casas de Apascentamento','Casas de Apascentamento','Visão geral · Redes de casa','Redes de casa'];
+gMod('ministerios')[5]=['Visão geral · Ministérios','Ministérios'];

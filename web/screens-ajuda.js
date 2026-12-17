@@ -210,7 +210,7 @@ const AJ_GUIDE={
   ['Salve. O lançamento do **Admin** já entra aprovado. O de quem tem **Editar** fica pendente e só conta no saldo depois de aprovado, em **Aprovações**.']]},
  'sec|Como emito uma certidão ou declaração?':{steps:[
   ['Abra **Secretaria › Documentos** e clique em **Emitir documento**.'],
-  ['Escolha o **Tipo** e a **Pessoa**. O campo **Assinado por** vem dos mandatos vigentes (Pastor presidente e Secretário).','sec-emitir'],
+  ['Escolha o **Tipo** e a **Pessoa**. O campo **Assinado por** é preenchido sozinho pelo cargo (Pastor presidente; sem ele, o Secretário).','sec-emitir'],
   ['Se quiser, escreva uma **Observação**.'],
   ['Confira a **Prévia do documento**. Se não der para emitir, o Alva diz o motivo.'],
   ['Clique em **Emitir documento**. Ele abre com número, assinatura e código de validação.']]},

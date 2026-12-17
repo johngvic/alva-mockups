@@ -40,7 +40,7 @@ V.gPend=()=>{const secs=pgPendSections();return{sb:'var(--ink)',tabs:'gPend',amb
    (S.gpage = as seções do módulo que aquela página mostra). O menu real vai ser por perfil; aqui o corte é só pelo nível de acesso do módulo. */
 const GMENU=[
  ['g','Pessoas','users',[['Integração','pessoas',['Visão geral · Integração','Integração']],['Membros','pessoas',['Visão geral · Membros','Membros']],['Devocional','pessoas',['Visão geral · Devocional','Devocional']]]],
- ['g','Comunidade','home',[['Casas de Apascentamento','comunidade',['Visão geral · Casas de Apascentamento','Casas de Apascentamento']],['Redes de casa','comunidade',['Visão geral · Redes de casa','Redes de casa']],['Ministérios','comunidade',['Visão geral · Ministérios','Ministérios']]]],
+ ['g','Comunidade','home',[['Casas de Apascentamento','comunidade',['Visão geral · Casas de Apascentamento','Casas de Apascentamento']],['Redes de casa','comunidade',['Visão geral · Redes de casa','Redes de casa']],['Ministérios','ministerios',['Visão geral · Ministérios','Ministérios']]]],
  ['g','Cuidado','heart',[['Discipulado','cuidado',['Visão geral · Discipulado','Discipulado','Resumo']],['Acompanhamento','cuidado',['Visão geral · Acompanhamento','Acompanhamento']],['Pedidos de oração','cuidado',['Visão geral · Pedidos de oração','Pedidos de oração']]]],
  ['m','kids'],['m','conteudo'],
  ['g','Agenda','ticket',[['Eventos','agenda',['Visão geral · Eventos','Eventos']],['Cultos','agenda',['Visão geral · Cultos','Cultos']],['Apresentações','agenda',['Visão geral · Apresentações','Apresentações']],['Batismos','agenda',['Visão geral · Batismos','Batismos']],['Consagrações','agenda',['Visão geral · Consagrações','Consagrações']],['Casamentos','agenda',['Visão geral · Casamentos','Casamentos']],['Escalas','agenda',['Visão geral · Escalas','Escalas']],['Inscrições','agenda',['Visão geral · Inscrições','Inscrições','Resultados · Inscrições']]]],
@@ -188,7 +188,7 @@ const pgAtt=l=>`<section class="stack g3"><p class="eb2">Precisam de atenção</
 const PGW={};
 const pgWeb=(tone,t,s,rows,where)=>{PGW[t]={t,rows,where};return rsAtt(tone,t,s,'pgWeb',t);};
 const PEND_SEC={'Pedidos de integração':'Integração','Pedidos para entrar nas casas':'Casas de Apascentamento','Chamadas pendentes':'Casas de Apascentamento','Casos aguardando triagem':'Acompanhamento','Casos urgentes':'Acompanhamento','Discipulados atrasados':'Discipulado','Pedidos sem sua oração':'Pedidos de oração','Pedidos de cerimônia para decidir':'Batismos','Pessoas sem resposta nas escalas':'Escalas','Escalas para aprovar':'Escalas','Pagamentos de inscrição pendentes':'Inscrições'};
-const GGROUP={pessoas:'Pessoas',comunidade:'Comunidade',cuidado:'Cuidado',agenda:'Agenda'};
+const GGROUP={pessoas:'Pessoas',comunidade:'Comunidade',ministerios:'Comunidade',cuidado:'Cuidado',agenda:'Agenda'};
 const gItemOf=(mod,sec)=>{const gi=GMENU.findIndex(e=>e[0]==='g'&&e[3].some(x=>x[1]===mod&&x[2].includes(sec)));return gi<0?null:gi+'|'+GMENU[gi][3].findIndex(x=>x[1]===mod&&x[2].includes(sec))+'|'+sec;};
 const pgGoSec=(mod,sec)=>{if(S.screen==='gModulo'&&S.gmod===mod&&S.gpage&&S.gpage.includes(sec)){S.gtab=gMod(mod)[5].indexOf(sec);softRender();}else gToSec(mod,sec);};
 const gToSec=(mod,sec)=>{const it=gItemOf(mod,sec);if(it){A.gPage(it);return;}S.gmod=mod;S.gpage=null;S.gtab=gMod(mod)[5].indexOf(sec);go('gModulo');};
