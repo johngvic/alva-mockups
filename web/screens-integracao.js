@@ -55,11 +55,11 @@ function integList(){
  return `<header class="ph rise"><div><p class="eb">Pessoas</p><h1>Integração</h1><p class="lede">Fluxo de integração de novos membros</p><p class="who" style="margin:6px 0 0">${INTR.max?'Até '+INTR.max+' pessoas':'Sem limite de pessoas'} · aceite ${INTR.aceite==='auto'?'automático':'manual'}${INTR.cert?' · com certificado':''}${IGFILA.length?' · '+IGFILA.length+' na fila de espera':''}</p></div>
   <div class="pact">${rpBtn('integracao','turmas')}<button class="btn sec" data-a="igRules">${ic('sliders',15)}Regras</button>
    <button class="btn pri" data-a="addInteg">${ic('plus',15,2.2)}Nova integração</button></div></header>
- ${cur?`<button class="card icur rise" style="--d:1" data-a="openInteg" data-v="${cur.id}">
-   <div class="ic1"><span class="eb" style="margin:0">Integração atual</span><b>${cur.n}</b><span class="who">Pedidos de ${dLong(cur.date)} a ${dLong(cur.close)} · ${cur.ppl.length}${cur.limit?' de '+cur.limit:''} pessoas</span></div>
+ ${cur?`<div class="card icur rise" style="--d:1" data-a="openInteg" data-v="${cur.id}" role="group" tabindex="0" onkeydown="if(event.key==='Enter'&&event.target===this)this.click()">
+   <div class="ic1"><span class="eb" style="margin:0">Integração atual</span><b>${cur.n}</b><span class="who">Pedidos de ${dLong(cur.date)} a ${dLong(cur.close)} · ${cur.ppl.length}${cur.limit?' de '+cur.limit:''} pessoas</span><button type="button" class="btn sec sm" style="align-self:flex-start;margin-top:8px" data-a="endInteg" data-v="${cur.id}">Encerrar integração</button></div>
    <div class="ic2">${ibar(cur)}</div>
    <div class="ic3"><span class="big">${iprog(cur)}<small>%</small></span><span class="who">integrados</span></div>
-  </button>`:''}
+  </div>`:''}
  <section class="card mtab rise" style="--d:2" aria-label="Integrações">
   <div class="tbar"><label class="sbox">${ic('search',16)}<input id="iq" placeholder="Pesquisar integração" value="${esc(S.iq)}" autocomplete="off"></label>
    <div class="chips" role="tablist">${[['todas','Todas',INTEGS.length],['ativa','Atual',INTEGS.filter(g=>g.current).length],['inativa','Encerradas',INTEGS.filter(g=>!g.current).length]].map(c=>`<button role="tab" class="chipf ${S.ifilter===c[0]?'on':''}" data-a="ifilter" data-v="${c[0]}" aria-selected="${S.ifilter===c[0]}">${c[1]}<small>${c[2]}</small></button>`).join('')}</div></div>
@@ -139,8 +139,10 @@ function iDet(g){
    <label class="tog"><input type="checkbox" id="curTog" ${g.current?'checked':''}><span class="sw"></span></label></div></section>
  </div>`;
 }
+/* Responsável: só quem é do ministério responsável pelo módulo Integração; o atual continua na lista */
+function iResps(cur){const mn=MINIS.find(x=>x.n===MODMIN['Integração']),names=mn?mnPpl(mn).map(p=>p.n):[];return MEMBERS.filter(m=>m.tit&&m.ph&&(names.includes(m.n)||m.id===cur));}
 function ifield(g,f){const id='if-'+f[0],v=g[f[0]]||'';
- if(f[2]==='person')return `<label class="fld" for="${id}"><span class="fl">${f[1]}</span><span class="selw"><select id="${id}" name="${f[0]}"><option value="">Sem responsável</option>${MEMBERS.filter(m=>m.tit&&m.ph).map(m=>`<option value="${m.id}" ${v===m.id?'selected':''}>${esc(m.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>`;
+ if(f[2]==='person')return `<label class="fld" for="${id}"><span class="fl">${f[1]}</span><span class="selw"><select id="${id}" name="${f[0]}"><option value="">Sem responsável</option>${iResps(v).map(m=>`<option value="${m.id}" ${v===m.id?'selected':''}>${esc(m.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>`;
  return `<label class="fld ${f[0]==='link'?'wide':''}" for="${id}"><span class="fl">${f[1]}</span><input id="${id}" name="${f[0]}" type="${f[2]}" value="${esc(v)}" ${f[2]==='number'?'min="1" inputmode="numeric" placeholder="Sem limite"':''} ${f[2]==='url'?'placeholder="https://"':''}>${f[3]?`<span class="hint">${f[3]}</span>`:''}<span class="err"></span></label>`;}
 function iSteps(g){
  const t=g.ppl.length||1;
@@ -184,7 +186,7 @@ function saveISec(e){e.preventDefault();const f=e.target,g=ibyId(S.integ),k=f.da
  const b=f.querySelector('button[type=submit]');b.classList.add('busy');
  setTimeout(()=>{ISECS[k].f.forEach(x=>{if(fd.has(x[0]))g[x[0]]=fd.get(x[0]);});S.iedit=null;render();toast(`${ISECS[k].t} atualizadas`);},800);}
 function curToggle(e){const g=ibyId(S.integ),on=e.target.checked,other=INTEGS.find(x=>x.current&&x!==g);
- if(!on){e.target.checked=true;toast('Defina outra integração como atual para encerrar esta');return;}
+ if(!on){e.target.checked=true;toast('Para encerrar, use "Encerrar integração" no card da integração atual');return;}
  e.target.checked=false;
  openDlg(`${dlgHead(`Tornar ${g.n} a integração atual?`,other?`<b>${esc(other.n)}</b> deixará de ser a atual e não receberá novos pedidos. As pessoas que já estão nela continuam no fluxo.`:'Novos pedidos de integração passarão a entrar nela.')}<div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="doCurrent">Tornar atual</button></div>`,'sm');}
 
@@ -212,7 +214,7 @@ function igWizard(g){
  const body=k=>{
   if(k==='about')return `<div class="evs-g">
    <label class="fld wide"><span class="fl">Nome da integração</span><input data-k="n" value="${esc(F.n)}" autocomplete="off"><span class="err"></span></label>
-   <label class="fld"><span class="fl">Responsável</span><span class="selw"><select data-k="resp"><option value="">Sem responsável</option>${MEMBERS.filter(m=>m.tit&&m.ph).map(m=>`<option value="${m.id}" ${F.resp===m.id?'selected':''}>${esc(m.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>
+   <label class="fld"><span class="fl">Responsável</span><span class="selw"><select data-k="resp"><option value="">Sem responsável</option>${iResps(F.resp).map(m=>`<option value="${m.id}" ${F.resp===m.id?'selected':''}>${esc(m.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>
    <label class="fld"><span class="fl">Contato</span><input data-k="contact" type="url" value="${esc(F.contact)}" placeholder="Preenchido pelo responsável"></label>
    <label class="fld wide"><span class="fl">Link do grupo <small>opcional</small></span><input data-k="link" type="url" value="${esc(F.link)}" placeholder="https://chat.whatsapp.com/…"><span class="err"></span></label></div>`;
   if(k==='req')return `<div class="evs-g">
@@ -273,6 +275,7 @@ const IA={
  igMenu:()=>{const p=$('#igPop');closePops(p);p.classList.toggle('open');},
  ifilter:v=>{S.ifilter=v;$$('.chipf[data-a=ifilter]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#irows').innerHTML=irows();},
  openInteg:v=>{S.integ=v;S.itab='det';S.iedit=null;S.imq='';S.imf='todos';render();window.scrollTo({top:0});},
+ endInteg:v=>{const g=ibyId(v);if(!g||!g.current)return;confirmDel({title:`Encerrar ${esc(g.n)}?`,body:'Ela deixa de ser a integração atual e não recebe novos pedidos nem chamadas da fila. Quem já está nela continua o processo.',label:'Encerrar integração',onConfirm:()=>{g.current=false;render();toast(`${g.n} encerrada`);}});},
  backInteg:()=>{S.integ=null;render();},
  itab:v=>{S.itab=v;S.iedit=null;reITab();},
  iEdit:v=>{S.iedit=v;reITab();$(`#isec-${v} input`)?.focus();},

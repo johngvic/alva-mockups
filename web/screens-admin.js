@@ -228,7 +228,7 @@ function pltPage(){
 }
 function pltAfter(){const i=$('#pltq');if(i)i.addEventListener('input',e=>{S.pltq=e.target.value;const p=e.target.selectionStart;render();const n=$('#pltq');n.focus();n.setSelectionRange(p,p);});}
 const pltBar=()=>`<div class="platbar" role="status">${ic('building',15)}<span>Você está em <b>${esc(S.platOrg||'')}</b></span><button class="btn sec sm" data-a="pltBack">${ic('chevL',14,2)}Sair da organização</button></div>`;
-function pltDoEnter(id,reason,protocol){const o=PLT_ORGS.find(x=>x.id===id);logAccess(o.n,reason,protocol);S.plat=false;S.platFrom=true;S.platOrg=o.n;S.church=o.ci;S.active='hoje';S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${o.n}`);}
+function pltDoEnter(id,reason,protocol){const o=PLT_ORGS.find(x=>x.id===id);logAccess(o.n,reason,protocol);S.plat=false;S.platFrom=true;S.platOrg=o.n;S.church=o.ci;S.active='multi';S.chp=null;S.seK=null;S.orgTab='igr';S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${o.n}`);}
 function pltJustify(id){const o=PLT_ORGS.find(x=>x.id===id);
  openDlg(`${dlgHead('Motivo do acesso',`Entrar em ${esc(o.n)} como SuperOperator. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="pltJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta organização?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="pltJustOk" disabled>Entrar</button></div></form>`,'sm');
  const f=$('#pltJustF'),ok=$('#pltJustOk');

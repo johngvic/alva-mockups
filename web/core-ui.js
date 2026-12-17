@@ -58,9 +58,9 @@ function lstd(){const id=S.active,c=LSTD[id];if(!c||S.auth)return;const w=$('#ma
  lstdApply(id);}
 {const _render=render;render=function(){_render.apply(this,arguments);try{lstd();}catch(e){console.error(e);}};}
 /* ---------- toast ---------- */
-function toast(msg,undo){$$('#toasts .toast').forEach(t=>{t.classList.add('out');setTimeout(()=>t.remove(),260);});const el=document.createElement('div');el.className='toast';el.innerHTML=`${ic('check',17,2.25)}<span>${esc(msg)}</span>${undo?'<button>Desfazer</button>':''}`;$('#toasts').appendChild(el);
- const kill=()=>{el.classList.add('out');setTimeout(()=>el.remove(),260);};
- if(undo)el.querySelector('button').onclick=()=>{undo();kill();};setTimeout(kill,undo?5000:2800);}
+function toast(msg,undo){$$('#toasts .toast').forEach(t=>{t.classList.add('out');setTimeout(()=>t.remove(),260);});const el=document.createElement('div');el.className='toast';el.innerHTML=`${ic('check',17,2.25)}<span>${esc(msg)}</span>`;$('#toasts').appendChild(el);
+ /* Sem "Desfazer" em tela nenhuma (17/12/2026): o segundo argumento das chamadas antigas é ignorado. */
+ setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),260);},2800);}
 
 /* ---------- command palette ---------- */
 let sel=0,items=[];

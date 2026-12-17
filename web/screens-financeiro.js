@@ -977,14 +977,15 @@ function fqLcDo(c,e,how,why){const unit=cxOwnerName(c),fin=m=>{closeDlg();fRe();
 const fqAddDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);};
 function fqAdvForm(key){const u=pcuGet(key);if(!u||!u.cx)return;const c=u.cx,days=cxPar('cashboxes.advance.settleDays')||30;
  if(cxAdvLate(c)){toast('Há adiantamento vencido neste caixa: dê baixa antes de lançar outro');return;}
+ const ativos=MEMBERS.filter(m=>sxSitOf(m)==='ativo').map(m=>m.n),dono=c.ownerType==='min'?mnById(c.ownerId):null,job=c.ownerType==='zel'?zJob(c.ownerId):null,sug=(dono&&mnLeaders(dono)[0])||(job&&(job.resp||job.who))||'';
  openDlg(`${dlgHead('Lançar adiantamento',esc(u.n)+' · limite restante '+R$(cxLimit(c)/100))}<form id="adF" class="fgrid" novalidate>
   <label class="fld wide fi-val"><span class="fl">Valor</span><span class="fi-amt"><em>R$</em><input name="v" inputmode="decimal" placeholder="0,00" autocomplete="off"></span><span class="err"></span></label>
-  <label class="fld wide"><span class="fl">Quem recebe o dinheiro</span><input name="who" maxlength="60" autocomplete="off" placeholder="Ex.: Diego Martins"><span class="err"></span></label>
+  <label class="fld wide"><span class="fl">Quem recebe o dinheiro</span><span class="selw"><select name="who"><option value="">Escolha o membro…</option>${ativos.map(n=>`<option ${n===sug?'selected':''}>${esc(n)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="hint">Um membro ativo. O responsável vem sugerido.</span><span class="err"></span></label>
   <p class="who wide" style="margin:0">O dinheiro sai da igreja para o responsável e fica reservado na verba até ele prestar contas, em até ${days} dias. Não é receita nem despesa e não aparece na DRE.</p>
   <div class="dfoot wide"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Lançar adiantamento</button></div></form>`,'sm');
  const f=$('#adF'),bad=(n,m)=>{const i=f.elements[n],fl=i.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent=m;i.focus();};
- f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));
- f.addEventListener('submit',e=>{e.preventDefault();const v=pVal(f.v.value);if(!(v>0))return bad('v','Informe um valor maior que zero');if(!f.who.value.trim())return bad('who','Diga quem recebe');
+ f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));f.addEventListener('change',e=>e.target.closest('.fld')?.classList.remove('bad'));
+ f.addEventListener('submit',e=>{e.preventDefault();const v=pVal(f.v.value);if(!(v>0))return bad('v','Informe um valor maior que zero');if(!f.who.value)return bad('who','Escolha quem recebe');
   if(cxLimited(c)&&Math.round(v*100)>cxLimit(c)&&cxOverMode()==='block')return bad('v','O limite restante é '+R$(Math.max(0,cxLimit(c))/100)+'. Aprove um reforço de verba antes');
   cxAdvs(c).push({id:'ad'+Date.now(),v:Math.round(v*100),d:NOWD,by:'Rafael Pereira',who:f.who.value.trim(),due:fqAddDays(NOWD,days),st:'aberto',used:0});closeDlg();fRe();toast('Adiantamento de '+R$(v)+' lançado para '+f.who.value.trim());});}
 /* Averbação: o financeiro autoriza a verba de um evento ou obra sem entrar no caixa deles */

@@ -453,7 +453,11 @@ const SX_MAND=[
  {id:'md6',cg:'cg5',pessoa:'Bruno Reis',ini:'2022-01-01',fim:'2025-12-31',ata:'',sc:''}];
 const sxMandSt=x=>x.enc?'encerrado':x.ini>SX_TODAY?'agendado':x.fim&&x.fim<SX_TODAY?'encerrado':'vigente';
 function sxGrant(x){const c=sxCargo(x.cg);if(!c.ac)return;const s=SC(c.ac.area,x.pessoa,c.ac.perm);s.via='mandato';s.mid=x.id;SCOPES.push(s);x.sc=s.id;}
-function sxRevoke(x){if(!x.sc)return;const i=SCOPES.findIndex(s=>s.id===x.sc);if(i>=0)SCOPES.splice(i,1);x.sc='';}
+/* Encerrar retira o que depende do mandato (ADR-0030): o acesso concedido, o que foi ligado a ele e o perfil ligado */
+const sxMandScopes=x=>SCOPES.filter(s=>s.id===x.sc||s.mid===x.id);
+const sxMandAccess=x=>[...sxMandScopes(x).map(s=>s.area+' · '+(s.perm==='Visualizar'?'Ver':s.perm)),...(x.role?['Perfil '+x.role]:[])];
+function sxRevoke(x){sxMandScopes(x).forEach(s=>SCOPES.splice(SCOPES.indexOf(s),1));x.sc='';
+ if(x.role){const u=USERS.find(y=>y.n===x.pessoa);if(u&&u.role===x.role){if(!ROLES['Sem papel'])Object.defineProperty(ROLES,'Sem papel',{value:['st-sol']});u.role='Sem papel';}x.role='';}}
 SX_MAND.forEach(x=>{if(x.sc==='+'){x.sc='';sxGrant(x);}});
 function sxEndMands(m){SX_MAND.filter(x=>x.pessoa===m.n&&sxMandSt(x)!=='encerrado').forEach(x=>{sxRevoke(x);x.fim=x.ini>SX_TODAY?x.ini:SX_TODAY;x.enc=1;sxLog('Encerrou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa,'Encerrado pela situação do membro');});sxRevokeDocs(m);}
 {const _s=scopeTab;scopeTab=o=>{let h=_s(o);SCOPES.filter(x=>x.via).forEach(x=>{const md=SX_MAND.find(y=>y.id===x.mid);h=h.replace(new RegExp('(id="'+x.id+'">[\\s\\S]*?<b>[^<]*</b><span>)([^<]*)(</span>)'),(a,p,t,s)=>p+t+' · via mandato'+(md?' de '+sxCargo(md.cg).n:'')+s);});return h;};}
@@ -484,22 +488,27 @@ function sxMdDlg(){
  sxDlg('Novo mandato','O mandato liga a pessoa ao cargo e pode conceder o acesso sugerido ao sistema.',
   sxF('Cargo',sxSel('cg',cs.map(c=>[c.id,c.n]),cs[0].id,'sxCg'))+sxF('Pessoa',sxSel('p',ms.map(m=>[m.n,m.n]),ms[0].n))
   +`<div class="fgrid" style="gap:14px">${sxF('Início',`<input type="date" name="i" value="${SX_TODAY}">`)}${sxF('Fim (opcional)','<input type="date" name="e">','Em branco = sem prazo')}</div>`
-  +`<label class="chk3" id="sxGW"><input type="checkbox" name="g" checked><span id="sxGT"></span></label><p class="hint" id="sxGH"></p>`
+  +`<label class="chk3" id="sxGW"><input type="checkbox" name="g" checked><span id="sxGT"></span></label><p class="hint" id="sxGH"></p><div id="sxGL"></div>`
   +sxF('Ata da eleição ou nomeação (opcional)',sxSel('a',[['','Sem ata'],...atas.map(a=>[a.id,a.n+' · '+dBR(a.d)])],'')),sxOk('Criar mandato'));
  const f=$('#sxF'),upd=()=>{const c=sxCargo(f.cg.value);$('#sxGW').hidden=!c.ac;$('#sxGH').hidden=!c.ac;if(c.ac){$('#sxGT').textContent='Conceder '+c.ac.area+' · '+(c.ac.perm==='Visualizar'?'Ver':c.ac.perm)+' durante o mandato';$('#sxGH').textContent=USERS.some(u=>u.n===f.p.value)?'O acesso sai sozinho quando o mandato termina.':'Esta pessoa ainda não tem usuário no painel. O acesso aparece em Acessos por área e vale quando ela for convidada em Usuários e permissões.';}};
- f.cg.onchange=upd;f.p.onchange=upd;upd();
+ const jaTem=()=>{const n=f.p.value,u=USERS.find(y=>y.n===n),chk=(v,t)=>`<label class="chk3"><input type="checkbox" name="lk" value="${v}"><span>${esc(t)}</span></label>`;
+  const h=SCOPES.filter(s=>s.who===n&&!s.via).map(s=>chk(s.id,s.area+' · '+(s.perm==='Visualizar'?'Ver':s.perm))).join('')+(u&&u.role?chk('perfil','Perfil '+u.role):'');
+  $('#sxGL').innerHTML=h?`<p class="hint">Já tem (marque para ligar ao mandato)</p>${h}<p class="sx-eff" id="sxGA" hidden>${ic('info',14,2)} Este acesso passa a depender do mandato.</p>`:'';};
+ $('#sxGL').onchange=()=>{$('#sxGA').hidden=!$('#sxGL input:checked');};
+ f.cg.onchange=upd;f.p.onchange=()=>{upd();jaTem();};upd();jaTem();
  f.onsubmit=e=>{e.preventDefault();sxClr(f);
   if(!f.i.value)return sxErr(f,'i','Informe o início');
   if(f.e.value&&f.e.value<f.i.value)return sxErr(f,'e','O fim não pode ser antes do início');
   if(SX_MAND.some(x=>x.cg===f.cg.value&&x.pessoa===f.p.value&&sxMandSt(x)!=='encerrado'))return sxErr(f,'p','Essa pessoa já tem esse cargo vigente');
   const x={id:'md'+Date.now(),cg:f.cg.value,pessoa:f.p.value,ini:f.i.value,fim:f.e.value,ata:f.a.value,sc:''};SX_MAND.push(x);
+  const lig=[...f.querySelectorAll('[name=lk]:checked')].map(i=>i.value);SCOPES.filter(s=>lig.includes(s.id)).forEach(s=>{s.via='mandato';s.mid=x.id;});if(lig.includes('perfil'))x.role=(USERS.find(u=>u.n===x.pessoa)||{}).role;
   if(f.g.checked&&!$('#sxGW').hidden&&sxMandSt(x)!=='encerrado')sxGrant(x);
   sxLog('Adicionou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa,x.sc?'Acesso concedido: '+sxCargo(x.cg).ac.area:'');closeDlg();render();toast('Mandato criado'+(x.sc?' e acesso concedido':''));};
 }
 Object.assign(A,{
  sxCgTab:v=>{S.sxCg=v;render();},sxMdF:v=>{S.sxMdF=v;render();},sxMdNew:()=>sxMdDlg(),sxCgNew:()=>sxCgDlg(),sxCgEdit:v=>sxCgDlg(v),
- sxMdEnd:v=>{const x=SX_MAND.find(y=>y.id===v);sxDlg('Encerrar mandato',esc(x.pessoa)+' · '+esc(sxCargo(x.cg).n),`<p class="sx-eff">${ic('info',14,2)} Só o administrador da Secretaria encerra um mandato. O mandato termina hoje.${x.sc?' O acesso '+esc(sxCargo(x.cg).ac.area)+' concedido por ele é retirado.':''}</p>`,sxOk('Encerrar mandato'));
-  const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();sxRevoke(x);x.fim=x.ini>SX_TODAY?x.ini:SX_TODAY;x.enc=1;sxLog('Encerrou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa);closeDlg();render();toast('Mandato encerrado');};}
+ sxMdEnd:v=>{const x=SX_MAND.find(y=>y.id===v),ac=sxMandAccess(x);sxDlg('Encerrar mandato',esc(x.pessoa)+' · '+esc(sxCargo(x.cg).n),`<p class="sx-eff">${ic('info',14,2)} Só o administrador da Secretaria encerra um mandato. O mandato termina hoje.${ac.length?' Este acesso, que depende do mandato, é retirado: <b>'+esc(ac.join(', '))+'</b>.':' Nenhum acesso depende deste mandato.'}</p>`,sxOk('Encerrar mandato'));
+  const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();sxRevoke(x);x.fim=x.ini>SX_TODAY?x.ini:SX_TODAY;x.enc=1;sxLog('Encerrou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa);closeDlg();render();toast(ac.length?'Mandato encerrado e acesso retirado':'Mandato encerrado');};}
 });
 
 /* ---------- resultados da secretaria: ficam na Visão geral (entradas e saídas mês a mês e o perfil de quem está na igreja); as listas ficam em Relatórios ---------- */
