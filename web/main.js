@@ -55,4 +55,5 @@
 //#include ./screens-ensino.js
 //#include ./screens-kids-dia.js
 //#include ./screens-kids-cursos.js
+//#include ./screens-equipamentos.js
 render();

@@ -5,7 +5,7 @@ const ME={n:'Rafael Pereira',first:'Rafael',email:'rafael.pereira@alvaigreja.com
 Object.assign(S,{pft:'dados'});
 function perfilPage(){
  const c=CHURCHES[S.church],role=c.role,perm=(typeof RPERM!=='undefined'&&RPERM[role])||{},mods=Object.keys(perm),full=mods.filter(m=>perm[m].length>=ACTS.length).length;
- const tabs=[['dados','Dados pessoais'],['acesso','Igrejas e acesso',CHURCHES.length],['seg','Segurança'],['pref','Preferências']];
+ const tabs=[['dados','Dados pessoais'],['acesso','Igrejas e acesso',CHURCHES.length],['seg','Segurança'],['pref','Preferências'],['termos','Termos']];
  return `<header class="card prof pf-h rise" style="--d:1">
   <div class="pid"><div class="pf-av">${pav(ME.n,ME.tone,'xl')}</div>
    <div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>${esc(ME.n)}</h1><span class="stp" style="--c:var(--brand-text);--b:var(--brand-soft)"><i></i>${role}</span></div>
@@ -14,7 +14,7 @@ function perfilPage(){
   <div class="ikpi hk"><div><b>${CHURCHES.length}</b><span>Igrejas com acesso</span></div><div><b>${full}<small class="kof">/${MODS.length}</small></b><span>Módulos como Administrar</span></div></div>
   <div class="ptabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${S.pft===t[0]?'on':''}" data-a="pfTab" data-v="${t[0]}">${t[1]}${t[2]?`<small>${t[2]}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
  </header>
- <div class="rise" style="--d:2">${S.pft==='dados'?pfDados():S.pft==='acesso'?pfAcesso(c,perm):S.pft==='seg'?pfSeg():pfPref()}</div>`;
+ <div class="rise" style="--d:2">${S.pft==='dados'?pfDados():S.pft==='acesso'?pfAcesso(c,perm):S.pft==='seg'?pfSeg():S.pft==='termos'?pfTermos():pfPref()}</div>`;
 }
 function pfDados(){return `<section class="card pc pf-form"><div class="sh"><h2>Dados pessoais</h2><span class="who" id="pfSaved">Altere e salve</span></div>
  <form id="pfF" class="fgrid" novalidate>
@@ -37,6 +37,10 @@ function pfSeg(){return `<div class="pgrid"><section class="card pc"><div class=
 function pfPref(){const N=ME.notif;return `<div class="pgrid"><section class="card pc"><div class="sh"><h2>Notificações</h2></div><div class="pf-tg">
  ${[['email','Por e-mail','Avisos de aprovações, inscrições e escalas'],['push','No celular','Pelo app Alva, em tempo real'],['resumo','Resumo semanal','Toda segunda, o que mudou na igreja'],['urg','Casos urgentes de cuidado','Sempre avisar na hora, mesmo fora do horário']].map(t=>`<label class="tog"><input type="checkbox" data-nt="${t[0]}" ${N[t[0]]?'checked':''}><span class="sw"></span><span><b>${t[1]}</b><small>${t[2]}</small></span></label>`).join('')}</div></section>
  <section class="card pc"><div class="sh"><h2>Aparência</h2></div><div class="pf-th">${[['dia','Dia'],['noite','Noite']].map(t=>`<button class="pf-thb ${S.theme===t[0]?"on":""}" data-a="pfTheme" data-v="${t[0]}"><span class="pf-sw ${t[0]}"><i></i><i></i><i></i></span>${t[1]}</button>`).join('')}</div></section></div>`;}
+/* o que a própria pessoa aceitou; só consulta */
+function pfTermos(){const l=sxTmOf(ME.n),c=sxTmCur();
+ return `<div class="pgrid"><section class="card pc"><div class="sh"><h2>Termo da igreja</h2><span class="who">${!c?'nada publicado':sxTmOk(ME.n)?'em dia':'falta aceitar a versão '+c.v}</span></div>${l.length?`<div class="pf-ch">${l.map(a=>`<div class="pf-c"><span class="dkt"><b>Versão ${a.v}</b><span>Aceita em ${dBR(a.d)} às ${a.t} · pelo ${a.ch==='App'?'app':'painel'}</span></span><button class="btn sec sm" data-a="sxTmRead" data-v="${a.v}">Ler</button></div>`).join('')}</div>`:'<p class="who">Você ainda não aceitou nenhuma versão.</p>'}</section>
+ <section class="card pc"><div class="sh"><h2>Termos do Alva</h2></div><div class="pf-ch">${IDENTITY_TERMS.filter(d=>d.required).map(d=>`<div class="pf-c"><span class="dkt"><b>${esc(d.title)}</b><span>${d.source} · versão ${d.version}</span></span><a class="btn sec sm" href="/terms-demo.html#${d.id}" target="_blank" rel="noopener">Ler</a></div>`).join('')}</div></section></div>`;}
 function perfilAfter(){
  requestAnimationFrame(()=>typeof tabInd==='function'&&tabInd());
  const f=$('#pfF');if(f){const sb=f.querySelector('[type=submit]'),orig=new FormData(f);const dirty=()=>[...new FormData(f)].some(([k,v])=>orig.get(k)!==v);

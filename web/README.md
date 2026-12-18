@@ -51,6 +51,7 @@
 | `screens-ajuda.js` | 8142–8473 | Central de ajuda |
 | `screens-ext-5.js`, `-6.js` | 8474–9189 | camadas de ajustes (tabelas, paginação, Lojas) |
 | `screens-parametros.js` | — | Parâmetros do sistema |
+| `screens-equipamentos.js` | — | Administração › Equipamentos: PDV, Totem e Maquininha (telas do Financeiro) e Print Agent |
 | `screens-automacoes.js` | — | Administração › Automações (jobs da plataforma; dados de exemplo gerados na carga) |
 | `screens-kids-dia.js` | — | Kids › Dia do culto (salas ao vivo, balcão, entrada e entrega) e Kids › Crianças (a conferir, pedidos de responsável, contatos e a ficha); estilos `kd-` no fim do `style.css` |
 | `screens-kids-cursos.js` | — | Kids › Cursos (lista, o curso com as aulas, e as janelas de curso e de aula, com o texto do versículo e as dicas para quem ensina); estilos `kc-` no fim do `style.css` |

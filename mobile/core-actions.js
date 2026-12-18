@@ -76,8 +76,12 @@ const A={
  identityDocuments:()=>sheet(`<div class="stack g4"><h3 class="t2">Termos e privacidade</h3>${mobileTermsList(false)}<button class="btn primary block" data-a="closeSheet">Fechar</button></div>`),
  identityTerm:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');const b=$('#identityCreate')||$('#identityAccept');if(b)b.disabled=!mobileTermsAccepted();const msg=$('#identityRefusal');if(msg&&mobileTermsAccepted())msg.hidden=true;},
  identityRefuse:()=>{$$('#sTerms [data-required="true"]').forEach(b=>b.setAttribute('aria-checked','false'));$('#identityAccept').disabled=true;$('#identityRefusal').hidden=false;},
- identityAccept:()=>{if(!mobileTermsAccepted())return;ensureChurch();go('home');toast('success','Termos aceitos','Demonstração');},
+ identityAccept:()=>{if(!mobileTermsAccepted())return;ensureChurch();go(orgPending()?'orgTerm':'home');toast('success','Termos aceitos','Demonstração');},
+ orgTermSw:(v,el)=>{const on=el.getAttribute('aria-checked')!=='true';el.setAttribute('aria-checked',on);$('#orgAccept').disabled=!on;if(on)$('#orgRefusal').hidden=true;},
+ orgRefuse:()=>{const s=$('[data-a="orgTermSw"]');s.setAttribute('aria-checked','false');$('#orgAccept').disabled=true;$('#orgRefusal').hidden=false;},
+ orgAccept:()=>{if(orgPending())ORG_ACC.unshift({v:ORG_TERM.v,d:'30/09/2026'});ensureChurch();S.hist=[];S.view='membro';S.screen=canGestao()?'profile':'home';render();toast('success','Termo da igreja aceito','Demonstração');},
  identityExit:()=>go('welcome'),
+ orgRead:v=>sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">Termo da igreja · versão ${v}</h3><p class="foot">Aceito em ${(ORG_ACC.find(a=>a.v===+v)||{}).d||''}</p></div>${orgText(+v)}<button class="btn primary block" data-a="closeSheet">Fechar</button></div>`),
  go:v=>go(v),back,
  closeSheet:()=>closeSheet(),
  tab:v=>{ensureChurch();closeSheet();if(S.role==='visitante'&&v==='cursos'){toast('info','Cursos são para membros','Depois da integração você tem acesso às jornadas e cursos.');return;}if(S.screen===v)return;S.hist=[];S.screen=v;render('tab');},
@@ -97,7 +101,7 @@ const A={
  toggleTerms:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');clearErr('sTerms');},
  sw:(v,el)=>el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true'),
  resend:async(v,el)=>{el.disabled=true;el.textContent='Enviando…';await wait(900);const was=S.su.att<=0;S.su.att=5;S.su.expAt=Date.now()+15*60000;toast('success','Novo código enviado','O anterior deixou de valer.');if(was){softRender();}else{startResend();}},
- pickChurch:async(v,el)=>{if(el&&el.classList){$$('.chrow').forEach(c=>c.classList.toggle('dim',c!==el));el.classList.add('chosen');await wait(380);}S.church=CHURCHES.find(c=>c.id===v);overlayLoading('Entrando em '+S.church.name+'…');await wait(1000);S.hist=[];S.view='membro';S.screen=canGestao()?'profile':'home';$('#overlay').innerHTML='';render();},
+ pickChurch:async(v,el)=>{if(el&&el.classList){$$('.chrow').forEach(c=>c.classList.toggle('dim',c!==el));el.classList.add('chosen');await wait(380);}S.church=CHURCHES.find(c=>c.id===v);overlayLoading('Entrando em '+S.church.name+'…');await wait(1000);S.hist=[];S.view='membro';S.screen=orgPending()?'orgTerm':canGestao()?'profile':'home';$('#overlay').innerHTML='';render();},
  cancelChurch:()=>{S.hist=[];S.screen='welcome';render('back');toast('info','Acesso cancelado','Você precisa escolher uma igreja para usar o app.');},
  /* home */
  event:v=>eventSheet(v),
@@ -200,7 +204,7 @@ const F={
   if(!p){setErr('sPass','Crie uma senha.');ok=false;}else if(p.length<8||!/[a-z]/i.test(p)||!/\d/.test(p)){setErr('sPass','Use 8 caracteres ou mais, com letras e números.');ok=false;}
   if(!t){setErr('sTerms','Aceite os termos para continuar.');ok=false;}
   if(!ok){toast('error','Revise os campos destacados','');return;}
-  await busy($('button[type=submit]',f),1300,null,'Conta criada');S.user={first:n,name:n+' '+s};S.email=e;S.role='membro';toast('success','Conta criada','Bem-vindo ao Alva, '+n+'!');go('church');},
+  await busy($('button[type=submit]',f),1300,null,'Conta criada');ORG_ACC.length=0;S.user={first:n,name:n+' '+s};S.email=e;S.role='membro';toast('success','Conta criada','Bem-vindo ao Alva, '+n+'!');go('church');},
  async forgotSend(f){const e=val('fEmail');if(!e){setErr('fEmail','Informe seu e-mail.');return;}if(!EMAIL_RE.test(e)){setErr('fEmail','Digite um e-mail válido, como nome@email.com.');return;}
   S.email=e;await closeSheet();go('resetPassword');},
  resetDemo:()=>go('resetDone')

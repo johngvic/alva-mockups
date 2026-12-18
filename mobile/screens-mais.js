@@ -233,6 +233,7 @@ V.documentos=()=>{
   <p class="callout" style="margin:4px 0 0">Precisa de uma declaração de membro? Peça em Resolver agora: estando tudo em dia, ela sai na hora e aparece aqui. Outros documentos, como cartas, a secretaria emite. O app só mostra e baixa; não edita nem gera documentos.</p>
   <button class="btn outline block" data-a="sub" data-v="secretaria">Fale com a secretaria</button>`);};
 V.privacidade=()=>sub('Privacidade e dados','Você controla o que a igreja vê e guarda sobre você (LGPD).',`
+  <section class="stack g3"><p class="eb2">Termos que aceitei</p><div class="list">${ORG_ACC.map(a=>`<button class="item" data-a="orgRead" data-v="${a.v}"><span class="grow stack" style="gap:2px"><span class="it-title">Termo da igreja · versão ${a.v}</span><span class="it-sub">Aceito em ${a.d}</span></span><span class="chev">${ic('chevR',18,2)}</span></button>`).join('')}<button class="item" data-a="identityDocuments"><span class="grow stack" style="gap:2px"><span class="it-title">Termos do Alva</span><span class="it-sub">Uso e privacidade do app</span></span><span class="chev">${ic('chevR',18,2)}</span></button></div></section>
   <section class="stack g3"><p class="eb2">Minha imagem</p><div class="list">${[['fotos','Usar minha foto em divulgação','Fotos de eventos nas redes da igreja']].map(r=>`<div class="item" style="cursor:default"><span class="grow stack" style="gap:2px"><span class="it-title">${r[1]}</span><span class="it-sub">${r[2]}</span></span><button type="button" class="switch" role="switch" aria-checked="${S.priv[r[0]]}" aria-label="${r[1]}" data-a="privSw" data-v="${r[0]}"></button></div>`).join('')}</div></section>
   <section class="stack g3"><p class="eb2">Seus dados</p><div class="list">
    <button class="item" data-a="dlData"><span class="grow stack" style="gap:2px"><span class="it-title">Pedir meus dados</span><span class="it-sub">Receba o link do arquivo por e-mail</span></span><span class="chev">${ic('chevR',18,2)}</span></button>
@@ -275,6 +276,8 @@ Object.assign(A,{
    ${field({id:'fNome',label:'Nome completo',ac:'off'})}
    <div class="stack g2" id="f-fRel"><span class="eb2">Parentesco</span><div class="chips2" role="radiogroup" aria-label="Parentesco">${['Cônjuge','Filho(a)','Pai','Mãe','Irmão(ã)','Outro'].map((o,i)=>`<button type="button" class="chip" role="radio" aria-pressed="${!i}" aria-checked="${!i}" data-a="meOpt" data-v="fRel|${o}">${o}</button>`).join('')}</div><input type="hidden" id="fRel" value="Cônjuge"></div>
    ${field({id:'fNasc',label:'Data de nascimento',ph:'dd/mm/aaaa',im:'numeric',max:10,hint:'Para filhos, libera o check-in no Kids.'})}
+   ${field({id:'fTel',label:'Celular',type:'tel',ph:'(11) 91234-5678',im:'tel',max:15,hint:'Obrigatório a partir de 12 anos.'})}
+   ${field({id:'fMail',label:'E-mail',type:'email',ph:'nome@email.com',im:'email',hint:'Obrigatório a partir de 12 anos.'})}
    <div class="stack g3"><button class="btn primary block" type="submit">Enviar pedido</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></form>`);},
 
  readAll:()=>{S.notifs.forEach(n=>n.unread=false);softRender();toast('success','Tudo lido','');},
@@ -334,6 +337,10 @@ Object.assign(F,{
  async famReq(f){const n=val('fNome'),r=val('fRel'),d=val('fNasc');let ok=true;
   if(n.split(' ').filter(Boolean).length<2){setErr('fNome','Informe nome e sobrenome.');ok=false;}
   if(d){const m=d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);const dt=m&&new Date(+m[3],+m[2]-1,+m[1]);if(!m||dt.getDate()!==+m[1]||dt>new Date(2026,8,29)){setErr('fNasc','Data inválida. Use dd/mm/aaaa.');ok=false;}}
+  /* celular e e-mail obrigatórios a partir de 12 anos; sem data de nascimento conta como adulto */
+  const nm=d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/),age=nm?TODAY.y-+nm[3]-(TODAY.m<+nm[2]||(TODAY.m===+nm[2]&&TODAY.d<+nm[1])?1:0):null,adult=age===null||age>=12,tel=val('fTel'),mail=val('fMail');
+  if(adult&&!tel){setErr('fTel','Informe o celular.');ok=false;}else if(tel&&tel.replace(/\D/g,'').length<10){setErr('fTel','Use DDD + número.');ok=false;}
+  if(adult&&!mail){setErr('fMail','Informe o e-mail.');ok=false;}else if(mail&&!EMAIL_RE.test(mail)){setErr('fMail','Esse e-mail parece incompleto. Ex.: nome@email.com');ok=false;}
   if(!ok)return;await busy($('button[type=submit]',f),900,null,'Enviado');const g=r==='Cônjuge'?'sp':r==='Filho(a)'?'kid':r==='Pai'||r==='Mãe'?'par':'oth';
   S.me.fam.push({id:'f'+Date.now(),n,rel:r,g,pend:true,tone:['ceu','menta','damasco','lima','salvia'][S.me.fam.length%5]});closeSheet();S.meTab='familia';softRender();toast('success','Pedido enviado','Avisamos quando o pedido for analisado.');},
  async sendCare(f){const t=val('cText');if(t.length<10){setErr('cText',t?'Conte um pouco mais para o pastor entender.':'Escreva como podemos te ajudar.');return;}
@@ -343,8 +350,8 @@ Object.assign(F,{
 });
 /* masks + counters on sub-screens */
 phone.addEventListener('input',e=>{const t=e.target;
- if(t.id==='mTel')t.value=maskPhone(t.value);
- if(t.id==='mNasc'){const d=t.value.replace(/\D/g,'').slice(0,8);t.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d;}
+ if(t.id==='mTel'||t.id==='fTel')t.value=maskPhone(t.value);
+ if(t.id==='mNasc'||t.id==='fNasc'){const d=t.value.replace(/\D/g,'').slice(0,8);t.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d;}
  if(t.id==='gOther'){const d=t.value.replace(/\D/g,'');const n=(+d||0)/100;t.value=d?brl(n):'';S.give.amt=n||null;const b=$('#giveGo');if(b){b.disabled=!n;b.classList.toggle('split',!!n);b.innerHTML=n?`<span>Contribuir</span><span class="meta">${brl(n)}</span>`:'Escolha um valor acima';}}
  if(t.id==='prText'||t.id==='cText'){const h=$('#f-'+t.id+' .hint');if(h&&t.id==='prText'){h.textContent=t.value.length+'/500';h.dataset.hint=h.textContent;}}
 });

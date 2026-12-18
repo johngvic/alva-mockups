@@ -3,20 +3,23 @@ const APP_VER = '1.0.0';
 const APP_NEW = '1.1.0';
 const MACHINE = 'RECEPCAO-KIDS-01';
 const MACHINE_IP = '192.168.0.37';
-const ORG = { name: 'Rede Alva' };
+const ORGS = [
+  { id: 'rede', name: 'Rede Alva' },
+  { id: 'vida', name: 'Comunidade Vida' }
+];
 const CHURCHES = [
-  { id: 'sede', name: 'Alva Sede', domain: 'alva.org' },
-  { id: 'norte', name: 'Alva Norte', domain: 'alvanorte.org' }
+  { id: 'sede', org: 'rede', name: 'Alva Sede', domain: 'alva.org' },
+  { id: 'norte', org: 'rede', name: 'Alva Norte', domain: 'alvanorte.org' },
+  { id: 'centro', org: 'vida', name: 'Vida Centro', domain: 'vidacentro.org' }
 ];
-/* Estações cadastradas no Alva Web (Administração › Estações de impressão). Cada estação tem no máximo UMA instalação. */
+/* Print Agents cadastrados no Alva Web (Administração › Equipamentos). Cada um é ligado a UM computador, tem os modelos que oferece e um QR só. */
 const STATIONS = [
-  { code: 'EST-SEDE-01', name: 'Recepção do Kids e eventos', church: 'sede', modules: ['Kids', 'Events'], active: true, inst: null },
-  { code: 'EST-SEDE-02', name: 'Credenciamento do auditório', church: 'sede', modules: ['Events'], active: true, inst: { machine: 'CREDENCIAL-HALL', ip: '192.168.0.52', seen: 'há 3 min' } },
-  { code: 'EST-SEDE-03', name: 'Sala dos bebês', church: 'sede', modules: ['Kids'], active: true, inst: null },
-  { code: 'EST-SEDE-09', name: 'Recepção antiga', church: 'sede', modules: ['Kids'], active: false, inst: null },
-  { code: 'EST-NORTE-01', name: 'Recepção da Norte', church: 'norte', modules: ['Kids', 'Events'], active: true, inst: null }
+  { code: 'PA-SEDE-01', name: 'Recepção do Kids e eventos', church: 'sede', models: ['label', 'wrist', 'badge'], qr: 'K7M2QX', inst: null },
+  { code: 'PA-SEDE-02', name: 'Credenciamento do auditório', church: 'sede', models: ['wrist', 'badge'], qr: 'R4TN8B', inst: { machine: 'CREDENCIAL-HALL', ip: '192.168.0.52', seen: 'há 3 min' } },
+  { code: 'PA-SEDE-03', name: 'Sala dos bebês', church: 'sede', models: ['label'], qr: 'M9CD3H', inst: { machine: 'SALA-BEBES-01', ip: '192.168.0.58', seen: 'há 3 dias' } },
+  { code: 'PA-SEDE-04', name: 'Secretaria (novo)', church: 'sede', models: ['label'], qr: 'W2FP6Y', inst: null },
+  { code: 'PA-NORTE-01', name: 'Recepção da Norte', church: 'norte', models: ['label', 'wrist'], qr: 'H5JK9D', inst: null }
 ];
-const MODULE_NAMES = { Kids: 'Kids', Events: 'Eventos' };
 
 /* Papéis. w e h em milímetros; layout diz como o conteúdo é desenhado. */
 const MEDIA = {
@@ -30,22 +33,19 @@ const MEDIA = {
   Continuous: { name: 'Contínua / cupom 80 mm', w: 72, h: 78, layout: 'stack', note: 'Bobina: o comprimento acompanha o conteúdo.' }
 };
 const KINDS = {
-  KidsChild: { name: 'Criança', long: 'Etiqueta da criança', mod: 'Kids', icon: 'child' },
-  KidsGuardian: { name: 'Responsável', long: 'Etiqueta do responsável', mod: 'Kids', icon: 'user' },
-  EventLabel: { name: 'Etiqueta', long: 'Etiqueta de evento', mod: 'Events', icon: 'tag' },
-  EventWristband: { name: 'Pulseira', long: 'Pulseira de evento', mod: 'Events', icon: 'band' },
-  EventBadge: { name: 'Crachá', long: 'Crachá de evento', mod: 'Events', icon: 'badge' }
+  KidsChild: { name: 'Criança', long: 'Etiqueta da criança', icon: 'child' },
+  KidsGuardian: { name: 'Responsável', long: 'Etiqueta do responsável', icon: 'user' },
+  EventLabel: { name: 'Etiqueta', long: 'Etiqueta de evento', icon: 'tag' },
+  EventWristband: { name: 'Pulseira', long: 'Pulseira de evento', icon: 'band' },
+  EventBadge: { name: 'Crachá', long: 'Crachá de evento', icon: 'badge' }
 };
-const MEDIA_KINDS = {
-  Label60x30: ['KidsChild', 'KidsGuardian', 'EventLabel'],
-  Roll62x30: ['KidsChild', 'KidsGuardian', 'EventLabel'],
-  Label50x30: ['KidsChild', 'KidsGuardian', 'EventLabel'],
-  Label29x90: ['KidsChild', 'KidsGuardian', 'EventLabel'],
-  Wristband25x289: ['KidsChild', 'EventWristband'],
-  Badge90x55: ['EventBadge', 'EventLabel'],
-  Label62x100: ['EventBadge', 'EventLabel'],
-  Continuous: ['KidsChild', 'KidsGuardian', 'EventLabel']
+/* Modelos: cada um só leva o que o papel aceita. Na impressora diz-se apenas qual modelo ela usa. */
+const MODELS = {
+  label: { name: 'Etiqueta', kinds: ['KidsChild', 'KidsGuardian', 'EventLabel'], media: ['Label60x30', 'Roll62x30', 'Label50x30', 'Label29x90', 'Continuous'] },
+  wrist: { name: 'Pulseira', kinds: ['KidsChild', 'EventWristband'], media: ['Wristband25x289'] },
+  badge: { name: 'Crachá', kinds: ['EventBadge'], media: ['Badge90x55', 'Label62x100'] }
 };
+const MEDIA_KINDS = Object.fromEntries(Object.values(MODELS).flatMap(m => m.media.map(x => [x, m.kinds])));
 
 /* O que o "Reconhecer impressoras" encontra: filas do Windows e quem responde na rede na porta 9100. */
 const FOUND = [

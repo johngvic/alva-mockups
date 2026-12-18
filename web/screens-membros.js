@@ -271,7 +271,7 @@ const PA={
  addMember:()=>{openDlg(`${dlgHead('Adicionar membro','Os demais dados podem ser preenchidos depois.')}
   <form class="fgrid one" id="addF" novalidate>
    <label class="fld"><span class="fl">Nome completo</span><input name="n" required autocomplete="off" placeholder="Ex.: Maria Souza"><span class="err"></span></label>
-   <label class="fld"><span class="fl">E-mail <small>opcional</small></span><input name="e" type="email" autocomplete="off" placeholder="nome@email.com"><span class="err"></span></label>
+   <label class="fld"><span class="fl">E-mail</span><input name="e" type="email" required autocomplete="off" placeholder="nome@email.com"><span class="err"></span></label>
    <label class="fld"><span class="fl">Celular</span><input name="ph" type="tel" autocomplete="off" placeholder="(11) 90000-0000" inputmode="tel"><span class="err"></span></label>
    <label class="tog"><input type="checkbox" name="inv" checked><span class="sw"></span><span><b>Convidar para o app</b><small>Enviamos o acesso por e-mail</small></span></label>
    <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Adicionar membro</button></div>
@@ -279,7 +279,7 @@ const PA={
   const f=$('#addF');const ph=f.querySelector('[name=ph]');ph.addEventListener('input',()=>{let d=ph.value.replace(/\D/g,'').slice(0,11);ph.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;});
   f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));
   f.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(f);let ok=true;const bad=(n,msg)=>{const i=f.querySelector(`[name=${n}]`);i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent=msg;if(ok)i.focus();ok=false;};
-   const n=fd.get('n').trim(),em=fd.get('e').trim();if(n.split(' ').length<2)bad('n',n?'Informe nome e sobrenome':'Informe o nome');if(em&&!/^\S+@\S+\.\S+$/.test(em))bad('e','E-mail inválido');
+   const n=fd.get('n').trim(),em=fd.get('e').trim();if(n.split(' ').length<2)bad('n',n?'Informe nome e sobrenome':'Informe o nome');if(!em)bad('e','Informe o e-mail');else if(!/^\S+@\S+\.\S+$/.test(em))bad('e','E-mail inválido');
    const tel=fd.get('ph').trim();if(!tel)bad('ph','Informe o celular');else if(tel.replace(/\D/g,'').length<10)bad('ph','Celular incompleto');
    if(em&&MEMBERS.some(m=>m.e===em))bad('e','Já existe um membro com este e-mail');if(!ok)return;
    const b=f.querySelector('button[type=submit]');b.classList.add('busy');

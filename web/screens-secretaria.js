@@ -33,7 +33,7 @@ Object.assign(S,{sxSit:'todas',sxAto:'todos',sxDocT:'emitidos',sxArq:'todas',sxA
 /* ---------- permissões e menu ---------- */
 (()=>{
  const g=NAV.find(x=>x[0]==='Gestão')[1];
- g.unshift(['secretaria','file','Secretaria',[['sec-vis','Visão geral'],['sec-atos','Atos'],['sec-docs','Documentos'],['sec-cargos','Cargos e mandatos'],['sec-msg','Mensagens']]]);
+ g.unshift(['secretaria','file','Secretaria',[['sec-vis','Visão geral'],['sec-atos','Atos'],['sec-docs','Documentos'],['sec-cargos','Cargos e mandatos'],['sec-termo','Termo da igreja'],['sec-msg','Mensagens']]]);
  NAV.find(x=>x[0]==='Geral')[1].find(n=>n[0]==='cuidado')[3].push(['disciplina','Disciplina']);
  SAREAS.push(['Secretaria','file']);
  ['Secretaria','Disciplina'].forEach(k=>MODS.push(k));
@@ -638,12 +638,113 @@ Object.assign(A,{
 });
 {const _fr=fRel;fRel=()=>_fr().replace('<h1>Relatórios</h1>','<h1>Análises</h1>').replace('DRE por categoria e fluxo de caixa','DRE, fluxo de caixa e informe de contribuições')}
 
+/* ---------- termo da igreja ----------
+   Um documento só, da organização, com todas as cláusulas, em versões. Aceita quem tem acesso ao app ou ao painel, depois dos termos do Alva
+   (screens-acesso.js). Versão publicada não se edita; publicar outra pede o aceite de novo. */
+const SX_TM_STD=`1. Sobre este termo
+Este termo vale para todas as pessoas que têm acesso ao app ou ao painel da igreja. Ele complementa os termos de uso do Alva e reúne o que combinamos sobre convivência, dados e serviço.
+
+2. Convivência
+Tratamos todas as pessoas com respeito. Não há espaço para assédio, discriminação ou violência. Cuidamos dos espaços, dos equipamentos e das informações a que temos acesso.
+
+3. Seus dados pessoais
+A igreja é responsável pelos seus dados e os usa para o cadastro, o cuidado pastoral, as escalas, os eventos e as obrigações legais. A participação em uma igreja revela convicção religiosa, um dado sensível pela Lei Geral de Proteção de Dados (Lei 13.709/2018), e por isso só vê cada informação quem precisa dela. Você pode pedir acesso, correção, cópia ou exclusão em Privacidade e dados ou na Secretaria.
+
+4. Uso de imagem
+Sua foto só é usada em divulgação se você ligar essa opção em Privacidade e dados. Ela começa desligada, e aceitar este termo não a liga.
+
+5. Crianças e adolescentes
+Menores participam e servem somente com a autorização do pai, da mãe ou do responsável.
+
+6. Serviço voluntário
+Vale a partir do momento em que você passa a servir, nos termos da Lei 9.608/1998.
+Objeto: apoiar os ministérios e as atividades da igreja para os quais você for escalado.
+Condições: o serviço não é remunerado e não gera vínculo de emprego nem obrigação trabalhista ou previdenciária. Dias e horários são combinados pelas escalas. Você pode recusar um convite ou deixar de servir a qualquer momento, avisando a liderança. Despesas só são reembolsadas quando autorizadas antes, por escrito.
+
+7. Ministério pastoral
+Quem exerce ministério por vocação religiosa, como pastores e ministros, não tem vínculo de emprego com a igreja, conforme o artigo 442, parágrafo 2º, da CLT. Sustento, dedicação e demais condições são combinados à parte.
+
+8. Mudanças neste termo
+Quando a igreja publicar uma nova versão, você lê e aceita de novo. As versões que você aceitou continuam disponíveis no seu perfil.`;
+const SX_TM_V=[]; /* versões publicadas, a mais nova primeiro */
+let SX_TM_DRAFT=null;
+const SX_TM_ACC={}; /* aceites por pessoa, o mais novo primeiro; só se acrescenta */
+Object.assign(S,{sxTmT:'vigente',sxTmF:'todos',sxTmQ:''});
+const sxTmCur=()=>SX_TM_V[0]||null;
+const sxTmNext=()=>(sxTmCur()?sxTmCur().v:0)+1;
+const sxTmOf=n=>SX_TM_ACC[n]||[];
+const sxTmOk=n=>{const c=sxTmCur();return !c||sxTmOf(n).some(a=>a.v===c.v);};
+const sxTmNow=()=>'14:'+String(10+LOG.length%40).padStart(2,'0');
+const sxTmAccept=(n,ch)=>{const c=sxTmCur();if(!c||sxTmOk(n))return;(SX_TM_ACC[n]||(SX_TM_ACC[n]=[])).unshift({v:c.v,d:SX_TODAY,t:sxTmNow(),ch});LOG.unshift({u:n,a:'Registrou',e:'Termo',x:'Aceite da versão '+c.v,det:ch,d:SX_TODAY,t:sxTmNow()});};
+/* quem tem acesso: membros com o app e usuários do painel */
+const sxTmPeople=()=>{const l=sxInteg().filter(m=>m.app&&m.app.st==='ativo').map(m=>({n:m.n,m}));USERS.forEach(u=>{if(!u.revoked&&!l.some(x=>x.n===u.n))l.push({n:u.n,m:null});});return l.sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));};
+function sxTmDemo(novo){
+ SX_TM_V.length=0;Object.keys(SX_TM_ACC).forEach(k=>delete SX_TM_ACC[k]);
+ if(novo){SX_TM_DRAFT={text:SX_TM_STD,d:SX_TODAY,by:'Modelo padrão do Alva'};return;}
+ const v1=SX_TM_STD.replace(/7\. Ministério pastoral\n[^\n]*\n\n/,'').replace('8. Mudanças','7. Mudanças');
+ SX_TM_V.push({v:2,d:'2026-09-10',by:'Thiago Barros',note:'Entrou a cláusula sobre o ministério pastoral.',text:SX_TM_STD},{v:1,d:'2026-03-02',by:'Marcos Souza Ramos',note:'',text:v1});
+ SX_TM_DRAFT={text:SX_TM_STD+'\n\n9. Chaves e equipamentos\nQuem recebe chave, equipamento ou acesso a um espaço cuida do que recebeu e devolve quando deixar a função.',d:'2026-09-29',by:'Thiago Barros'};
+ sxTmPeople().forEach((p,i)=>{if(p.n==='Ana Lima')return;const ch=i%3?'App':'Painel',a=SX_TM_ACC[p.n]=[{v:1,d:'2026-03-'+String(3+i%20).padStart(2,'0'),t:'19:'+String(10+i%45),ch}];
+  if(p.n===sxMe||i%4!==3)a.unshift({v:2,d:'2026-09-'+String(11+i%17).padStart(2,'0'),t:'20:'+String(10+i%45),ch});});
+}
+sxTmDemo();
+const sxTmHtml=text=>text.trim().split(/\n\s*\n/).map(b=>{const l=b.split('\n'),h=/^\d+\.\s/.test(l[0])?l.shift():'';return `<p style="text-align:left">${h?`<b>${esc(h)}</b>${l.length?'<br>':''}`:''}${l.map(esc).join('<br>')}</p>`;}).join('');
+const sxTmPaper=(text,style)=>`<div class="sx-paper" tabindex="0" ${style?`style="${style}"`:''}><h2>TERMO DA IGREJA</h2>${sxTmHtml(text)}</div>`;
+function sxTmRead(v){const x=SX_TM_V.find(y=>y.v===+v);if(!x)return;
+ openDlg(dlgHead('Termo da igreja · versão '+x.v,'Publicada em '+dBR(x.d)+' por '+esc(x.by))+sxTmPaper(x.text)+'<div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button></div>','sc-dlg sc-wide');}
+function sxTmRows(){
+ const q=norm(S.sxTmQ),f=S.sxTmF,c=sxTmCur(),l=sxTmPeople().filter(p=>(f==='todos'||(f==='ok')===sxTmOk(p.n))&&(!q||norm(p.n).includes(q)));
+ return l.length?l.map(p=>{const a=sxTmOf(p.n)[0],ok=sxTmOk(p.n);return `<button class="sx-r" data-a="sxTmPerson" data-v="${esc(p.n)}"><span class="sx-ti">${p.m?mav(p.m):sxAv(p.n)}</span><span class="sx-m"><b>${esc(p.n)}</b><small>${ok?'Aceitou a versão '+c.v+' pelo '+(a.ch==='App'?'app':'painel'):a?'Aceitou a versão '+a.v+' · falta a '+c.v:'Nunca aceitou'}</small></span><span class="sx-c">${a?dBR(a.d):'—'}<small>${a?a.t:'sem aceite'}</small></span><span class="sx-s">${ok?sxPill('Aceitou','var(--st-int)','var(--st-int-bg)'):sxPill('Pendente','var(--st-sol)','var(--st-sol-bg)')}</span><span class="sx-ch">${ic('chevR',16)}</span></button>`;}).join(''):'<div class="mempty"><p>Ninguém por aqui.</p><span>Mude o filtro ou a busca.</span></div>';
+}
+function secTermo(){
+ const t=S.sxTmT,c=sxTmCur(),dr=SX_TM_DRAFT,all=sxTmPeople(),ok=c?all.filter(p=>sxTmOk(p.n)).length:0,pend=c?all.length-ok:0;
+ const act=t==='rascunho'?(dr?`<button class="btn pri" data-a="sxTmPub">${ic('check',15,2.2)}Publicar versão ${sxTmNext()}</button>`:'')
+  :t==='vigente'?`<button class="btn pri" data-a="sxTmEdit">${ic('plus',15,2.2)}${dr?'Abrir o rascunho':'Criar nova versão'}</button>`:'';
+ let body='';
+ if(t==='vigente')body=c?`<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('lock',13,2)}<span><b>Versão ${c.v}, publicada em ${dBR(c.d)} por ${esc(c.by)}.</b> <small>Versão publicada não se edita. Para mudar o texto, publique uma versão nova.</small></span></div><section class="card rise" style="--d:3;padding:18px 20px">${sxTmPaper(c.text)}</section>`
+   :`<section class="card sx-list rise" style="--d:3"><div class="mempty"><p>Nenhuma versão publicada.</p><span>Ninguém é chamado a aceitar até a primeira publicação. O modelo padrão está no Rascunho.</span></div></section>`;
+ else if(t==='rascunho')body=dr?`<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('info',13,2)}<span><b>Um documento só, com todas as cláusulas.</b> <small>Comece cada cláusula com número (1., 2.) e deixe uma linha em branco entre elas. O modelo padrão é um ponto de partida: revise com um advogado antes de publicar.</small></span></div>
+   <section class="card rise" style="--d:3;padding:18px 20px"><label class="fld"><span class="fl">Texto do rascunho</span><textarea class="ta" rows="22" maxlength="30000" data-scq="tm">${esc(dr.text)}</textarea><span class="hint">Salvo por ${esc(dr.by)} em ${dBR(dr.d)}. Só vale para as pessoas depois de publicado.</span></label>
+   <div class="dfoot" style="flex-wrap:wrap">${c?'<button class="btn sec" data-a="sxTmDrop">Descartar rascunho</button>':''}<button class="btn sec" data-a="sxTmStd">Voltar ao modelo padrão</button><button class="btn sec" data-a="sxTmPreview">Ver como a pessoa vê</button><button class="btn pri" data-a="sxTmSave">Salvar rascunho</button></div></section>`
+   :`<section class="card sx-list rise" style="--d:3"><div class="mempty"><p>Nenhum rascunho.</p><span>O rascunho começa com o texto da versão vigente.</span><button class="btn pri" data-a="sxTmEdit">Criar rascunho</button></div></section>`;
+ else if(t==='historico')body=`<section class="card sx-list rise" style="--d:3">${SX_TM_V.length?SX_TM_V.map((x,i)=>{const n=all.filter(p=>sxTmOf(p.n).some(a=>a.v===x.v)).length;return `<button class="sx-r" data-a="sxTmRead" data-v="${x.v}"><span class="sx-ti">${ic('file',20)}</span><span class="sx-m"><b>Versão ${x.v}</b><small>${esc(x.note||'Primeira versão')}</small></span><span class="sx-c">${dBR(x.d)}<small>${esc(x.by)} · ${n} ${n===1?'aceite':'aceites'}</small></span><span class="sx-s">${i?sxPill('Substituída','var(--ink-muted)','var(--surface-2)'):sxPill('Vigente','var(--st-int)','var(--st-int-bg)')}</span><span class="sx-ch">${ic('chevR',16)}</span></button>`;}).join(''):'<div class="mempty"><p>Nenhuma versão publicada.</p></div>'}</section>`;
+ else body=c?`<section class="card sx-list rise" style="--d:3"><div class="sx-bar"><label class="sbox">${ic('search',16)}<input data-scq="tmq" placeholder="Buscar pessoa" value="${esc(S.sxTmQ)}" autocomplete="off"></label><div class="chips">${[['todos','Todos',all.length],['ok','Aceitaram',ok],['pend','Pendentes',pend]].map(x=>`<button class="chipf ${S.sxTmF===x[0]?'on':''}" data-a="sxTmF" data-v="${x[0]}">${x[1]}<small>${x[2]}</small></button>`).join('')}</div></div><div id="sxTl">${sxTmRows()}</div></section>`
+   :`<section class="card sx-list rise" style="--d:3"><div class="mempty"><p>Nada a aceitar ainda.</p><span>A lista aparece depois da primeira publicação.</span></div></section>`;
+ return sxHead('Secretaria','Termo da igreja','Um documento só, para todas as igrejas da organização. A pessoa aceita depois dos termos do Alva.',act)
+ +sxKpis([['Versão vigente',c?'v'+c.v:'—',c?'publicada em '+dBR(c.d):'nada publicado ainda'],['Aceitaram',c?ok:'—',c?'de '+all.length+' com acesso':'sem versão'],['Pendentes',c?pend:'—',pend?'aceitam no próximo acesso':'ninguém pendente',pend?'var(--st-sol)':''],['Rascunho',dr?'v'+sxTmNext():'—',dr?'salvo em '+dBR(dr.d):'nenhum']])
+ +sxSeg('sxTmTab',[['vigente','Versão vigente'],['rascunho','Rascunho'],['historico','Histórico',SX_TM_V.length],['aceites','Aceites']],t)
+ +body
+ +`<p class="who">Simular: <button class="lnk" data-a="sxTmSim" data-v="novo">organização nova</button> · <button class="lnk" data-a="sxTmSim" data-v="">organização com termo publicado</button></p>`;
+}
+Object.assign(A,{
+ sxTmTab:v=>{S.sxTmT=v;render();},sxTmF:v=>{S.sxTmF=v;render();},sxTmRead:v=>sxTmRead(v),
+ sxTmEdit:()=>{if(!SX_TM_DRAFT)SX_TM_DRAFT={text:(sxTmCur()||{text:SX_TM_STD}).text,d:SX_TODAY,by:sxMe};S.sxTmT='rascunho';render();},
+ sxTmSave:()=>{const x=SX_TM_DRAFT;if(!x.text.trim()){toast('Escreva o texto antes de salvar');return;}x.d=SX_TODAY;x.by=sxMe;sxLog('Editou','Termo','Rascunho da versão '+sxTmNext());render();toast('Rascunho salvo');},
+ sxTmStd:()=>{sxDlg('Voltar ao modelo padrão','Rascunho da versão '+sxTmNext(),`<p class="sx-eff">${ic('alert',14,2)} O texto do rascunho é trocado pelo modelo padrão do Alva. As versões publicadas não mudam.</p>`,sxOk('Trocar o texto'));
+  $('#sxF').onsubmit=e=>{e.preventDefault();SX_TM_DRAFT={text:SX_TM_STD,d:SX_TODAY,by:sxMe};closeDlg();render();toast('Modelo padrão no rascunho');};},
+ sxTmDrop:()=>{sxDlg('Descartar rascunho','Versão '+sxTmNext(),`<p class="sx-eff">${ic('alert',14,2)} O rascunho é apagado. A versão vigente continua valendo.</p>`,sxOk('Descartar'));
+  $('#sxF').onsubmit=e=>{e.preventDefault();SX_TM_DRAFT=null;S.sxTmT='vigente';closeDlg();render();toast('Rascunho descartado');};},
+ sxTmPreview:()=>openDlg(dlgHead('Como a pessoa vê','Rascunho da versão '+sxTmNext())+sxTmPaper(SX_TM_DRAFT.text)+'<div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button></div>','sc-dlg sc-wide'),
+ sxTmPub:()=>{const x=SX_TM_DRAFT,c=sxTmCur(),n=sxTmNext(),tot=sxTmPeople().length;
+  if(!x.text.trim()){toast('Escreva o texto antes de publicar');return;}
+  if(c&&x.text.trim()===c.text.trim()){toast('O rascunho está igual à versão vigente');return;}
+  sxDlg('Publicar a versão '+n,'Depois de publicada, ela não se edita.',`<p class="sx-eff">${ic('info',14,2)} <b>${tot} pessoas</b> ficam como Pendente. No próximo acesso, no painel ou no app, cada uma lê e aceita antes de continuar; quem não aceitar não entra.${c?' Os aceites das versões anteriores continuam guardados.':''}</p>`
+   +(c?sxF('O que mudou','<input name="note" maxlength="200" placeholder="Ex.: nova cláusula sobre chaves e equipamentos" autocomplete="off">','A pessoa lê este texto antes de aceitar.'):''),sxOk('Publicar'));
+  const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();sxClr(f);const note=c?f.note.value.trim():'';if(c&&!note)return sxErr(f,'note','Diga o que mudou');
+   SX_TM_V.unshift({v:n,d:SX_TODAY,by:sxMe,note,text:x.text.trim()});SX_TM_DRAFT=null;S.sxTmT='aceites';S.sxTmF='todos';S.sxTmQ='';sxLog('Adicionou','Termo','Versão '+n+' publicada',note);closeDlg();render();toast('Versão '+n+' publicada · o aceite será pedido de novo');};},
+ sxTmPerson:n=>{const l=sxTmOf(n),c=sxTmCur();
+  openDlg(dlgHead(esc(n),sxTmOk(n)?'Aceitou a versão vigente':'Falta aceitar a versão '+c.v)+(l.length?`<div class="sx-people">${l.map(a=>`<div class="sx-pr"><span class="sx-m"><b>Versão ${a.v}</b><small>Aceita em ${dBR(a.d)} às ${a.t} · pelo ${a.ch==='App'?'app':'painel'}</small></span><button class="btn sec sm" data-a="sxTmRead" data-v="${a.v}">Ler</button></div>`).join('')}</div>`:'<p class="who">Ainda não aceitou nenhuma versão.</p>')+'<div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button></div>','sc-dlg');},
+ sxTmSim:v=>{sxTmDemo(v==='novo');S.sxTmT=v==='novo'?'rascunho':'vigente';render();}
+});
+
 /* ---------- ligações e eventos ---------- */
 function secMsg(){return sxHead('Secretaria','Mensagens','O que a Secretaria já mandou aos membros e o que está na fila',msgBtn('free|Secretaria|','btn pri'))+msgTabHtml('sec');}
-{const _ph=placeholder;placeholder=id=>{const f={'sec-msg':secMsg,'sec-vis':secVis,'sec-atos':secAtos,'sec-docs':secDocs,'sec-cargos':secCargos,disciplina:discPage}[id];return f?f():_ph(id);};}
+{const _ph=placeholder;placeholder=id=>{const f={'sec-msg':secMsg,'sec-vis':secVis,'sec-atos':secAtos,'sec-docs':secDocs,'sec-cargos':secCargos,'sec-termo':secTermo,disciplina:discPage}[id];return f?f():_ph(id);};}
 document.addEventListener('input',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.scq;if(!k)return;
  if(k==='doc'){S.sxDocQ=t.value;$('#sxDl').innerHTML=sxDocList();}
  else if(k==='arq'){S.sxArqQ=t.value;$('#sxAl').innerHTML=sxArqList();}
+ else if(k==='tmq'){S.sxTmQ=t.value;$('#sxTl').innerHTML=sxTmRows();}
+ else if(k==='tm'){if(SX_TM_DRAFT)SX_TM_DRAFT.text=t.value;}
  else if(k==='pick'){const q=norm(t.value);$$('#sxPick label').forEach(l=>{l.hidden=!!q&&!l.dataset.n.includes(q);});}});
 document.addEventListener('change',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.scs;if(!k)return;if(k==='mes'){S.sxMes=t.value;render();}else if(k==='ic'){S.sxIc=t.value;render();}});
 

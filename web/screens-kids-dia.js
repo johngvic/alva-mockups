@@ -10,7 +10,7 @@ Object.assign(I,{
  qr:'<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M15 15h2v2h-2zM19 15h2M15 19h2v2M19 19h2v2h-2"/>',
  printer:'<path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="9" rx="2"/><path d="M7 14h10v7H7z"/>'
 });
-Object.assign(S,{kdAge:'',kdSim:false,kdVol:false,kdSala:null,kdKid:null,kdKeep:false,kdF:'todas',kdCF:'todas',kdCT:'cri',kdQ:'',kdPrinter:'Zebra da recepção'});
+Object.assign(S,{kdAge:'',kdSim:false,kdVol:false,kdSala:null,kdKid:null,kdKeep:false,kdF:'todas',kdCF:'todas',kdCT:'cri',kdQ:'',kdPrinter:'Recepção do Kids e eventos'});
 const kdPage=id=>{if(!S.kdKeep){S.kdSala=null;S.kdKid=null;}S.kdKeep=false;return id==='kdia'?(S.kdSala?kdSalaPage():kdDia()):(S.kdKid?kdFicha():kdCriancas());};
 {const _ph=placeholder;placeholder=id=>id==='kdia'||id==='kcriancas'?kdPage(id):_ph(id);}
 const kdRe=top=>{S.kdKeep=true;const y=window.scrollY;render();window.scrollTo(0,top?0:y);};
@@ -80,7 +80,7 @@ function kdDia(){
  +`<section class="card kd-panel rise" style="--d:2"><div class="tbar kd-desk"><label class="sbox kd-code">${ic('qr',17)}<input id="kdCode" placeholder="Aponte o leitor para o QR ou digite o código (ex.: K7P2QX)" autocomplete="off" aria-label="Código da etiqueta ou do app" aria-describedby="kdCodeErr"></label>
   <span class="kd-sep"></span>
   <button class="btn pri" data-a="kdBalcao">${ic('userplus',15)}Check-in no balcão</button>
-  <button class="btn sec" data-a="kdPrinter" title="Impressora das etiquetas">${ic('printer',15)}${esc(S.kdPrinter||'Sem impressora')}</button><p class="kd-err" id="kdCodeErr" role="alert" hidden></p></div>
+  <button class="btn sec" data-a="kdPrinter" title="Print Agent das etiquetas">${ic('printer',15)}${esc(S.kdPrinter||'Sem Print Agent')}</button><p class="kd-err" id="kdCodeErr" role="alert" hidden></p></div>
  <div class="kd-rooms">${D.sess.map((s,i)=>{const n=kdIn(s).length,w=kdWait(s).length,p=Math.min(100,Math.round((n+w)/s.cap*100)),full=n+w>=s.cap,t=tById(s.turmas[0]),a=t?kAulaOn(t,kSundayOf(NOWD)):null;
   return s.st==='open'?`<article class="kd-room" tabindex="0" data-a="kdOpenSala" data-v="${s.id}">
    <div class="kd-rh"><b>${esc(kdSalaN(s))}</b><div style="position:relative"><button class="ibtn sm" data-a="kdMenu" data-v="${s.id}" aria-label="Ações da sala">${ic('dots',15)}</button><div class="pop" id="kdPop-${s.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="kdAjustar" data-v="${s.id}">${ic('sliders',16)}Ajustar</button><button class="pi" data-a="kdEncerrar" data-v="${s.id}">${ic('pause',16)}Encerrar</button></div></div></div>
@@ -133,7 +133,7 @@ function kdBalcaoDlg(){
  +`<form class="fgrid one" novalidate>${sxF('Telefone ou e-mail do responsável',`<span style="display:flex;gap:8px"><input id="kdGQ" placeholder="Ex.: marina.lima@email.com" autocomplete="off" style="flex:1"><button type="button" class="btn sec" id="kdGB">Buscar</button></span>`,'A busca é pelo contato exato, não pelo nome.')}
   <div id="kdKids"><p class="hint">Busque o responsável para ver as crianças.</p></div>
   <label class="fld"><span class="fl">Nota <small>opcional</small></span><input id="kdNote" placeholder="Ex.: chegou sem o celular" autocomplete="off"><span class="hint">Com nota, a criança já entra na sala, sem passar pela porta, e os responsáveis são avisados.</span></label>
-  <p class="hint" style="margin:0">${ic('printer',14)} As etiquetas saem em ${esc(S.kdPrinter||'nenhuma impressora')}. Sem impressora, o check-in vale e o código aparece no app do responsável.</p>
+  <p class="hint" style="margin:0">${ic('printer',14)} ${S.kdPrinter?`As etiquetas vão para o Print Agent ${esc(S.kdPrinter)}; cada uma sai na impressora do modelo certo.`:'Nenhum Print Agent escolhido.'} Sem impressão, o check-in vale e o código aparece no app do responsável.</p>
   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdBOk" disabled>Fazer check-in</button></div></form>`);
  const box=d.querySelector('#kdKids'),ok=d.querySelector('#kdBOk');let sel=[];
  const look=()=>{const q=d.querySelector('#kdGQ').value.trim().toLowerCase(),dg=q.replace(/\D/g,'');if(q.length<3){box.innerHTML='<p class="hint">Digite pelo menos 3 caracteres do telefone ou do e-mail.</p>';ok.disabled=true;return;}const g=G.find(x=>x.em===q||(dg.length>=8&&x.ph.replace(/\D/g,'')===dg));if(!g){box.innerHTML=`<p class="hint">Nenhum responsável com este contato. A busca é pelo contato exato; quem não tem cadastro faz pelo app.</p>`;ok.disabled=true;return;}
@@ -180,13 +180,15 @@ function kdEntregaManual(c){
  go.onclick=()=>{c.st='left';c.out='11:12';closeDlg();kdRe();toast(`${k.n.split(' ')[0]} entregue para ${who.split(' ')[0]}`,()=>{c.st='in';c.out='';kdRe();});};
 }
 function kdPrinterDlg(){
- /* KID-API-81: as impressoras da igreja em estação ativa que atende o Kids; lembrada neste navegador */
- const P=[['Zebra da recepção','Recepção do Kids',true],['Térmica do 1º andar','Secretaria',true],['Zebra antiga','Recepção do Kids',false]];
- const d=openDlg(dlgHead('Impressora das etiquetas','Lembrada neste navegador.')
- +`<div class="kz-list">${P.map(p=>`<button type="button" class="kz-row kd-pr ${S.kdPrinter===p[0]?'on':''}" data-p="${esc(p[0])}">${ic('printer',18)}<span class="kz-tx2"><b>${esc(p[0])}</b><small>${esc(p[1])}</small></span>${p[2]?sxPill('Pronta','var(--st-int)','var(--st-int-bg)'):sxPill('Estação fora','var(--st-sol)','var(--st-sol-bg)')}</button>`).join('')}</div>
- <div class="dfoot"><button type="button" class="btn sec" id="kdPNone">Sem impressora</button><button type="button" class="btn sec" data-a="closeDlg">Fechar</button></div>`,'sm');
- const set=v=>{S.kdPrinter=v;closeDlg();kdRe();toast(v?`As etiquetas saem em ${v}`:'Check-in sem etiqueta');};
+ /* um QR por Print Agent: lê o QR ou escolhe na lista os que têm modelo para o Kids; lembrado neste navegador */
+ const P=PAGENTS.filter(p=>p.models.some(m=>m!=='badge'));
+ const d=openDlg(dlgHead('Print Agent das etiquetas','Leia o QR dele ou escolha na lista. Lembrado neste navegador.')
+ +`<label class="sbox" style="margin-bottom:10px">${ic('qr',16)}<input id="kdPQr" placeholder="Aponte o leitor para o QR do Print Agent" autocomplete="off" aria-label="QR do Print Agent"></label>
+ <div class="kz-list">${P.map(p=>`<button type="button" class="kz-row kd-pr ${S.kdPrinter===p.n?'on':''}" data-p="${esc(p.n)}">${ic('printer',18)}<span class="kz-tx2"><b>${esc(p.n)}</b><small>${p.models.map(paModel).join(', ')}</small></span>${paPill(p)}</button>`).join('')}</div>
+ <div class="dfoot"><button type="button" class="btn sec" id="kdPNone">Sem Print Agent</button><button type="button" class="btn sec" data-a="closeDlg">Fechar</button></div>`,'sm');
+ const set=v=>{S.kdPrinter=v;closeDlg();kdRe();toast(v?`As etiquetas vão para ${v}`:'Check-in sem etiqueta');};
  d.querySelectorAll('.kd-pr').forEach(b=>b.onclick=()=>set(b.dataset.p));d.querySelector('#kdPNone').onclick=()=>set('');
+ d.querySelector('#kdPQr').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const v=e.target.value.trim().toUpperCase().slice(-6),p=P.find(x=>x.qr===v);if(!p){toast('QR não reconhecido');return;}set(p.n);};
 }
 function kdExtraDlg(){
  const d=openDlg(dlgHead('Culto extra',`Hoje, ${kdDayTxt(NOWD).toLowerCase()}. Sem evento na Agenda: não há escala, então opera quem tem Editar em Kids.`)
@@ -272,8 +274,8 @@ Object.assign(A,{
  kdEntregar:v=>kdEntregaManual(kdCi(v)),
  kdDesfazerSaida:v=>{const c=kdCi(v);c.st='in';c.out='';kdRe();toast(`${kdKid(c.kid).n.split(' ')[0]} voltou para a sala · os responsáveis foram avisados`);},
  kdChamar:v=>{const D=kdInit();if(D.calls[v]){toast('Já chamado há pouco. Dá para chamar de novo em 3 minutos');return;}D.calls[v]=1;toast(`Responsáveis de ${kdKid(kdCi(v).kid).n.split(' ')[0]} chamados`);},
- kdImprimir:v=>{closePops();const c=kdCi(v);if(!S.kdPrinter){toast('Escolha a impressora no balcão');return;}c.printed=true;kdRe();toast(`Etiqueta de ${kdKid(c.kid).n.split(' ')[0]} enviada para ${S.kdPrinter}`);},
- kdImprimirResp:v=>{closePops();const c=kdCi(v);if(!S.kdPrinter){toast('Escolha a impressora no balcão');return;}toast(`Etiqueta do responsável de ${kdKid(c.kid).n.split(' ')[0]} enviada para ${S.kdPrinter}`);},
+ kdImprimir:v=>{closePops();const c=kdCi(v);if(!S.kdPrinter){toast('Escolha o Print Agent no balcão');return;}c.printed=true;kdRe();toast(`Etiqueta de ${kdKid(c.kid).n.split(' ')[0]} enviada para ${S.kdPrinter}`);},
+ kdImprimirResp:v=>{closePops();const c=kdCi(v);if(!S.kdPrinter){toast('Escolha o Print Agent no balcão');return;}toast(`Etiqueta do responsável de ${kdKid(c.kid).n.split(' ')[0]} enviada para ${S.kdPrinter}`);},
  kdCancelar:v=>{closePops();const D=kdInit(),c=kdCi(v);confirmDel({title:`Desistir do check-in de ${esc(kdKid(c.kid).n.split(' ')[0])}?`,body:'A criança sai da lista de quem aguarda. Não dá para desfazer.',label:'Desistir',onConfirm:()=>{D.ci=D.ci.filter(x=>x!==c);kdRe();toast('Check-in cancelado');}});},
  kdOpenKid:v=>{closePops();S.active='kcriancas';S.kdKid=v;S.kdSala=null;kdRe(true);},
  kdBackKids:()=>{S.kdKid=null;kdRe(true);},
