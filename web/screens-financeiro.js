@@ -693,7 +693,8 @@ const FQPDV=[
  {id:'pd2',n:'PDV 2 · Loja',cod:'PDV-SEDE-02',mod:'shop',cc:'cc5',maq:'mq6',inst:{maq:'CAIXA-LIVRARIA-02',ip:'192.168.0.41',ver:'1.0.3',visto:'2026-09-30 17:40'}},
  {id:'pd3',n:'PDV 3 · Loja (reserva)',cod:'PDV-SEDE-03',mod:'shop',cc:'cc5',maq:'',inst:null,old:[{maq:'NOTEBOOK-RESERVA-LOJA',ip:'192.168.0.60',ver:'1.0.2',visto:'2026-08-14 12:05'}]},
  {id:'pd4',n:'PDV 4 · Loja (novo)',cod:'PDV-SEDE-04',mod:'shop',cc:'',maq:'',inst:null},
- {id:'pd5',n:'PDV 1 · Mercado Social',cod:'PDV-SOCIAL-01',mod:'social',cc:'cc10',maq:'mq9',inst:{maq:'CAIXA-SOCIAL-01',ip:'192.168.0.55',ver:'1.0.3',visto:'2026-09-30 16:58'}}];
+ {id:'pd5',n:'PDV 1 · Mercado Social',cod:'PDV-SOCIAL-01',mod:'social',cc:'cc10',maq:'mq9',inst:{maq:'CAIXA-SOCIAL-01',ip:'192.168.0.55',ver:'1.0.3',visto:'2026-09-30 16:58',on:false}}];
+FQPDV.forEach(p=>{if(p.inst&&p.inst.on===undefined)p.inst.on=true;});
 const FQST={},FQREC=[];let _fqs=0,_fqm=100,_fqSales=null;
 CPISENTA.add('Taxas de maquininha');
 const fqR=v=>Math.round(v*100)/100;
