@@ -188,6 +188,8 @@ function sidebarPlat(){
   <div class="pop" id="mePop" role="menu" style="left:0;right:0;bottom:calc(100% + 6px)">
    <div class="pl">Aparência</div>
    <div class="seg" role="group" aria-label="Tema"><button data-a="theme" data-v="dia" aria-pressed="${S.theme==='dia'}">Dia</button><button data-a="theme" data-v="noite" aria-pressed="${S.theme==='noite'}">Noite</button></div>
+   <div class="pl">Simular perfil</div>
+   <div class="seg" role="group" aria-label="Perfil da plataforma"><button data-a="auPlatformRole" data-v="SuperAdmin" aria-pressed="${sa}">SuperAdmin</button><button data-a="auPlatformRole" data-v="SuperOperator" aria-pressed="${!sa}">SuperOperator</button></div>
    <hr><button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
   </div>
  </div>`;
