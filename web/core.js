@@ -102,7 +102,7 @@ const NAV=[
  ['Gestão',[['financeiro','wallet','Financeiro',[['fvis','Visão geral'],['fent','Caixa de entrada'],['flanc','Lançamentos'],['fcon','Contas financeiras'],['fpag','Contas a pagar e a receber'],['fest','Estornos'],['fprev','Caixas e vendas'],['fapr','Aprovações'],['frel','DRE'],['finf','Informe anual'],['fimp','Importar e conciliar'],['fdoa','Doações'],['fplano','Plano e centros de custo'],['fcto','Contatos'],['fcont','Exportação contábil'],['ffech','Fechamentos'],['fmsg','Mensagens']]],['admin','shield','Administração',[['usuarios','Usuários e permissões'],['visitantes','Visitantes'],['equipamentos','Equipamentos'],['parametros','Parâmetros do sistema'],['multi','Multi-igreja']]]]],
 ];
 /* Plataforma (TEN-WEB-01, 10/11/2026): o menu do superusuário, sem organização ativa. Superusuários e Recursos habilitados só para SuperAdmin. Parâmetros do sistema fica também dentro da organização (a igreja muda alguns). */
-const PNAV=[['',[['plat-org','building','Organizações'],['superusuarios','shield','Superusuários'],['recursos-plataforma','layers','Recursos habilitados'],['parametros','sliders','Parâmetros do sistema'],['paises','pin','Países e regiões'],['automacoes','clock','Automações'],['auditoria','clipboard','Auditoria e LGPD']]]];
+const PNAV=[['',[['plat-org','building','Organizações'],['superusuarios','shield','Superusuários'],['recursos-plataforma','layers','Recursos habilitados'],['parametros','sliders','Parâmetros do sistema'],['paises','pin','Países e regiões'],['plat-termos','file','Termos do Alva'],['automacoes','clock','Automações'],['auditoria','clipboard','Auditoria e LGPD']]]];
 const P=(n,t)=>({n,t,i:n.split(' ').map(w=>w[0]).slice(0,2).join('')});
 const WAITING=[P('Carlos Mendes','ceu'),P('Luana Souza','damasco'),P('Paulo Alves','menta')];
 const PENDING=[P('Bruno Reis','rosado'),P('Clara Nunes','lima'),P('Diego Faria','ceu'),P('Elisa Moura','salvia')];
@@ -179,7 +179,7 @@ function sidebarChurch(){
 /* Barra lateral da Plataforma: sem seletor de igreja e sem busca; só os menus de plataforma (TEN-WEB-01). */
 function sidebarPlat(){
  const sa=(S.platformRole||'SuperOperator')==='SuperAdmin',meN=sa?'Tiago Borges':'André Rocha',meR=sa?'SuperAdmin':'SuperOperator';
- const items=PNAV[0][1].filter(n=>sa||!['superusuarios','recursos-plataforma'].includes(n[0]));
+ const items=PNAV[0][1].filter(n=>sa||!['superusuarios','recursos-plataforma','plat-termos'].includes(n[0]));
  const an=!S.animated;S.animated=true;return `<div class="brand">${logo(20,an)}<button class="ibtn only-m" data-a="closeSide" aria-label="Fechar menu" style="width:32px;height:32px">${ic('x',16)}</button></div>
  <div class="church" style="cursor:default" role="note"><span class="cn"><small class="ch-net">Plataforma</small><b>Alva</b><span>${meR}</span></span></div>
  <nav class="nav" aria-label="Áreas">${items.map(navItem).join('')}</nav>
