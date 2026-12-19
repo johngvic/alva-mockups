@@ -23,8 +23,9 @@ V.welcome=()=>({sb:'var(--ink)',amb:'welcome',html:`<div class="wel">
   <p class="wel-legal"><button class="link" data-a="identityDocuments">Termos e privacidade</button></p>
  </div>`});
 V.terms=()=>({sb:'var(--ink)',html:flow({pct:90,body:`${head('','Aceitar termos','Há uma nova versão dos documentos. Confira antes de continuar.')}${mobileTermsList()}<p class="callout" id="identityRefusal" hidden>Sem aceitar os obrigatórios, o acesso permanece bloqueado. Reveja sua escolha ou saia.</p>`,dock:`<button class="btn primary block" id="identityAccept" data-a="identityAccept" disabled>Aceitar e continuar</button><button class="tlink" data-a="identityRefuse">Recusar obrigatórios</button><button class="tlink" data-a="identityExit">Sair</button>`})});
-/* termo da igreja: depois dos termos do Alva. O texto e as versões vêm da Secretaria (no protótipo do app, fixos) */
-const ORG_TERM={v:2,d:'10/09/2026',note:'Entrou a cláusula sobre o ministério pastoral.',cl:[
+/* termos da igreja: depois dos termos do Alva. São PDFs enviados pela Secretaria › Termos (uma lista; no protótipo do app, fixos).
+   O app só mostra a folha do PDF (aqui desenhada em HTML) e registra o aceite. Obrigatório pendente barra a entrada; opcional nunca. */
+const ORG_CL=[
  ['1. Sobre este termo','Este termo vale para todas as pessoas que têm acesso ao app ou ao painel da igreja. Ele complementa os termos de uso do Alva e reúne o que combinamos sobre convivência, dados e serviço.'],
  ['2. Convivência','Tratamos todas as pessoas com respeito. Não há espaço para assédio, discriminação ou violência. Cuidamos dos espaços, dos equipamentos e das informações a que temos acesso.'],
  ['3. Seus dados pessoais','A igreja é responsável pelos seus dados e os usa para o cadastro, o cuidado pastoral, as escalas, os eventos e as obrigações legais. A participação em uma igreja revela convicção religiosa, um dado sensível pela Lei Geral de Proteção de Dados (Lei 13.709/2018), e por isso só vê cada informação quem precisa dela. Você pode pedir acesso, correção, cópia ou exclusão em Privacidade e dados ou na Secretaria.'],
@@ -32,13 +33,24 @@ const ORG_TERM={v:2,d:'10/09/2026',note:'Entrou a cláusula sobre o ministério 
  ['5. Crianças e adolescentes','Menores participam e servem somente com a autorização do pai, da mãe ou do responsável.'],
  ['6. Serviço voluntário','Vale a partir do momento em que você passa a servir, nos termos da Lei 9.608/1998. Objeto: apoiar os ministérios e as atividades da igreja para os quais você for escalado. Condições: o serviço não é remunerado e não gera vínculo de emprego nem obrigação trabalhista ou previdenciária. Dias e horários são combinados pelas escalas. Você pode recusar um convite ou deixar de servir a qualquer momento, avisando a liderança. Despesas só são reembolsadas quando autorizadas antes, por escrito.'],
  ['7. Ministério pastoral','Quem exerce ministério por vocação religiosa, como pastores e ministros, não tem vínculo de emprego com a igreja, conforme o artigo 442, parágrafo 2º, da CLT. Sustento, dedicação e demais condições são combinados à parte.'],
- ['8. Mudanças neste termo','Quando a igreja publicar uma nova versão, você lê e aceita de novo. As versões que você aceitou continuam disponíveis no seu perfil.']]};
-/* aceites da pessoa, o mais novo primeiro: começa com a versão 1 aceita, então a 2 pede o aceite de novo */
-const ORG_ACC=[{v:1,d:'05/03/2026'}];
-const orgPending=()=>!ORG_ACC.some(a=>a.v===ORG_TERM.v);
-/* a versão 1 não tinha a cláusula do ministério pastoral */
-const orgText=v=>(v===1?ORG_TERM.cl.filter(c=>!c[0].startsWith('7.')).map(c=>[c[0].replace('8.','7.'),c[1]]):ORG_TERM.cl).map(([h,t])=>`<div class="stack g2"><b class="callout" style="color:var(--ink)">${h}</b><p class="callout" style="margin:0">${t}</p></div>`).join('');
-V.orgTerm=()=>({sb:'var(--ink)',html:flow({pct:100,noBack:true,body:`${head('','Termo da igreja',`${esc((S.church||CHURCHES[0]).name)} · versão ${ORG_TERM.v}, publicada em ${ORG_TERM.d}`)}${ORG_ACC.length&&orgPending()?`<div class="svc-note">${ic('info',16,2)}<div><b>O que mudou</b><span style="display:block">${esc(ORG_TERM.note)}</span></div></div>`:''}<div class="stack g4">${orgText(ORG_TERM.v)}</div><div class="row between g3"><span class="callout">Li e aceito o termo da igreja</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Aceitar o termo da igreja" data-a="orgTermSw"></button></div><p class="callout" id="orgRefusal" hidden>Sem aceitar, o acesso continua bloqueado. Você pode reler ou sair.</p>`,dock:`<button class="btn primary block" id="orgAccept" data-a="orgAccept" disabled>Aceitar e continuar</button><button class="tlink" data-a="orgRefuse">Não aceito</button><button class="tlink" data-a="identityExit">Sair</button>`})});
+ ['8. Mudanças neste termo','Quando a igreja publicar uma nova versão, você lê e aceita de novo. As versões que você aceitou continuam disponíveis no seu perfil.']];
+const ORG_TERMS=[
+ {k:'igreja',nome:'Termo da igreja',req:true,from:2,V:[{v:2,d:'10/09/2026',file:'termo-da-igreja-v2.pdf',sz:'140 KB',note:'Entrou a cláusula sobre o ministério pastoral.'},{v:1,d:'02/03/2026',file:'termo-da-igreja-v1.pdf',sz:'114 KB',note:''}]},
+ {k:'volunt',nome:'Termo de voluntariado',req:false,from:1,V:[{v:1,d:'10/02/2026',file:'termo-de-voluntariado-v1.pdf',sz:'140 KB',note:''}]}];
+/* aceites da pessoa por termo, o mais novo primeiro: o Termo da igreja começa com a v1 aceita, então a v2 (que pediu novo aceite) pede de novo */
+const ORG_ACC={igreja:[{v:1,d:'05/03/2026'}],volunt:[]};
+const orgAccReset=()=>Object.keys(ORG_ACC).forEach(k=>{ORG_ACC[k]=[];});
+const orgHas=T=>(ORG_ACC[T.k]||[]).some(a=>a.v>=T.from);
+const orgPending=()=>ORG_TERMS.some(T=>T.req&&!orgHas(T));
+const orgPendList=()=>ORG_TERMS.filter(T=>!orgHas(T)).sort((a,b)=>(b.req?1:0)-(a.req?1:0));
+/* a versão 1 do Termo da igreja não tinha a cláusula do ministério pastoral */
+const orgBody=(T,v)=>T.k==='volunt'?[['1. Serviço voluntário',ORG_CL[5][1]]]:v===1?ORG_CL.filter(c=>!c[0].startsWith('7.')).map(c=>[c[0].replace('8.','7.'),c[1]]):ORG_CL;
+const orgSheet=(T,x)=>`<div class="trm-pdf"><div class="trm-bar"><span class="trm-badge">PDF</span><b>${esc(x.file)}</b><small>${x.sz}</small></div><div class="trm-pg"><h4>${esc(T.nome.toUpperCase())}</h4>${orgBody(T,x.v).map(([h,t])=>`<p><b>${h}</b><br>${t}</p>`).join('')}<p class="trm-foot">Versão ${x.v} · página 1 de 1</p></div></div>`;
+const orgAllReq=()=>$$('#sOrg [data-required="true"]').every(b=>b.getAttribute('aria-checked')==='true');
+/* o que a pessoa aceitou (todas as versões) e o que ainda falta, para Mais › Privacidade e dados */
+const orgMine=()=>ORG_TERMS.flatMap(T=>[...(ORG_ACC[T.k]||[]).map(a=>({T,v:a.v,sub:'Aceito em '+a.d})),...(orgHas(T)?[]:[{T,v:T.V[0].v,sub:T.req?'Falta aceitar':'Opcional · você não aceitou'}])]);
+V.orgTerm=()=>{const l=orgPendList(),show=l.length?l:ORG_TERMS,req=show.some(T=>T.req);
+ return {sb:'var(--ink)',html:flow({pct:100,noBack:true,body:`${head('',show.length>1?'Termos da igreja':'Termo da igreja',`${esc((S.church||CHURCHES[0]).name)} · leia o PDF e aceite`)}<div class="stack g5" id="sOrg">${show.map(T=>{const c=T.V[0];return `<div class="stack g3"><div><b class="callout" style="color:var(--ink)">${esc(T.nome)}</b><small class="foot" style="display:block">Versão ${c.v}, enviada em ${c.d} · ${T.req?'Obrigatório':'Opcional, não impede o acesso'}</small></div>${(ORG_ACC[T.k]||[]).length&&c.note?`<div class="svc-note">${ic('info',16,2)}<div><b>Nota da igreja</b><span style="display:block">${esc(c.note)}</span></div></div>`:''}${orgSheet(T,c)}<div class="row between g3"><span class="callout">Li e aceito: ${esc(T.nome)}</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Aceitar ${esc(T.nome)}" data-a="orgTermSw" data-v="${T.k}" ${T.req?'data-required="true"':''}></button></div></div>`;}).join('')}</div><p class="callout" id="orgRefusal" hidden>Sem aceitar os obrigatórios, o acesso continua bloqueado. Você pode reler ou sair.</p>`,dock:`<button class="btn primary block" id="orgAccept" data-a="orgAccept" ${req?'disabled':''}>Aceitar e continuar</button><button class="tlink" data-a="orgRefuse">Não aceito</button><button class="tlink" data-a="identityExit">Sair</button>`})};};
 
 V.login=()=>({sb:'var(--ink)',html:flow({pct:50,form:'login',
  body:`${head('Entrar com senha','Bem-vindo de volta','Acesse sua conta da igreja.')}

@@ -6928,3 +6928,20 @@ button.tag.tg{border:0;cursor:pointer;font:inherit}
 .fld .ens-ok input{-webkit-appearance:auto;appearance:auto;width:18px;height:18px;margin:0;padding:0;box-shadow:none;background:none;accent-color:var(--brand);cursor:pointer;flex:none}
 .ens-ok:has(input:checked){color:var(--brand-text);font-weight:700}
 .kd-obs{display:inline-flex;align-items:center;gap:4px;font:400 12px/16px var(--font-text);color:var(--ink-muted)}.kd-obs .ic{color:var(--ink-soft)}
+/* Termos em PDF: cartões e a folha do PDF simulada */
+.trm-card{padding:18px 20px;margin-bottom:14px}
+.trm-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.trm-t{display:flex;align-items:center;gap:12px}.trm-t h2{margin:0;font:600 17px/22px var(--font-text)}.trm-t small{display:block;font:400 13px/18px var(--font-text);color:var(--ink-soft)}
+.trm-cur{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 4px;padding:14px;border-radius:14px;background:var(--surface-2)}.trm-cur .sx-m{flex:1;min-width:220px}.trm-cur small{display:block}
+.trm-h3{margin:16px 0 0;font:600 12px/16px var(--font-text);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.trm-card .sx-people{margin-bottom:0}
+.trm-pdf{margin:4px 0 14px;border-radius:10px;overflow:hidden;background:#e4e7ea;box-shadow:0 0 0 1px var(--line-strong)}
+.trm-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#3b4046;color:#fff;font:500 13px/18px var(--font-text)}.trm-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.trm-bar small{color:#c9ced3;font:400 12px/16px var(--font-text)}
+.trm-badge{padding:2px 7px;border-radius:5px;background:#d93025;color:#fff;font:800 11px/15px var(--font-text);letter-spacing:.06em}
+.trm-pg{margin:14px auto;max-width:620px;max-height:60vh;overflow:auto;padding:30px 34px 22px;background:#fff;color:#1a1a1a;box-shadow:0 1px 3px rgba(0,0,0,.25);font:400 14.5px/24px Georgia,'Times New Roman',serif}
+.trm-pg h2{margin:6px 0 16px;text-align:center;font:600 15px/20px var(--font-text);letter-spacing:.14em;color:#1a1a1a}
+.trm-pg p{margin:0 0 12px;font-size:15px}
+.trm-pg .trm-foot{margin:18px 0 0;text-align:center!important;font:400 11.5px/15px var(--font-text)!important;color:#7a848a}
+.trm-pdf.sm .trm-pg{max-height:240px;margin:10px;padding:18px 20px 14px;max-width:none}
+.trm-ac{margin-bottom:18px}
+@media (max-width:720px){.trm-pg{padding:20px 16px 16px}}
