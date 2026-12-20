@@ -209,7 +209,7 @@ const PLT_ORGS=[
  {id:'o5',n:'Comunidade Graça e Paz',ch:2,sub:'Suspensa',on:false,ci:0},
  {id:'o6',n:'Igreja Cristã Renovo',ch:1,sub:'Cancelada',on:false,ci:0},
 ];
-const pltSa=()=>(S.platformRole||'SuperOperator')==='SuperAdmin';
+const pltSa=()=>(S.platformRole||'SuperAdmin')==='SuperAdmin';
 const pltSubPill=s=>admPill(s,s==='Ativa'?'st-int':s==='Em teste'?'st-ace':s==='Em atraso'?'st-sol':'st-rec');
 function pltPage(){
  const q=norm(S.pltq||''),f=S.pltf||'ativas',sa=pltSa();
@@ -217,7 +217,7 @@ function pltPage(){
  const list=base.filter(o=>q.length<3||norm(o.n).includes(q));
  return `<header class="ph rise"><div><p class="eb">Plataforma</p><h1>Acesso à plataforma</h1><p class="lede">${sa?'Como SuperAdmin, você entra direto; o acesso fica registrado no Log de acessos.':'Como SuperOperator, ao entrar numa organização você informa motivo e protocolo; fica registrado no Log de acessos, visível ao SuperAdmin.'}</p>
   <p class="hint" style="margin:6px 0 0">Simular: <button class="lnk" data-a="auPlatformRole" data-v="SuperAdmin">SuperAdmin</button> · <button class="lnk" data-a="auPlatformRole" data-v="SuperOperator">SuperOperator</button></p></div>
-  <div class="pact"><button class="btn pri" data-a="pltNew">${ic('plus',15,2.2)}Nova organização</button></div></header>
+  <div class="pact"><button class="btn sec" data-a="pltAdmin">${ic('shield',15)}Entrar na plataforma</button><button class="btn pri" data-a="pltNew">${ic('plus',15,2.2)}Nova organização</button></div></header>
  <section class="card mtab rise" style="--d:1">
   <div class="tbar"><label class="sbox">${ic('search',16)}<input id="pltq" placeholder="Buscar organização" value="${esc(S.pltq||'')}" autocomplete="off"></label>
   <div class="chips">${[['ativas','Ativas'],['inativas','Inativas'],['todas','Todas']].map(c=>`<button class="chipf ${f===c[0]?'on':''}" data-a="pltFilter" data-v="${c[0]}">${c[1]}</button>`).join('')}</div></div>
@@ -253,7 +253,8 @@ const PLTA={
  pltFilter:v=>{S.pltf=v;render();},
  pltMenu:v=>{const p=$('#pltPop-'+v);closePops(p);p.classList.toggle('open');},
  pltEnter:v=>{if(!pltSa()){pltJustify(v);return;}pltDoEnter(v);},
- pltBack:()=>{S.plat=true;S.platFrom=false;S.platOrg='';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});toast('Você voltou à plataforma');},
+ pltAdmin:()=>A.nav('parametros'),
+ pltBack:()=>{S.plat=true;S.scope='plat';S.platFrom=false;S.platOrg='';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});toast('Você voltou à plataforma');},
  pltNew:()=>pltForm(null),
  pltEdit:v=>{closePops();pltForm(v);},
  pltToggle:v=>{closePops();const o=PLT_ORGS.find(x=>x.id===v);

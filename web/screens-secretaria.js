@@ -33,7 +33,7 @@ Object.assign(S,{sxSit:'todas',sxAto:'todos',sxDocT:'emitidos',sxArq:'todas',sxA
 /* ---------- permissões e menu ---------- */
 (()=>{
  const g=NAV.find(x=>x[0]==='Gestão')[1];
- g.unshift(['secretaria','file','Secretaria',[['sec-vis','Visão geral'],['sec-atos','Atos'],['sec-docs','Documentos'],['sec-cargos','Cargos e mandatos'],['sec-termo','Termos'],['sec-msg','Mensagens']]]);
+ g.unshift(['secretaria','file','Secretaria',[['sec-vis','Visão geral'],['sec-atos','Atos'],['sec-docs','Documentos'],['sec-cargos','Cargos e mandatos'],['sec-msg','Mensagens']]]);
  NAV.find(x=>x[0]==='Geral')[1].find(n=>n[0]==='cuidado')[3].push(['disciplina','Disciplina']);
  SAREAS.push(['Secretaria','file']);
  ['Secretaria','Disciplina'].forEach(k=>MODS.push(k));
@@ -638,12 +638,12 @@ Object.assign(A,{
 });
 {const _fr=fRel;fRel=()=>_fr().replace('<h1>Relatórios</h1>','<h1>Análises</h1>').replace('DRE por categoria e fluxo de caixa','DRE, fluxo de caixa e informe de contribuições')}
 
-/* ---------- termos: só PDF, em versões (Plataforma › Termos do Alva e Secretaria › Termos) ----------
+/* ---------- termos: só PDF, em versões (Plataforma › Termos do Alva e Organização › Termos) ----------
    A mesma tela nos dois lugares, em duas abas: Termos (um cartão por termo) e Aceites.
    O termo vem pronto do jurídico, em PDF (até 5 MB): não há editor de texto, rascunho nem publicar. Enviar o PDF cria a versão e ela já vale.
    Nada é apagado: "Reativar" cria uma versão nova com o mesmo arquivo. Ao enviar, "Pedir novo aceite de todos" volta quem aceitou para Pendente;
    sem marcar, quem já aceitou continua aceito. Obrigatório ou opcional é do termo. A pessoa aceita primeiro os termos do Alva e depois os da igreja (screens-acesso.js).
-   O protótipo desenha o PDF como uma folha em HTML (trmSheet). A Secretaria tem uma lista de termos; organização nova nasce sem nenhum. */
+   O protótipo desenha o PDF como uma folha em HTML (trmSheet). O termo da igreja é da organização e vale para todas as igrejas dela: quem edita é a organização (visão da organização, menu Termos); a igreja só aceita, pelo login e pelo perfil. Organização nova nasce sem nenhum. */
 const sxTmText=cl=>cl.map((c,i)=>(i+1)+'. '+c[0]+'\n'+c[1]).join('\n\n');
 const SX_TM_SEED={
  igreja:{drop:'Ministério pastoral',note:'Entrou a cláusula sobre o ministério pastoral.',d2:'2026-09-10',by2:'Thiago Barros',by1:'Marcos Souza Ramos',d1:'2026-03-02',off:0,cl:[
@@ -745,8 +745,8 @@ function trmPage(s){
  const U=S.trmU[s],t=U.t,ks=trmScope(s),all=sxTmPeople(),tot=all.length,cur=ks.filter(k=>sxTmCur(k)),okFn=s==='plat'?sxTmPlatOk:sxTmIgOk,pend=all.filter(p=>!okFn(p.n)).length,okN=cur.reduce((a,k)=>a+trmAccepted(k),0);
  const act=t==='termos'?`<button class="btn pri" data-a="trmNew" data-v="${s}">${ic('plus',15,2.2)}Novo termo</button>`:'';
  const head=s==='plat'?sxHead('Plataforma','Termos do Alva','PDFs do jurídico do Alva. O Alva mostra o arquivo como foi enviado e não confere o conteúdo. A pessoa aceita estes termos no primeiro acesso, antes dos termos da igreja.',act)
-  :sxHead('Secretaria','Termos','PDFs do jurídico da igreja, para todas as igrejas da organização. A pessoa aceita depois dos termos do Alva. O Alva mostra o arquivo como foi enviado e não confere o conteúdo.',act);
- const body=t==='termos'?(ks.length?ks.map(trmCard).join(''):`<section class="card sx-list rise" style="--d:3"><div class="mempty"><p>Nenhum termo ainda.</p><span>${s==='plat'?'Envie o PDF do primeiro termo em “Novo termo”.':'Esta organização nasce sem termo: a igreja envia o dela em “Novo termo”. Ninguém é chamado a aceitar antes disso.'}</span></div></section>`):trmAceites(s);
+  :sxHead(S.plat&&S.scope==='org'?'Organização':'Administração','Termos','PDFs do jurídico da organização: o termo é da organização e vale para todas as igrejas dela. A pessoa aceita depois dos termos do Alva. O Alva mostra o arquivo como foi enviado e não confere o conteúdo.',act);
+ const body=t==='termos'?(ks.length?ks.map(trmCard).join(''):`<section class="card sx-list rise" style="--d:3"><div class="mempty"><p>Nenhum termo ainda.</p><span>${s==='plat'?'Envie o PDF do primeiro termo em “Novo termo”.':'Esta organização nasce sem termo: a organização envia o dela em “Novo termo”. Ninguém é chamado a aceitar antes disso.'}</span></div></section>`):trmAceites(s);
  return head+sxKpis([['Termos',ks.length,(n=>n+(n===1?' obrigatório':' obrigatórios'))(ks.filter(k=>SX_TM[k].req).length)],['Aceites',cur.length?okN:'—',cur.length?'de '+cur.length*tot+' possíveis':'nenhum PDF enviado'],['Pessoas pendentes',cur.length?pend:'—',!cur.length?'sem termo':pend?'não entram até aceitar':'ninguém pendente',pend?'var(--st-sol)':'']])
   +sxSeg('trmTab',[[s+'|termos','Termos',ks.length],[s+'|aceites','Aceites']],s+'|'+t)+body
   +`<p class="who">Simular: <button class="lnk" data-a="trmSim" data-v="${s}|novo">${s==='plat'?'lista vazia':'organização nova, sem termo'}</button> · <button class="lnk" data-a="trmSim" data-v="${s}|">${s==='plat'?'com termos de exemplo':'organização com termos'}</button>${s==='plat'?' · Lista de aceites de exemplo: as pessoas da organização aberta.':''}</p>`;
@@ -757,11 +757,11 @@ Object.assign(A,{
  trmTab:v=>{const [s,t]=v.split('|');S.trmU[s].t=t;render();},
  trmF:v=>{const [s,f]=v.split('|');S.trmU[s].f=f;render();},
  trmSim:v=>{const [s,m]=v.split('|');Object.assign(S.trmU[s],{t:'termos',f:'todas',k:'todos',q:''});trmSeedScope(s,m==='novo');render();},
- trmNew:s=>{sxDlg('Novo termo',s==='plat'?'Termo do Alva':'Termo da igreja',sxF('Nome do termo','<input name="n" maxlength="80" placeholder="Ex.: Termo de uso de espaços" autocomplete="off">')+trmFileField()+sxF('Este termo é',sxSel('r',[['1','Obrigatório: quem não aceitar não entra'],['0','Opcional: nunca bloqueia']],'1')),sxOk('Criar termo'));
+ trmNew:s=>{sxDlg('Novo termo',s==='plat'?'Termo do Alva':'Termo da organização',sxF('Nome do termo','<input name="n" maxlength="80" placeholder="Ex.: Termo de uso de espaços" autocomplete="off">')+trmFileField()+sxF('Este termo é',sxSel('r',[['1','Obrigatório: quem não aceitar não entra'],['0','Opcional: nunca bloqueia']],'1')),sxOk('Criar termo'));
   const f=$('#sxF');f.fi.onchange=()=>{sxClr(f);trmFileOk(f);};
   f.onsubmit=e=>{e.preventDefault();sxClr(f);const n=f.n.value.trim();let ok=true;if(!n)ok=sxErr(f,'n','Informe o nome do termo');else if(trmScope(s).some(k=>norm(SX_TM[k].nome)===norm(n)))ok=sxErr(f,'n','Já existe um termo com esse nome');if(!trmFileOk(f))ok=false;if(!ok)return;
    const k='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),T=sxTmMake(k,n,f.r.value==='1',s==='plat'),m=trmMeta(f,T,1);T.V.unshift({v:1,d:SX_TODAY,by:sxMe,note:'',text:trmSample(),file:m.file,sz:m.sz,ren:false,re:0});Object.assign(S.trmU[s],{t:'termos'});
-   sxLog('Adicionou','Termo',(s==='plat'?'Termo do Alva · ':'Termo da igreja · ')+n,m.file+' · '+(T.req?'Obrigatório':'Opcional'));closeDlg();render();window.scrollTo({top:0});toast('Termo criado · versão 1 já vale');};},
+   sxLog('Adicionou','Termo',(s==='plat'?'Termo do Alva · ':'Termo da organização · ')+n,m.file+' · '+(T.req?'Obrigatório':'Opcional'));closeDlg();render();window.scrollTo({top:0});toast('Termo criado · versão 1 já vale');};},
  trmSend:k=>{const T=SX_TM[k],n=sxTmNext(k);
   sxDlg('Enviar nova versão (PDF)',esc(T.nome)+' · hoje v'+(n-1)+', passa a ser a v'+n,trmFileField()+sxF('Nota (opcional)','<input name="note" maxlength="200" placeholder="Ex.: nova cláusula sobre e-mails" autocomplete="off">','Quem já aceitou uma versão anterior vê esta nota.')+trmRenewBox(),sxOk('Enviar versão'));
   const f=$('#sxF');f.fi.onchange=()=>{sxClr(f);trmFileOk(f);};

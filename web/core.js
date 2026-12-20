@@ -103,6 +103,8 @@ const NAV=[
 ];
 /* Plataforma (TEN-WEB-01, 10/11/2026): o menu do superusuário, sem organização ativa. Superusuários e Recursos habilitados só para SuperAdmin. Parâmetros do sistema fica também dentro da organização (a igreja muda alguns). */
 const PNAV=[['',[['plat-org','building','Organizações'],['superusuarios','shield','Superusuários'],['recursos-plataforma','layers','Recursos habilitados'],['parametros','sliders','Parâmetros do sistema'],['paises','pin','Países e regiões'],['plat-termos','file','Termos do Alva'],['automacoes','clock','Automações'],['auditoria','clipboard','Auditoria e LGPD']]]];
+/* Organização (20/12/2026): o menu enxuto de quem entra na organização, no mesmo molde da Plataforma (S.scope==='org'). Só o que já existe: Multi-igreja (dados da organização, redes e igrejas), Termos da organização e Auditoria. Sem menus de igreja, sem Parâmetros do sistema nem Equipamentos. */
+const ONAV=[['',[['multi','building','Multi-igreja'],['sec-termo','file','Termos'],['auditoria','clipboard','Auditoria e LGPD']]]];
 const P=(n,t)=>({n,t,i:n.split(' ').map(w=>w[0]).slice(0,2).join('')});
 const WAITING=[P('Carlos Mendes','ceu'),P('Luana Souza','damasco'),P('Paulo Alves','menta')];
 const PENDING=[P('Bruno Reis','rosado'),P('Clara Nunes','lima'),P('Diego Faria','ceu'),P('Elisa Moura','salvia')];
@@ -120,7 +122,7 @@ const BDAYS=[[P('Marina Costa','rosado'),'hoje',1],[P('Felipe Andrade','ceu'),'q
 const SERIES={'12s':{lab:['jul','','','ago','','','','set','','','','out'],v:[12,13,14,14,16,17,18,19,21,22,24,26],u:'semana'},'6m':{lab:['mai','jun','jul','ago','set','out'],v:[6,9,12,16,21,26],u:'mês'}};
 const FUNNEL=[['Visitantes',4,'var(--seq1)'],['Em integração',3,'var(--seq2)'],['Membros',8,'var(--seq3)'],['Servindo',11,'var(--seq4)']];
 const PEOPLE=[['Ana Beatriz Lima','Membro · Casa Vila Nova'],['Carlos Mendes','Visitante · chegou em set'],['Daniela Rocha','Líder · Louvor'],['Felipe Andrade','Membro · Recepção'],['Juliana Prado','Staff de eventos'],['Marina Costa','Líder · Kids']];
-const AREAS=()=>(S.plat?PNAV:NAV).flatMap(g=>g[1]).flatMap(n=>n[3]?n[3].map(c=>[c[0],n[1],c[1],n[2]]):[n]);
+const AREAS=()=>(S.plat?(S.scope==='org'?ONAV:PNAV):NAV).flatMap(g=>g[1]).flatMap(n=>n[3]?n[3].map(c=>[c[0],n[1],c[1],n[2]]):[n]);
 const area=id=>AREAS().find(n=>n[0]===id);
 /* rótulos de grupo dentro de um submenu: aparece antes do item indicado (Financeiro: movimento, visões do mês e cadastros) */
 const SUBGRP={financeiro:{fent:'Dia a dia',fimp:'Banco e arquivos',fdoa:'Igreja',frel:'Resultado',fcon:'Cadastros',fmsg:'-'}};
@@ -156,7 +158,7 @@ const av=(p,cls='')=>pav(p.n,p.t,cls,`title="${esc(p.n)}"`);
 /* ---------- render ---------- */
 function sidebar(){return S.plat?sidebarPlat():sidebarChurch();}
 function sidebarChurch(){
- const c=CHURCHES[S.church],pu=S.platFrom,sa=(S.platformRole||'SuperOperator')==='SuperAdmin',meN=pu?(sa?'Tiago Borges':'André Rocha'):'Rafael Pereira',meR=pu?(sa?'SuperAdmin':'SuperOperator'):'Administrador';
+ const c=CHURCHES[S.church],pu=S.platFrom,sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=pu?(sa?'Tiago Borges':'André Rocha'):'Rafael Pereira',meR=pu?(sa?'SuperAdmin':'SuperOperator'):'Administrador';
  const an=!S.animated;S.animated=true;return `<div class="brand">${logo(20,an)}<button class="ibtn only-m" data-a="closeSide" aria-label="Fechar menu" style="width:32px;height:32px">${ic('x',16)}</button></div>
  <div style="position:relative">
   <button class="church" data-a="churchMenu" aria-haspopup="menu"><span class="cn"><small class="ch-net">${NETWORK}</small><b>${c.n}</b><span>${c.c} · ${c.role}</span></span><span class="chv">${ic('updown',14)}</span></button>
@@ -178,11 +180,11 @@ function sidebarChurch(){
 }
 /* Barra lateral da Plataforma: sem seletor de igreja e sem busca; só os menus de plataforma (TEN-WEB-01). */
 function sidebarPlat(){
- const sa=(S.platformRole||'SuperOperator')==='SuperAdmin',meN=sa?'Tiago Borges':'André Rocha',meR=sa?'SuperAdmin':'SuperOperator';
- const items=PNAV[0][1].filter(n=>sa||!['superusuarios','recursos-plataforma','plat-termos'].includes(n[0]));
+ const org=S.scope==='org',sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=sa?'Tiago Borges':'André Rocha',meR=sa?'SuperAdmin':'SuperOperator';
+ const items=org?ONAV[0][1]:PNAV[0][1].filter(n=>sa||!['superusuarios','recursos-plataforma','plat-termos'].includes(n[0]));
  const an=!S.animated;S.animated=true;return `<div class="brand">${logo(20,an)}<button class="ibtn only-m" data-a="closeSide" aria-label="Fechar menu" style="width:32px;height:32px">${ic('x',16)}</button></div>
- <div class="church" style="cursor:default" role="note"><span class="cn"><small class="ch-net">Plataforma</small><b>Alva</b><span>${meR}</span></span></div>
- <nav class="nav" aria-label="Áreas">${items.map(navItem).join('')}</nav>
+ <div class="church" style="cursor:default" role="note"><span class="cn"><small class="ch-net">${org?'Organização':'Plataforma'}</small><b>${org?ORG.n:'Alva'}</b><span>${meR}</span></span></div>
+ <nav class="nav" aria-label="Áreas">${org?`<button class="ni" data-a="auOrgBack">${ic('chevL',18)}Igrejas da organização</button>`:''}${items.map(navItem).join('')}</nav>
  <div class="me">
   <button class="mebtn ${S.active==='perfil'?'on':''}" data-a="meMenu" aria-haspopup="menu">${pav(meN,'ceu')}<span class="cn"><b>${meN}</b><span>${meR}</span></span>${ic('updown',16)}</button>
   <div class="pop" id="mePop" role="menu" style="left:0;right:0;bottom:calc(100% + 6px)">
@@ -292,7 +294,7 @@ function home(){
 function placeholder(id){const n=area(id);
  return `<header class="hd rise"><div><p class="eb">${n[3]||"Alva Web"}</p><h1>${n[2]}</h1><p class="lede">Esta área entra nas próximas etapas do protótipo.</p></div></header>
  <section class="card rise" style="--d:1;padding:56px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center"><span class="av" style="width:52px;height:52px;border-radius:16px;background:var(--brand-soft);color:var(--brand-text)">${ic(n[1],22)}</span><p style="margin:6px 0 0;font:italic 400 24px/28px var(--font-serif)">Em construção.</p><span style="font:400 14px/20px var(--font-text);color:var(--ink-muted)">Envie o print da tela atual e redesenhamos seguindo o mesmo sistema.</span><button class="lnk" data-a="nav" data-v="hoje" style="margin-top:6px">Voltar para o Dashboard ${ic('arrowR',14,2)}</button></section>`;}
-function topbar(){const c=S.plat?{n:'Plataforma',i:'PL'}:CHURCHES[S.church];return `<button class="ibtn" data-a="side" aria-label="Abrir menu">${ic('menu',18)}</button>${logo(16,false)}<button class="ibtn" data-a="cmd" aria-label="Buscar">${ic('search',17)}</button><button class="ibtn" data-a="side" aria-label="${c.n}" style="background:var(--brand);color:var(--on-brand);box-shadow:none;font:700 11px/1 var(--font-text)">${c.i}</button>`;}
+function topbar(){const c=S.plat?(S.scope==='org'?{n:'Organização',i:'OR'}:{n:'Plataforma',i:'PL'}):CHURCHES[S.church];return `<button class="ibtn" data-a="side" aria-label="Abrir menu">${ic('menu',18)}</button>${logo(16,false)}<button class="ibtn" data-a="cmd" aria-label="Buscar">${ic('search',17)}</button><button class="ibtn" data-a="side" aria-label="${c.n}" style="background:var(--brand);color:var(--on-brand);box-shadow:none;font:700 11px/1 var(--font-text)">${c.i}</button>`;}
 function render(){
  document.documentElement.dataset.theme=S.theme;
  if(S._navAct!==S.active){S._navAct=S.active;S.navOpen={};}
