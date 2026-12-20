@@ -101,7 +101,7 @@ const AU={
  auResetResend:()=>toast('Código reenviado · demonstração: 123456'),
  auDemo:v=>{if(v==='igreja'){AU.auScenario('single');return;}if(v==='plat'){AU.auScenario('platform');return;}
   S.authPreview='normal';S.authErr=0;S.authOrg='';S.authUser=USERS[0];S.platformRole=null;S.plat=false;S.platFrom=false;S.scope='org';authLanding();},
- auOrgEnter:()=>{S.auth=null;S.scope='org';S.plat=true;S.platFrom=false;S.platOrg='';S.active='multi';S.chp=null;S.seK=null;S.orgTab='igr';S.animated=false;render();window.scrollTo({top:0});},
+ auOrgEnter:()=>{S.auth=null;S.scope='org';S.plat=true;S.platFrom=false;S.platOrg='';S.active='org-dados';S.chp=null;S.seK=null;S.animated=false;render();window.scrollTo({top:0});},
  auOrgBack:()=>{closePops();S.plat=false;S.scope='org';S.authChurches=CHURCHES.map((_,k)=>k);S.auth='church';render();window.scrollTo({top:0});},
  auGo:v=>{if(v==='login')S.scope='';const email=$('#auF [name=e], #codeEmailF [name=e]');if(email)S.authEmail=email.value.trim();if(v==='signup'){window.location.href='../site/#planos';return;}if(v==='signup1'){S.signStep=1;S.auth='signup';}else{if(v==='signup'&&S.auth!=='signup'){S.signStep=1;S.sign={};}if(v==='invite'){S.inviteOk=false;S.invitePrefill=false;}S.auth=v;}render();window.scrollTo({top:0});},
  auEye:(v,b)=>{const i=b.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eyeOff':'eye',18);b.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');i.focus();},

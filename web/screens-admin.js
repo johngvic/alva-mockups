@@ -57,7 +57,7 @@ const uAv=(u,c='')=>`${pav(u.n,u.tone,`${c}`)}`;
 const rPill=r=>`<span class="stp" style="--c:var(--${ROLES[r][0]});--b:var(--${ROLES[r][0]}-bg)"><i></i>${r}</span>`;
 const permCount=u=>AREAS_P.reduce((a,k)=>a+u.perm[k].length,0);
 const dBRs=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`;};
-const admHead=(t,sub,act)=>`<header class="ph rise"><div><p class="eb">Administração</p><h1>${t}</h1><p class="lede">${sub}</p></div><div class="pact">${act||''}</div></header>`;
+const admHead=(t,sub,act)=>`<header class="ph rise"><div><p class="eb">${S.plat&&S.scope==='org'?'Organização':'Administração'}</p><h1>${t}</h1><p class="lede">${sub}</p></div><div class="pact">${act||''}</div></header>`;
 
 /* ---------- Usuários ---------- */
 const MODS=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro','Multi-igreja'];
@@ -183,7 +183,7 @@ function chpJustify(v){const g=gById(v);
  f.addEventListener('submit',e=>{e.preventDefault();const reason=f.reason.value.trim();if(!reason)return;const protocol=f.protocol.value.trim();closeDlg();chpDoOpen(v,reason,protocol);});
  setTimeout(()=>f.reason.focus(),80);}
 function multiList(){
- return `${admHead('Multi-igreja','Redes, igrejas e o perfil de cada uma no app',`${rpBtn('multi','igrejas')}<button class="btn pri" data-a="nAdd">${ic('plus',15,2.2)}Nova rede</button>`)}
+ return `${admHead('Igrejas','Redes, igrejas e o perfil de cada uma no app',`${rpBtn('multi','igrejas')}<button class="btn pri" data-a="nAdd">${ic('plus',15,2.2)}Nova rede</button>`)}
  <section class="card kpis4 k3 rise" style="--d:1">
   <div class="k4"><span class="kl">Redes</span><span class="kv">${NETS.length}</span><span class="kd">agrupam igrejas</span></div>
   <div class="k4"><span class="kl">Igrejas</span><span class="kv">${IGREJAS.length}</span><span class="kd">${IGREJAS.filter(g=>!g.rede).length} sem rede</span></div>
@@ -228,7 +228,7 @@ function pltPage(){
 }
 function pltAfter(){const i=$('#pltq');if(i)i.addEventListener('input',e=>{S.pltq=e.target.value;const p=e.target.selectionStart;render();const n=$('#pltq');n.focus();n.setSelectionRange(p,p);});}
 const pltBar=()=>`<div class="platbar" role="status">${ic('building',15)}<span>Você está em <b>${esc(S.platOrg||'')}</b></span><button class="btn sec sm" data-a="pltBack">${ic('chevL',14,2)}Sair da organização</button></div>`;
-function pltDoEnter(id,reason,protocol){const o=PLT_ORGS.find(x=>x.id===id);logAccess(o.n,reason,protocol);S.plat=false;S.platFrom=true;S.platOrg=o.n;S.church=o.ci;S.active='multi';S.chp=null;S.seK=null;S.orgTab='igr';S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${o.n}`);}
+function pltDoEnter(id,reason,protocol){const o=PLT_ORGS.find(x=>x.id===id);logAccess(o.n,reason,protocol);S.plat=true;S.scope='org';S.platFrom=true;S.platOrg=o.n;S.church=o.ci;S.active='org-dados';S.chp=null;S.seK=null;S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${o.n}`);}
 function pltJustify(id){const o=PLT_ORGS.find(x=>x.id===id);
  openDlg(`${dlgHead('Motivo do acesso',`Entrar em ${esc(o.n)} como SuperOperator. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="pltJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta organização?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="pltJustOk" disabled>Entrar</button></div></form>`,'sm');
  const f=$('#pltJustF'),ok=$('#pltJustOk');
@@ -492,7 +492,7 @@ function chpPage(){
  const g=chpG(S.chp),c=CHP[S.chp];if(!g||!c){S.chp=null;return multiList();}
  const net=NETS.find(n=>n.id===g.rede),miss=chpMissing(S.chp),pct=chpPct(S.chp),tab=S.chpTab||'quem';
  const mt=t=>miss.filter(x=>x[2]===t).length;
- return `<nav class="crumb rise" aria-label="Você está em"><span class="soft">Administração</span>${ic('chevR',13,2)}<button class="lnk back" data-a="chpBack">Multi-igreja</button>${ic('chevR',13,2)}<span>${esc(g.n)}</span></nav>
+ return `<nav class="crumb rise" aria-label="Você está em"><span class="soft">Organização</span>${ic('chevR',13,2)}<button class="lnk back" data-a="chpBack">${S.active==='org-redes'?NL().p:'Igrejas'}</button>${ic('chevR',13,2)}<span>${esc(g.n)}</span></nav>
  <header class="card prof cip-h rise" style="--d:1">
   <div class="pid"><span class="cip-ic">${ic('church',22)}</span><div class="pn"><h1>${esc(g.n)}</h1><p>${net?esc(net.n)+' · ':''}${esc(chpPlace(c)||'Cidade não informada')} · aparece no app para ${(CHP_MEM[S.chp]||0).toLocaleString('pt-BR')} membros</p></div></div>
   <div class="pact cip-meter" title="${pct}% do perfil preenchido"><span class="cip-ring" style="--p:${pct}"><b>${pct}%</b></span><span class="cip-mt"><b>${pct===100?'Perfil completo':'Perfil no app'}</b><span>${pct===100?'Tudo o que o app mostra está preenchido':`Falta${miss.length>1?'m':''} ${miss.length} ${miss.length>1?'itens':'item'}`}</span></span></div>
@@ -645,7 +645,7 @@ const CPA={
 const admRe=()=>{const y=window.scrollY;render();window.scrollTo(0,y);};
 const mxRe=()=>{const y=window.scrollY;const w=$('.mx-c');if(w){const t=document.createElement('div');t.innerHTML=matrixTab();w.replaceWith(t.querySelector('.mx-c'));}window.scrollTo(0,y);};
 function admAfter(){
- if(S.active==='multi'&&S.chp)chpAfter();
+ if(/^org-/.test(S.active)&&S.chp)chpAfter();
  const uq=$('#uq');if(uq)uq.addEventListener('input',e=>{S.uq=e.target.value;const p=e.target.selectionStart;render();const n=$('#uq');n.focus();n.setSelectionRange(p,p);});
  $$('[id^="flagPilotQ-"]').forEach(inp=>inp.addEventListener('input',e=>{const i=e.target.dataset.fi;S.flagPilotQ=S.flagPilotQ||{};S.flagPilotQ[i]=e.target.value;const p=e.target.selectionStart;render();const n=$('#flagPilotQ-'+i);if(n){n.focus();n.setSelectionRange(p,p);}}));
  const aq=$('#aq');if(aq)aq.addEventListener('input',e=>{S.aq=e.target.value;const p=e.target.selectionStart;$('#abody').innerHTML=aLog();admAfter();const n=$('#aq');n.focus();n.setSelectionRange(p,p);});

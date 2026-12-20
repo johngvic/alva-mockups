@@ -356,7 +356,7 @@ rpDef('secretaria','Secretaria','Atos, documentos emitidos e mandatos da igreja.
   cols:[rpCol('p','Pessoa',r=>r.pessoa),rpCol('cg','Cargo',r=>sxCargo(r.cg).n),rpCol('i','Início',r=>rpD(r.ini),{raw:r=>r.ini}),rpCol('f','Fim',r=>r.fim?rpD(r.fim):'Sem prazo'),rpCol('st','Situação',r=>({vigente:'Vigente',agendado:'Agendado',encerrado:'Encerrado'})[sxMandSt(r)]),rpCol('ac','Acesso concedido',r=>r.sc?(sxCargo(r.cg).ac.area+' · '+sxCargo(r.cg).ac.perm):'—')]}
 ]);
 
-rpDef('multi','Multi-igreja','Regionais e igrejas da organização.',[
+rpDef('multi','Igrejas da organização','Regionais e igrejas da organização.',[
  {k:'igrejas',l:'Igrejas',rows:()=>IGREJAS.slice(),fl:[{k:'rede',l:'Regional',opts:()=>NETS.map(n=>[n.id,n.n]),ok:(r,v)=>r.rede===v}],
   cols:[rpCol('n','Igreja',r=>r.n),rpCol('rede','Regional',r=>(NETS.find(n=>n.id===r.rede)||{n:'—'}).n),rpCol('lead','Responsável',r=>r.lead||'—')]},
  {k:'redes',l:'Regionais',rows:()=>NETS.slice(),
@@ -473,6 +473,6 @@ rpDef('zeladoria','Zeladoria','Pedidos de manutenção e melhorias: da avaliaç�
 ]);
 
 /* menu Relatórios e roteamento */
-(()=>{const g=NAV.find(x=>x[0]==='Gestão')[1],i=g.findIndex(n=>n[0]==='admin');g.splice(i<0?g.length:i,0,['relatorios','clipboard','Relatórios',RP_ORDER.map(k=>['rp-'+k,RP[k].l])]);})();
+(()=>{const g=NAV.find(x=>x[0]==='Gestão')[1],i=g.findIndex(n=>n[0]==='admin');g.splice(i<0?g.length:i,0,['relatorios','clipboard','Relatórios',RP_ORDER.filter(k=>k!=='multi').map(k=>['rp-'+k,RP[k].l])]);})();
 {const _ph2=placeholder;placeholder=id=>typeof id==='string'&&id.slice(0,3)==='rp-'&&RP[id.slice(3)]?rpPage(id.slice(3)):_ph2(id);}
 

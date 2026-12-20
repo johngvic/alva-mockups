@@ -19,7 +19,7 @@ const LSTD={
  ktimes:{list:'.rgrid2',item:'.rgrid2>.card',ph:'Buscar time ou voluntário'},
  kturmas:{list:'section.card.pc',item:'.ages>*',ph:'Buscar turma'},
  redes:{list:'.rgrid2',move:'.wrap>.sbox',item:null},
- multi:{list:'.rgrid2',item:'.rgrid2>.card',ph:'Buscar rede ou igreja'},
+ 'org-redes':{list:'.rgrid2',item:'.rgrid2>.card',ph:'Buscar rede ou igreja'},
  salas:{list:'.sp-grid',item:'.sp-c',ph:'Buscar sala, local ou recurso'},
  acat:{list:'.ax-kg',item:'.ax-kc',ph:'Buscar categoria ou item'},
  aemp:{list:'.ax-lg',item:'.ax-lc',ph:'Buscar item ou pessoa'},
