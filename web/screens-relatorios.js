@@ -52,7 +52,7 @@ function rpPage(key){
  const items=rpChipItems(T,T.rows());
  return sxHead('Relatórios',D.l,D.lede,`<button class="btn sec" data-a="rptCols">${ic('sliders',15)}Colunas</button><button class="btn sec" data-a="rptPdf">${ic('file',15)}Gerar PDF</button><button class="btn pri" data-a="rptCsv">${ic('download',15)}Exportar CSV</button>`)
  +(D.tabs.length>1?sxSeg('rptTab',D.tabs.map(t=>[t.k,t.l]),T.k):'')
- +`<div class="sx-note rise" style="--d:2;--c:var(--brand-text)">${ic('shield',17,2)}<span>${key==='multi'?'<b>Escopo: toda a organização.</b> <small>Vê, filtra e exporta as igrejas e regionais a que a pessoa tem acesso, não só a igreja ativa. ':'<b>Escopo: toda a igreja.</b> <small>Quem tem acesso só a uma Casa ou a um ministério vê, filtra e exporta só o que é dele. '}${esc(T.note||'Exportar PDF e CSV exige Editar ou Administrar neste módulo.')}</small></span></div>`
+ +`<div class="sx-note rise" style="--d:2;--c:var(--brand-text)">${ic('shield',17,2)}<span>${key==='multi'?'<b>Escopo: toda a organização.</b> <small>Vê, filtra e exporta as igrejas e redes de igrejas a que a pessoa tem acesso, não só a igreja ativa. ':'<b>Escopo: toda a igreja.</b> <small>Quem tem acesso só a uma Casa ou a um ministério vê, filtra e exporta só o que é dele. '}${esc(T.note||'Exportar PDF e CSV exige Editar ou Administrar neste módulo.')}</small></span></div>`
  +`<section class="card sx-list rise" style="--d:3"><div class="sx-bar"><label class="sbox">${ic('search',16)}<input data-rpq placeholder="Buscar nos campos mostrados" value="${esc(st.q||'')}" autocomplete="off"></label>
    ${(T.fl||[]).map(f=>`<label class="fld sx-mes"><span class="selw"><select data-rps="${f.k}" aria-label="${esc(f.l)}"><option value="todos">${esc(f.l)}: todos</option>${f.opts().map(o=>`<option value="${esc(o[0])}" ${String(rpFv(st,f))===String(o[0])?'selected':''}>${esc(o[1])}</option>`).join('')}</select>${ic('updown',14)}</span></label>`).join('')}</div>
   ${T.chip?`<div class="sx-bar" style="padding-top:0"><div class="chips">${[['todos','Todos',null,null],...items].map(it=>`<button class="chipf ${st.chip===it[0]?'on':''}" data-a="rptChip" data-v="${it[0]}">${it[0]!=='todos'?`<i style="background:${it[2]}"></i>`:''}${esc(it[1])}<small>${it[0]==='todos'?base.length:base.filter(r=>T.chip.by(r)===it[0]).length}</small></button>`).join('')}</div></div>`:''}
@@ -356,11 +356,11 @@ rpDef('secretaria','Secretaria','Atos, documentos emitidos e mandatos da igreja.
   cols:[rpCol('p','Pessoa',r=>r.pessoa),rpCol('cg','Cargo',r=>sxCargo(r.cg).n),rpCol('i','Início',r=>rpD(r.ini),{raw:r=>r.ini}),rpCol('f','Fim',r=>r.fim?rpD(r.fim):'Sem prazo'),rpCol('st','Situação',r=>({vigente:'Vigente',agendado:'Agendado',encerrado:'Encerrado'})[sxMandSt(r)]),rpCol('ac','Acesso concedido',r=>r.sc?(sxCargo(r.cg).ac.area+' · '+sxCargo(r.cg).ac.perm):'—')]}
 ]);
 
-rpDef('multi','Igrejas da organização','Regionais e igrejas da organização.',[
- {k:'igrejas',l:'Igrejas',rows:()=>IGREJAS.slice(),fl:[{k:'rede',l:'Regional',opts:()=>NETS.map(n=>[n.id,n.n]),ok:(r,v)=>r.rede===v}],
-  cols:[rpCol('n','Igreja',r=>r.n),rpCol('rede','Regional',r=>(NETS.find(n=>n.id===r.rede)||{n:'—'}).n),rpCol('lead','Responsável',r=>r.lead||'—')]},
- {k:'redes',l:'Regionais',rows:()=>NETS.slice(),
-  cols:[rpCol('n','Regional',r=>r.n),rpCol('sup','Supervisor',r=>r.sup||'—'),rpCol('q','Igrejas',r=>IGREJAS.filter(g=>g.rede===r.id).length,{n:1}),rpCol('main','Principal',r=>rpYes(r.main))]}
+rpDef('multi','Igrejas da organização','Redes de igrejas e igrejas da organização.',[
+ {k:'igrejas',l:'Igrejas',rows:()=>IGREJAS.slice(),fl:[{k:'rede',l:'Rede',opts:()=>NETS.map(n=>[n.id,n.n]),ok:(r,v)=>r.rede===v}],
+  cols:[rpCol('n','Igreja',r=>r.n),rpCol('rede','Rede',r=>(NETS.find(n=>n.id===r.rede)||{n:'—'}).n),rpCol('lead','Responsável',r=>r.lead||'—')]},
+ {k:'redes',l:'Redes de igrejas',rows:()=>NETS.slice(),
+  cols:[rpCol('n','Rede',r=>r.n),rpCol('sup','Supervisor',r=>r.sup||'—'),rpCol('q','Igrejas',r=>IGREJAS.filter(g=>g.rede===r.id).length,{n:1}),rpCol('main','Principal',r=>rpYes(r.main))]}
 ]);
 
 /* Usuários e visitantes: relatório sem módulo dono, segue o papel Administrador/Plataforma (IDN-P-30) */

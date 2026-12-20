@@ -12,9 +12,9 @@ const mxLvlSet=n=>ACTS.slice(0,MX_LVLS.indexOf(n));
 const MX_LVLC={Nenhum:['Sem acesso','var(--ink-soft)','var(--line)'],Ver:['Só consulta','var(--ink-muted)','var(--surface-2)'],Editar:['Dia a dia: cria, edita e cancela o que é seu','var(--st-ace)','var(--st-ace-bg)'],Administrar:['Crítico: exclui, aprova, rejeita, concede acesso e encerra','var(--st-rec)','var(--st-rec-bg)']};
 const ROLES={Administrador:['st-rec'],Pastor:['st-ace'],Líder:['st-ace'],Secretaria:['st-int'],Voluntário:['st-sol']};
 const IGREJAS=[{id:'g1',n:'Alva Sede — Centro',rede:'n1',main:true,lead:'Pr. Eduardo Nunes'},{id:'g2',n:'Alva Zona Norte',rede:'n1',lead:'Pr. Marcelo Reis'},{id:'g3',n:'Alva Campinas',rede:'n2',lead:'Pra. Helena Prado'}];
-const ORG={id:'o1',n:'Igreja Alva',label:'Regional',admins:['u1','u3','u5'],co:'BR',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo'};
+const ORG={id:'o1',n:'Igreja Alva',label:'Rede',admins:['u1','u3','u5'],co:'BR',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo'};
 const ORGS=[{id:'o1',n:'Igreja Alva'},{id:'o2',n:'Comunidade Esperança'}];
-const NETS=[{id:'n1',n:'Regional São Paulo',sup:'Rodrigo Alves',main:false,meets:[]},{id:'n2',n:'Regional Interior',sup:'Camila Duarte',main:false,meets:[]}];
+const NETS=[{id:'n1',n:'Rede São Paulo',sup:'Rodrigo Alves',main:false,meets:[]},{id:'n2',n:'Rede Interior',sup:'Camila Duarte',main:false,meets:[]}];
 /* Log de acessos: toda entrada numa organização/igreja fica registrada; SuperAdmin e SuperOperator precisam justificar (motivo e protocolo); o administrador da organização não. */
 const ACCESS_LOG=[
  {actor:'Rafael Pereira',role:null,target:'Alva Sede — Centro',reason:'',protocol:'',at:'08/10/2026 · 09:03'},

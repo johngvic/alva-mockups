@@ -528,7 +528,7 @@ for(const k of ['nav','mnOpen','mnTab','evOpen','evTab']){const base=A[k];if(bas
 /* ---------- Registrar e concluir encontro: UMA tela para todo encontro (Tiago, 07/11/2026) ----------
    É a chamada das Casas: uma página dentro da aba Encontros (nunca uma janela), com a data, o que foi tratado,
    os Itens do encontro (mtStart/mtField) e a chamada (Presente, motivo da ausência, Marcar todos presentes).
-   Casas, Ministérios, rede de casas, rede regional, Discipulado e Acompanhamento só dizem quem são os participantes,
+   Casas, Ministérios, rede de casas, rede de igrejas, Discipulado e Acompanhamento só dizem quem são os participantes,
    quais campos o domínio pede e o que fazer ao salvar. */
 let _mcCfg=null;
 function mtPanel(cfg){_mcCfg=cfg;const n=cfg.people.filter(p=>p.on).length,fld=x=>`<label class="fld"><span class="fl">${esc(x.label)}${x.opt?' <small>opcional</small>':''}</span>${x.type==='text'?`<input name="${x.name}" maxlength="${x.max||80}" placeholder="${esc(x.ph||'')}" value="${esc(x.value||'')}" autocomplete="off">`:`<textarea class="ta" name="${x.name}" rows="${x.rows||3}" placeholder="${esc(x.ph||'')}">${esc(x.value||'')}</textarea>`}<span class="err"></span></label>`;
@@ -577,7 +577,7 @@ function mtCfgCare(c){const mc=S.mtc,m=mc.idx!=null?c.sched[mc.idx]:null,t=TODAY
    else{const nm={d:data.d,t:data.f.t,result:data.f.result,rid:'care'+(++careSequence),pres:data.pres,why:data.why};mtFinish(nm);c.meets.unshift(nm);careLog(c,'Encontro registrado',data.f.t,nm.rid);}
    c.meets.sort((a,b)=>a.d<b.d?1:-1);S.mtc=null;S.careTab='meetings';mcGo();toast(m?'Encontro concluído e registrado':'Encontro registrado');}};}
 
-/* ---- Ministérios, rede de casas e rede regional ---- */
+/* ---- Ministérios, rede de casas e rede de igrejas ---- */
 function mtCfgSe(k,o){const mc=S.mtc,m=mc.mid&&o.meets.find(x=>x.id===mc.mid),list=m?seInv(k,o,m):sePool(k,o),t=TODAY.toISOString().slice(0,10);
  return {title:m?'Concluir encontro':'Registrar encontro',sub:esc(o.n)+(m?' · '+fmtD(m.d):'. Para um encontro que já aconteceu e não foi agendado.'),
   date:m?m.d:t,dateEditable:!m,dateMax:t,
