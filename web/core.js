@@ -180,7 +180,7 @@ function sidebarChurch(){
 }
 /* Barra lateral da Plataforma: sem seletor de igreja e sem busca; só os menus de plataforma (TEN-WEB-01). */
 function sidebarPlat(){
- const org=S.scope==='org',sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=sa?'Tiago Borges':'André Rocha',meR=sa?'SuperAdmin':'SuperOperator';
+ const org=S.scope==='org',sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=org?'Rafael Pereira':sa?'Tiago Borges':'André Rocha',meR=org?'Administrador da organização':sa?'SuperAdmin':'SuperOperator';
  const items=org?ONAV[0][1]:PNAV[0][1].filter(n=>sa||!['superusuarios','recursos-plataforma','plat-termos'].includes(n[0]));
  const an=!S.animated;S.animated=true;return `<div class="brand">${logo(20,an)}<button class="ibtn only-m" data-a="closeSide" aria-label="Fechar menu" style="width:32px;height:32px">${ic('x',16)}</button></div>
  <div class="church" style="cursor:default" role="note"><span class="cn"><small class="ch-net">${org?'Organização':'Plataforma'}</small><b>${org?ORG.n:'Alva'}</b><span>${meR}</span></span></div>
@@ -190,8 +190,8 @@ function sidebarPlat(){
   <div class="pop" id="mePop" role="menu" style="left:0;right:0;bottom:calc(100% + 6px)">
    <div class="pl">Aparência</div>
    <div class="seg" role="group" aria-label="Tema"><button data-a="theme" data-v="dia" aria-pressed="${S.theme==='dia'}">Dia</button><button data-a="theme" data-v="noite" aria-pressed="${S.theme==='noite'}">Noite</button></div>
-   <div class="pl">Simular perfil</div>
-   <div class="seg" role="group" aria-label="Perfil da plataforma"><button data-a="auPlatformRole" data-v="SuperAdmin" aria-pressed="${sa}">SuperAdmin</button><button data-a="auPlatformRole" data-v="SuperOperator" aria-pressed="${!sa}">SuperOperator</button></div>
+   ${org?'':`<div class="pl">Simular perfil</div>
+   <div class="seg" role="group" aria-label="Perfil da plataforma"><button data-a="auPlatformRole" data-v="SuperAdmin" aria-pressed="${sa}">SuperAdmin</button><button data-a="auPlatformRole" data-v="SuperOperator" aria-pressed="${!sa}">SuperOperator</button></div>`}
    <hr><button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
   </div>
  </div>`;
