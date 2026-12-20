@@ -15,7 +15,7 @@ const IGREJAS=[{id:'g1',n:'Alva Sede — Centro',rede:'n1',main:true,lead:'Pr. E
 const ORG={id:'o1',n:'Igreja Alva',label:'Regional',admins:['u1','u3','u5'],co:'BR',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo'};
 const ORGS=[{id:'o1',n:'Igreja Alva'},{id:'o2',n:'Comunidade Esperança'}];
 const NETS=[{id:'n1',n:'Regional São Paulo',sup:'Rodrigo Alves',main:false,meets:[]},{id:'n2',n:'Regional Interior',sup:'Camila Duarte',main:false,meets:[]}];
-/* Log de acessos: toda entrada numa organização/igreja fica registrada; SuperOperator precisa justificar (motivo e protocolo), os demais são registrados em silêncio. */
+/* Log de acessos: toda entrada numa organização/igreja fica registrada; SuperAdmin e SuperOperator precisam justificar (motivo e protocolo); o administrador da organização não. */
 const ACCESS_LOG=[
  {actor:'Rafael Pereira',role:null,target:'Alva Sede — Centro',reason:'',protocol:'',at:'08/10/2026 · 09:03'},
  {actor:'Ana Lima',role:null,target:'Alva Sede — Centro',reason:'',protocol:'',at:'07/10/2026 · 14:40'},
@@ -177,7 +177,7 @@ function userDetail(){
 /* ---------- Multi-igreja ---------- */
 function chpDoOpen(v,reason,protocol){S.chp=v;S.chpTab='quem';S.chpEd=null;logAccess(gById(v).n,reason,protocol);render();window.scrollTo({top:0});}
 function chpJustify(v){const g=gById(v);
- openDlg(`${dlgHead('Motivo do acesso',`Carregar ${esc(g.n)} como SuperOperator. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="chpJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta igreja?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="chpJustOk" disabled>Entrar</button></div></form>`,'sm');
+ openDlg(`${dlgHead('Motivo do acesso',`Carregar ${esc(g.n)} como ${S.platformRole==='SuperAdmin'?'SuperAdmin':'SuperOperator'}. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="chpJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta igreja?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="chpJustOk" disabled>Entrar</button></div></form>`,'sm');
  const f=$('#chpJustF'),ok=$('#chpJustOk');
  f.addEventListener('input',e=>{ok.disabled=!f.reason.value.trim();if(e.target.matches('textarea[maxlength]')){const em=f.querySelector(`em[data-for="${e.target.name}"]`);if(em)em.textContent=e.target.value.length+'/'+e.target.maxLength;}});
  f.addEventListener('submit',e=>{e.preventDefault();const reason=f.reason.value.trim();if(!reason)return;const protocol=f.protocol.value.trim();closeDlg();chpDoOpen(v,reason,protocol);});
@@ -215,7 +215,7 @@ function pltPage(){
  const q=norm(S.pltq||''),f=S.pltf||'ativas',sa=pltSa();
  const base=PLT_ORGS.filter(o=>f==='todas'||(f==='ativas')===o.on);
  const list=base.filter(o=>q.length<3||norm(o.n).includes(q));
- return `<header class="ph rise"><div><p class="eb">Plataforma</p><h1>Acesso à plataforma</h1><p class="lede">${sa?'Como SuperAdmin, você entra direto; o acesso fica registrado no Log de acessos.':'Como SuperOperator, ao entrar numa organização você informa motivo e protocolo; fica registrado no Log de acessos, visível ao SuperAdmin.'}</p>
+ return `<header class="ph rise"><div><p class="eb">Plataforma</p><h1>Acesso à plataforma</h1><p class="lede">Como ${sa?'SuperAdmin':'SuperOperator'}, ao entrar numa organização você informa motivo e protocolo; fica registrado no Log de acessos${sa?'.':', visível ao SuperAdmin.'}</p>
   <p class="hint" style="margin:6px 0 0">Simular: <button class="lnk" data-a="auPlatformRole" data-v="SuperAdmin">SuperAdmin</button> · <button class="lnk" data-a="auPlatformRole" data-v="SuperOperator">SuperOperator</button></p></div>
   <div class="pact"><button class="btn sec" data-a="pltAdmin">${ic('shield',15)}Entrar na plataforma</button><button class="btn pri" data-a="pltNew">${ic('plus',15,2.2)}Nova organização</button></div></header>
  <section class="card mtab rise" style="--d:1">
@@ -230,7 +230,7 @@ function pltAfter(){const i=$('#pltq');if(i)i.addEventListener('input',e=>{S.plt
 const pltBar=()=>`<div class="platbar" role="status">${ic('building',15)}<span>Você está em <b>${esc(S.platOrg||'')}</b></span><button class="btn sec sm" data-a="pltBack">${ic('chevL',14,2)}Sair da organização</button></div>`;
 function pltDoEnter(id,reason,protocol){const o=PLT_ORGS.find(x=>x.id===id);logAccess(o.n,reason,protocol);S.plat=true;S.scope='org';S.platFrom=true;S.platOrg=o.n;S.church=o.ci;S.active='org-dados';S.chp=null;S.seK=null;S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${o.n}`);}
 function pltJustify(id){const o=PLT_ORGS.find(x=>x.id===id);
- openDlg(`${dlgHead('Motivo do acesso',`Entrar em ${esc(o.n)} como SuperOperator. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="pltJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta organização?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="pltJustOk" disabled>Entrar</button></div></form>`,'sm');
+ openDlg(`${dlgHead('Motivo do acesso',`Entrar em ${esc(o.n)} como ${pltSa()?'SuperAdmin':'SuperOperator'}. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="pltJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta organização?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="pltJustOk" disabled>Entrar</button></div></form>`,'sm');
  const f=$('#pltJustF'),ok=$('#pltJustOk');
  f.addEventListener('input',e=>{ok.disabled=!f.reason.value.trim();if(e.target.matches('textarea[maxlength]')){const em=f.querySelector(`em[data-for="${e.target.name}"]`);if(em)em.textContent=e.target.value.length+'/'+e.target.maxLength;}});
  f.addEventListener('submit',e=>{e.preventDefault();const reason=f.reason.value.trim();if(!reason)return;const protocol=f.protocol.value.trim();closeDlg();pltDoEnter(id,reason,protocol);});
@@ -252,7 +252,7 @@ function pltForm(id){if(!id)return pltWizard();const o=id?PLT_ORGS.find(x=>x.id=
 const PLTA={
  pltFilter:v=>{S.pltf=v;render();},
  pltMenu:v=>{const p=$('#pltPop-'+v);closePops(p);p.classList.toggle('open');},
- pltEnter:v=>{if(!pltSa()){pltJustify(v);return;}pltDoEnter(v);},
+ pltEnter:v=>{pltJustify(v);},
  pltAdmin:()=>A.nav('parametros'),
  pltBack:()=>{S.plat=true;S.scope='plat';S.platFrom=false;S.platOrg='';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});toast('Você voltou à plataforma');},
  pltNew:()=>pltForm(null),
@@ -631,7 +631,7 @@ const CPA={
  netRen:v=>{closePops();const n=NETS.find(x=>x.id===v);openDlg(`${dlgHead('Renomear rede','O nome aparece no seletor de igrejas e no painel.')}<form class="fgrid one" id="nrF" novalidate><label class="fld"><span class="fl">Nome da rede</span><input name="v" value="${esc(n.n)}" maxlength="40" autocomplete="off"><span class="err"></span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit" disabled>Salvar</button></div></form>`,'sm');
   const f=$('#nrF'),i=f.querySelector('input'),sb=f.querySelector('[type=submit]');setTimeout(()=>i.select(),80);i.addEventListener('input',()=>{i.closest('.fld').classList.remove('bad');sb.disabled=i.value.trim()===n.n;});
   f.addEventListener('submit',e=>{e.preventDefault();const x=i.value.trim();if(!x){i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent='Dê um nome para a rede';i.focus();return;}if(NETS.some(o=>o!==n&&norm(o.n)===norm(x))){i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent='Já existe uma rede com esse nome';i.focus();return;}const old=n.n;busy(sb,500,'Salvo',()=>{n.n=x;closeDlg();chpRe();toast(`Rede renomeada para ${x}`,()=>{n.n=old;chpRe();});});});},
- chpOpen:v=>{if(S.platformRole==='SuperOperator'){chpJustify(v);return;}chpDoOpen(v);},
+ chpOpen:v=>{if(S.platformRole==='SuperOperator'||S.platformRole==='SuperAdmin'){chpJustify(v);return;}chpDoOpen(v);},
  chpBack:()=>{S.chp=null;S.chpEd=null;render();window.scrollTo({top:0});},
  chpTab:v=>{S.chpTab=v;S.chpEd=null;S.chpPv=null;chpRe();},
  chpGo:v=>{const [t,k]=v.split('|');S.chpTab=t;S.chpEd=k;S.chpPv=null;render();const s=$('#chs-'+k);if(s){const y=s.getBoundingClientRect().top+window.scrollY-90;window.scrollTo({top:y,behavior:'smooth'});}},
