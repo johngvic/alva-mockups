@@ -60,7 +60,7 @@ const dBRs=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`;};
 const admHead=(t,sub,act)=>`<header class="ph rise"><div><p class="eb">${S.plat&&S.scope==='org'?'Organização':'Administração'}</p><h1>${t}</h1><p class="lede">${sub}</p></div><div class="pact">${act||''}</div></header>`;
 
 /* ---------- Usuários ---------- */
-const MODS=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro','Multi-igreja'];
+const MODS=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro'];
 const RPERM={};const rp=o=>Object.fromEntries(MODS.map(m=>[m,o[m]||[]]));
 RPERM.Administrador=rp(Object.fromEntries(MODS.map(m=>[m,ACTS])));
 RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),'Casas e redes':ACTS,Ministérios:ACTS,Kids:['Ver'],Ensino:['Ver'],'Agenda e eventos':['Ver','Editar'],Conteúdo:['Ver','Editar'],Comunicação:['Ver','Editar'],Financeiro:['Ver']});
