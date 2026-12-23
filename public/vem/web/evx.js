@@ -5,6 +5,7 @@ import * as D from '../shared/data.js';
 import { TEAMS, BOARDS, CASH, PUSHES, cashBal, staffOf, MSGS, SHIFTS, SHIFT_ST, shiftState, ROOMS, BOOKS, bookClash, isPhysical } from '../shared/data2.js';
 import { S, A, toast, val, fld, ferr, fclear, dlg, closeDlg, confirmAct, chip, note, kpis, tabs, prog, empty, render, orgOf } from './core.js';
 import { avatar } from './people.js';
+import { leadersHtml } from './ver.js';
 
 const cur = () => D.evOf(S.evId);
 const ro = e => D.orgOf(e.org).via === 'alva';
@@ -26,7 +27,7 @@ export const evxTabs = { equipe: tEquipes, mensagens: tMsg, escalas: tEscalas, c
 export function syncStaff() { D.STAFF.forEach(s => { s.events = [...new Set(TEAMS.filter(t => t.can === 'checkin' && (t.leader === s.id || t.members.includes(s.id))).map(t => t.ev))]; }); }
 function tEquipes(e) {
   const l = TEAMS.filter(t => t.ev === e.id);
-  return note('scan', 'Um <b>time do evento</b> é um grupo de pessoas da organização, com um <b>líder</b> e uma <b>função</b> para cada uma. Quem está num time com <b>check-in</b> lê QR no app do VEM. As igrejas também usam estes times: o Alva não cria staff.')
+  return (ro(e) ? leadersHtml(e) : '') + note('scan', 'Um <b>time do evento</b> é um grupo de pessoas da organização, com um <b>líder</b> e uma <b>função</b> para cada uma. Quem está num time com <b>check-in</b> lê QR no app do VEM. As igrejas também usam estes times: o Alva não cria staff.')
     + `<div class="sh" style="margin-bottom:12px"><h2 style="margin:0;font:600 16px var(--font-display)">Times do evento</h2><button class="btn sec sm" data-a="tmNew">${ic('plus', 14, 2.2)}Novo time</button></div>`
     + (l.length ? `<div class="tmg">${l.map(t => { const ld = staffOf(t.leader), mem = t.members.map(staffOf).filter(Boolean); return `<article class="card tm"><div class="tm-h"><span class="tm-i">${ic(t.can === 'checkin' ? 'scan' : 'users', 18, 1.9)}</span><span class="grow"><b>${esc(t.n)}</b>${t.can === 'checkin' ? '<small>Faz o check-in no app</small>' : '<small>Sem acesso ao check-in</small>'}</span><button class="ibtn sm" data-a="tmDel" data-v="${t.id}" aria-label="Excluir equipe">${ic('trash', 14, 2)}</button></div>
     <div class="tm-l">${ld ? `${avatar(ld.n)}<span class="grow"><b>${esc(ld.n)}</b><small>${esc(ld.e)}${t.fn && t.fn[ld.id] ? ' · ' + esc(t.fn[ld.id]) : ''}</small></span>${chip('transf', 'Líder')}` : '<span class="mute">Sem líder</span>'}</div>

@@ -5,6 +5,7 @@ import * as D from '../shared/data.js';
 export const S = {
   profile: null,          // 'org' | 'buyer' | 'staff'
   org: 'o3',              // organizador em uso
+  church: 'todas',        // filtro de igreja (organizações do Alva)
   screen: 'login', evId: null, evTab: 'resumo', theme: 'auto',
   q: '', ef: 'todos', iq: '', iqe: 'todos', iqs: 'todos', iqt: 'todos', iqc: 'todos', cq: '', cf: 'todos',
   bq: '', bcat: 'Todos', bcity: 'todas', bprice: 'todos', buyEv: null, rg: null, ord: null,
@@ -43,11 +44,13 @@ export const crumb = (back, l, cur) => `<nav class="crumb" aria-label="Trilha"><
 export const cvr = (e, h = 120, cls = '') => `<div class="cvr cv-${D.CATG[e.cat] || 'ceu'} ${cls}" style="height:${h}px">${ic(e.cat === 'Show' ? 'sparkle' : e.cat === 'Curso' ? 'file' : 'ticket', Math.round(h * .38), 1.3)}</div>`;
 export const originTag = e => D.orgOf(e.org).via === 'alva' ? `<span class="otag alva">${ic('home', 11, 2.2)}Alva</span>` : `<span class="otag">VEM</span>`;
 export const EV_ST = { publicado: ['pago', 'Publicado'], rascunho: ['neutro', 'Rascunho'], encerrado: ['transf', 'Encerrado'], pausado: ['pendente', 'Vendas pausadas'] };
-export const evChip = e => { const s = D.isPast(e) && e.st !== 'rascunho' ? EV_ST.encerrado : EV_ST[e.st]; return chip(s[0], s[1]); };
+export const evChip = e => { if (e.origin === 'alva' && e.appr === 'pendente') return chip('pendente', 'Aguardando aprovação'); if (e.origin === 'alva' && e.appr === 'recusado') return chip('vencido', e.auto ? 'Recusado automaticamente' : 'Recusado'); if (D.onHold(e)) return chip('pendente', 'Aguardando recebimento'); const s = D.isPast(e) && e.st !== 'rascunho' ? EV_ST.encerrado : EV_ST[e.st]; return chip(s[0], s[1]); };
 export const ORD_ST = { pago: ['pago', 'Pago'], pendente: ['pendente', 'Pendente'], cancelado: ['neutro', 'Cancelado'], reembolsado: ['transf', 'Reembolsado'] };
 export const ordChip = o => chip(...ORD_ST[o.st]);
 export const orgOf = () => D.orgOf(S.org);
-export const myEvents = () => D.EVENTS.filter(e => e.org === S.org);
+export const myEvents = () => D.EVENTS.filter(e => e.org === S.org && (S.church === 'todas' || e.church === S.church));
+/* situação do evento para os filtros: evento do Alva ainda sem aprovação fica à parte */
+export const evSt = e => e.origin === 'alva' && e.appr !== 'aprovado' ? 'aprov' : e.st;
 /* simula o clique com progresso do botão e depois executa */
 export function later(btn, ms, fn) { if (!btn) return fn(); const html = btn.innerHTML; btn.disabled = true; btn.classList.add('is-busy'); btn.innerHTML = `<span class="bl"><i class="bspin"></i>Um instante</span>`; setTimeout(() => { fn(); if (btn.isConnected) { btn.disabled = false; btn.classList.remove('is-busy'); btn.innerHTML = html; } }, ms); }
 export const pager = (list, key, size = 12) => { S.pg ||= {}; const max = Math.max(0, Math.ceil(list.length / size) - 1), n = Math.min(S.pg[key] || 0, max); S.pg[key] = n; return { rows: list.slice(n * size, n * size + size), html: list.length > size ? `<nav class="pager"><span class="pg-info">Mostrando <b>${n * size + 1}–${Math.min(list.length, n * size + size)}</b> de <b>${list.length}</b></span><div class="pg-btns"><button class="btn sec sm" data-a="pg" data-v="${key}|-1" ${n === 0 ? 'disabled' : ''}>Anterior</button><button class="btn sec sm" data-a="pg" data-v="${key}|1" ${n === max ? 'disabled' : ''}>Próxima</button></div></nav>` : `<nav class="pager"><span class="pg-info">${list.length} ${list.length === 1 ? 'item' : 'itens'}</span></nav>` }; };

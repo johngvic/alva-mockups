@@ -59,7 +59,7 @@ export const ORG_USERS = [
   { id: 'u1', org: 'o3', n: 'Marina Duarte', e: 'marina@studiovida.com.br', perfil: 'p1', st: 'ativo', last: 'hoje' }, { id: 'u2', org: 'o3', n: 'Camila Ribeiro', e: 'camila@studiovida.com.br', perfil: 'p3', st: 'ativo', last: 'ontem' },
   { id: 'u3', org: 'o3', n: 'Paulo Mendes', e: 'paulo@studiovida.com.br', perfil: 'p2', st: 'ativo', last: 'há 3 dias' }, { id: 'u4', org: 'o3', n: 'Renata Gil', e: 'renata@studiovida.com.br', perfil: 'p3', st: 'convidado', last: '—' },
   { id: 'u5', org: 'o1', n: 'Rafael Pereira', e: 'financeiro@alvasede.org', perfil: 'p1', st: 'ativo', last: 'hoje' }, { id: 'u6', org: 'o1', n: 'Ana Clara Lima', e: 'anaclara@alvasede.org', perfil: 'p3', st: 'ativo', last: 'ontem' }, { id: 'u7', org: 'o1', n: 'Larissa Pires', e: 'larissa@alvasede.org', perfil: 'p4', st: 'ativo', last: 'há 2 dias' },
-  { id: 'u8', org: 'o2', n: 'Ana Clara Lima', e: 'norte@alva.org', perfil: 'p1', st: 'ativo', last: 'hoje' }, { id: 'u9', org: 'o4', n: 'Bruno Tavares', e: 'bruno@conecta.com.br', perfil: 'p1', st: 'ativo', last: 'hoje' },
+  { id: 'u8', org: 'o5', n: 'Beatriz Cardoso', e: 'beatriz@vidanova.org', perfil: 'p1', st: 'ativo', last: 'hoje' }, { id: 'u9', org: 'o4', n: 'Bruno Tavares', e: 'bruno@conecta.com.br', perfil: 'p1', st: 'ativo', last: 'hoje' },
 ];
 export const FEATURES = [
   { k: 'marketplace', n: 'Aparecer no Descobrir', desc: 'Eventos publicados aparecem no app e no site do VEM.' }, { k: 'banners', n: 'Banners no Descobrir', desc: 'O organizador pode destacar eventos no topo do app.' },
@@ -75,9 +75,10 @@ export const AUDIT = [
   { at: '2026-10-14 16:05', who: 'Luana Pires', what: 'Consultou dados de uma inscrição (LGPD)', ref: 'Workshop de Fotografia Urbana', org: 'o3' }, { at: '2026-10-14 10:21', who: 'Ana Clara Lima', what: 'Mudou o perfil de Larissa Pires para Supervisor de portaria', ref: 'Usuários e permissões', org: 'o1' },
   { at: '2026-10-13 15:48', who: 'Marina Duarte', what: 'Reembolsou uma inscrição', ref: 'Workshop de Fotografia Urbana', org: 'o3' }, { at: '2026-10-12 08:00', who: 'Sistema', what: 'Repasse concluído', ref: 'Conferência Missões · R$ 5.687,20', org: 'o1' },
 ];
+AUDIT.unshift({ at: '2026-10-16 09:12', who: 'Sistema', what: 'Criou e aprovou sozinho a organização Comunidade Vida Nova, no 1º evento enviado pelo Alva', ref: 'Organizadores', org: 'o5' }, { at: '2026-10-14 15:30', who: 'Sistema', what: 'Recusou o evento Feira de Natal da Igreja: usa link externo de pagamento', ref: 'Eventos do Alva', org: 'o1' });
 /* contas de entrada: cada e-mail abre um perfil (a mesma pessoa pode ter mais de um organizador) */
 export const ACCOUNTS = [
-  { e: 'marina@studiovida.com.br', n: 'Marina Duarte', profile: 'org', orgs: ['o3'] }, { e: 'financeiro@alvasede.org', n: 'Rafael Pereira', profile: 'org', orgs: ['o1', 'o2'] },
+  { e: 'marina@studiovida.com.br', n: 'Marina Duarte', profile: 'org', orgs: ['o3'] }, { e: 'financeiro@alvasede.org', n: 'Rafael Pereira', profile: 'org', orgs: ['o1'] }, { e: 'beatriz@vidanova.org', n: 'Beatriz Cardoso', profile: 'org', orgs: ['o5'] },
   { e: 'bruno@conecta.com.br', n: 'Bruno Tavares', profile: 'org', orgs: ['o4'] }, { e: 'ana.costa@email.com', n: 'Ana Costa', profile: 'buyer', orgs: [] },
   { e: 'juliana.reis@email.com', n: 'Juliana Reis', profile: 'staff', orgs: ['o1'] }, { e: 'tiago@alva.app', n: 'Tiago Borges', profile: 'super', orgs: [] },
 ];

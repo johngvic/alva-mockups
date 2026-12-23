@@ -17,12 +17,33 @@ export const whenOf = e => e.d2 && e.d2 !== e.d ? `${dShort(e.d)} a ${dShort(e.d
 
 /* ---------- organizadores ---------- */
 export const ORGS = [
-  { id: 'o1', n: 'Alva Sede', kind: 'igreja', via: 'alva', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0001-90', owner: 'Rafael Pereira', email: 'financeiro@alvasede.org', payout: 'auto', fee: { mode: 'pct', pct: 3, fix: 0, why: 'Igreja cliente do Alva' } },
-  { id: 'o2', n: 'Alva Norte', kind: 'igreja', via: 'alva', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0002-71', owner: 'Ana Clara Lima', email: 'norte@alva.org', payout: 'auto', fee: null },
-  { id: 'o3', n: 'Studio Vida Eventos', kind: 'empresa', via: 'vem', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 45.678.901/0001-23', owner: 'Marina Duarte', email: 'marina@studiovida.com.br', payout: 'auto', fee: null },
-  { id: 'o4', n: 'Conecta Treinamentos', kind: 'empresa', via: 'vem', city: 'Campinas', uf: 'SP', doc: 'CNPJ 56.789.012/0001-34', owner: 'Bruno Tavares', email: 'bruno@conecta.com.br', payout: 'manual', fee: null },
+  /* organizador = organização do Alva (com várias igrejas e seus administradores) ou empresa/pessoa de fora. origin: 'alva' (criada no 1º evento enviado, aprovada automaticamente) ou 'fora' (aprovada pela plataforma) */
+  { id: 'o1', n: 'Rede Alva Brasil', kind: 'alva', via: 'alva', origin: 'alva', since: '2026-03-02', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0001-90', owner: 'Rafael Pereira', email: 'financeiro@alvasede.org', payout: 'auto', fee: { mode: 'pct', pct: 3, fix: 0, why: 'Organização cliente do Alva' } },
+  { id: 'o5', n: 'Comunidade Vida Nova', kind: 'alva', via: 'alva', origin: 'alva', since: '2026-10-16', city: 'Guarulhos', uf: 'SP', doc: 'CNPJ 23.456.789/0001-01', owner: 'Beatriz Cardoso', email: 'beatriz@vidanova.org', payout: 'auto', fee: null },
+  { id: 'o3', n: 'Studio Vida Eventos', kind: 'empresa', via: 'vem', origin: 'fora', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 45.678.901/0001-23', owner: 'Marina Duarte', email: 'marina@studiovida.com.br', payout: 'auto', fee: null },
+  { id: 'o4', n: 'Conecta Treinamentos', kind: 'empresa', via: 'vem', origin: 'fora', city: 'Campinas', uf: 'SP', doc: 'CNPJ 56.789.012/0001-34', owner: 'Bruno Tavares', email: 'bruno@conecta.com.br', payout: 'manual', fee: null },
 ];
 export const orgOf = id => ORGS.find(o => o.id === id);
+export const ORIGIN = { alva: 'Alva (criada no 1º evento, aprovada automaticamente)', fora: 'De fora (aprovada pela plataforma)' };
+
+/* igrejas das organizações do Alva. A organização NÃO recebe: cada igreja tem a sua conta de recebimento no provedor.
+   recv: 'ativa' (conta no provedor, repasse a cada venda) · 'aguardando' (sem conta ainda: vendas só abrem depois, repasse manual por Pix) · 'manual' (o provedor não faz o repasse automático: Pix manual) */
+export const CHURCHES = [
+  { id: 'c1', org: 'o1', n: 'Alva Sede', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0001-90', recv: 'ativa' },
+  { id: 'c2', org: 'o1', n: 'Alva Norte', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0002-71', recv: 'manual' },
+  { id: 'c3', org: 'o5', n: 'Vida Nova Centro', city: 'Guarulhos', uf: 'SP', doc: 'CNPJ 23.456.789/0001-01', recv: 'ativa' },
+  { id: 'c4', org: 'o5', n: 'Vida Nova Jardim', city: 'Guarulhos', uf: 'SP', doc: 'CNPJ 23.456.789/0002-82', recv: 'aguardando' },
+];
+export const churchOf = id => CHURCHES.find(c => c.id === id);
+export const churchesOf = orgId => CHURCHES.filter(c => c.org === orgId);
+export const RECV = { ativa: ['pago', 'Ativa'], aguardando: ['pendente', 'Aguardando recebimento'], manual: ['transf', 'Repasse manual por Pix'] };
+/* administradores de cada igreja: vêm do Alva e viram os líderes dos eventos da igreja (somente leitura no VEM) */
+export const CH_ADMINS = {
+  c1: [{ n: 'Rafael Pereira', e: 'financeiro@alvasede.org', role: 'Administrador da igreja' }, { n: 'Larissa Pires', e: 'larissa@alvasede.org', role: 'Administradora da igreja' }],
+  c2: [{ n: 'Ana Clara Lima', e: 'norte@alva.org', role: 'Administradora da igreja' }],
+  c3: [{ n: 'Beatriz Cardoso', e: 'beatriz@vidanova.org', role: 'Administradora da igreja' }],
+  c4: [{ n: 'Tomás Furtado', e: 'tomas@vidanova.org', role: 'Administrador da igreja' }],
+};
 
 /* formas de pagamento aceitas. A cobrança do VEM é só a taxa de serviço (política da plataforma, abaixo). */
 export const PAY = {
@@ -44,18 +65,18 @@ export const CATG = { Conferência: 'ceu', Retiro: 'lima', Congresso: 'damasco',
 const T = (id, n, desc, price, o = {}) => ({ id, n, desc, price, cap: 0, incl: [], per: [], off: false, ...o });
 const I = (id, n, price, p = '') => ({ id, n, price, p, off: false });
 export const EVENTS = [
-  { id: 'e1', org: 'o1', origin: 'alva', t: 'Retiro de Jovens 2026', cat: 'Retiro', city: 'Mairiporã', uf: 'SP', venue: 'Chácara Alva', d: '2026-10-17', d2: '2026-10-18', time: '08h', st: 'publicado', checkin: 'periodo', periods: ['Sábado', 'Domingo'], cap: 100,
+  { id: 'e1', org: 'o1', church: 'c1', origin: 'alva', t: 'Retiro de Jovens 2026', cat: 'Retiro', city: 'Mairiporã', uf: 'SP', venue: 'Chácara Alva', d: '2026-10-17', d2: '2026-10-18', time: '08h', st: 'publicado', checkin: 'periodo', periods: ['Sábado', 'Domingo'], cap: 100,
     desc: 'Dois dias de retiro para jovens na Chácara Alva: louvor, estudos e comunhão. Vagas limitadas.',
     tickets: [T('t1', 'Participante', 'Hospedagem e programação do retiro.', 120), T('t2', 'Participante + almoços', 'Programação e os dois almoços.', 160, { cap: 40, incl: ['a1', 'a2'] }), T('t3', 'Equipe de serviço', 'Para quem serve no retiro.', 80, { cap: 20 })],
     items: [I('a1', 'Almoço', 25, 'Sábado'), I('a2', 'Almoço', 25, 'Domingo')], coupons: [{ code: 'RETIRO10', type: 'val', v: 20, exp: '2026-10-16', uses: 0 }] },
-  { id: 'e2', org: 'o1', origin: 'alva', t: 'Conferência Missões', cat: 'Conferência', city: 'São Paulo', uf: 'SP', venue: 'Auditório Alva Sede', d: '2026-10-09', d2: '', time: '19h30', st: 'encerrado', checkin: 'inteiro', periods: [], cap: 150,
+  { id: 'e2', org: 'o1', church: 'c1', origin: 'alva', t: 'Conferência Missões', cat: 'Conferência', city: 'São Paulo', uf: 'SP', venue: 'Auditório Alva Sede', d: '2026-10-09', d2: '', time: '19h30', st: 'encerrado', checkin: 'inteiro', periods: [], cap: 150,
     desc: 'Noite de conferência sobre missões, com missionários convidados.',
     tickets: [T('t1', 'Ingresso', 'Entrada na conferência.', 60)], items: [], coupons: [] },
-  { id: 'e3', org: 'o1', origin: 'alva', t: 'Conferência de Mulheres', cat: 'Conferência', city: 'São Paulo', uf: 'SP', venue: 'Auditório Alva Sede', d: '2026-11-14', d2: '', time: '08h30', st: 'publicado', checkin: 'inteiro', periods: [], cap: 300,
+  { id: 'e3', org: 'o1', church: 'c1', origin: 'alva', t: 'Conferência de Mulheres', cat: 'Conferência', city: 'São Paulo', uf: 'SP', venue: 'Auditório Alva Sede', d: '2026-11-14', d2: '', time: '08h30', st: 'publicado', checkin: 'inteiro', periods: [], cap: 300,
     desc: 'Uma manhã de conferência para mulheres, com palestras, louvor e comunhão. Escolha o ingresso com café, almoço ou VIP.',
     tickets: [T('t1', 'Normal', 'Entrada na conferência.', 80), T('t2', 'Com café', 'Entrada e café da manhã.', 95, { incl: ['c1'] }), T('t3', 'Com café e almoço', 'Entrada, café da manhã e almoço.', 125, { incl: ['c1', 'c2'] }), T('t4', 'VIP', 'Lugar na frente, café, almoço e kit.', 180, { cap: 40, incl: ['c1', 'c2', 'c3'] })],
     items: [I('c1', 'Café da manhã', 15), I('c2', 'Almoço', 35), I('c3', 'Kit de boas-vindas', 20)], coupons: [{ code: 'MULHERES10', type: 'val', v: 10, exp: '2026-11-10', uses: 0 }] },
-  { id: 'e4', org: 'o2', origin: 'alva', t: 'Noite de Louvor Norte', cat: 'Show', city: 'São Paulo', uf: 'SP', venue: 'Alva Norte · Santana', d: '2026-10-24', d2: '', time: '19h30', st: 'publicado', checkin: 'inteiro', periods: [], cap: 220,
+  { id: 'e4', org: 'o1', church: 'c2', origin: 'alva', t: 'Noite de Louvor Norte', cat: 'Show', city: 'São Paulo', uf: 'SP', venue: 'Alva Norte · Santana', d: '2026-10-24', d2: '', time: '19h30', st: 'publicado', checkin: 'inteiro', periods: [], cap: 220,
     desc: 'Uma noite aberta de louvor e adoração. Entrada gratuita, mas é preciso se inscrever.',
     tickets: [T('t1', 'Inscrição', 'Entrada gratuita.', 0)], items: [], coupons: [] },
   { id: 'e5', org: 'o3', origin: 'vem', t: 'Workshop de Fotografia Urbana', cat: 'Curso', city: 'São Paulo', uf: 'SP', venue: 'Estúdio Vida · Pinheiros', d: '2026-10-24', d2: '', time: '09h', st: 'publicado', checkin: 'inteiro', periods: [], cap: 40,
@@ -75,8 +96,70 @@ export const EVENTS = [
   { id: 'e9', org: 'o3', origin: 'vem', t: 'Encontro de Casais Aliança', cat: 'Encontro', city: 'Atibaia', uf: 'SP', venue: 'Pousada Recanto', d: '2026-11-21', d2: '2026-11-22', time: '14h', st: 'pausado', checkin: 'inteiro', periods: [], cap: 24,
     desc: 'Um fim de semana para casais fortalecerem a relação, com programação, refeições e hospedagem.',
     tickets: [T('t1', 'Casal', 'Hospedagem e refeições para duas pessoas.', 890, { cap: 24 })], items: [], coupons: [] },
+  /* eventos enviados pelo Alva: chegam PENDENTES e só vão para a vitrine depois da aprovação da organização (appr: pendente · aprovado · recusado) */
+  { id: 'e10', org: 'o1', church: 'c2', origin: 'alva', appr: 'pendente', sent: '2026-10-16', t: 'Encontro de Líderes Norte', cat: 'Encontro', city: 'São Paulo', uf: 'SP', venue: 'Alva Norte · Santana', d: '2026-11-28', d2: '', time: '09h', st: 'publicado', checkin: 'inteiro', periods: [], cap: 80,
+    desc: 'Uma manhã de treinamento e conversa para os líderes de células e ministérios da Alva Norte.',
+    tickets: [T('t1', 'Inscrição', 'Entrada, material e café.', 40)], items: [], coupons: [] },
+  { id: 'e11', org: 'o1', church: 'c1', origin: 'alva', appr: 'pendente', sent: '2026-10-15', t: 'Jantar de Casais', cat: 'Encontro', city: 'São Paulo', uf: 'SP', venue: 'Salão Alva Sede', d: '2026-11-27', d2: '', time: '20h', st: 'publicado', checkin: 'inteiro', periods: [], cap: 120,
+    desc: 'Uma noite para casais, com jantar, música ao vivo e uma mensagem sobre aliança.',
+    tickets: [T('t1', 'Casal', 'Jantar para duas pessoas.', 140, { cap: 60 })], items: [], coupons: [] },
+  { id: 'e12', org: 'o1', church: 'c1', origin: 'alva', appr: 'recusado', auto: true, sent: '2026-10-14', apprReason: 'Usa link externo de pagamento. No VEM o pagamento é só pelo provedor da plataforma.', extLink: 'pague.exemplo.com.br/feira-natal', t: 'Feira de Natal da Igreja', cat: 'Outro', city: 'São Paulo', uf: 'SP', venue: 'Pátio da Alva Sede', d: '2026-12-12', d2: '', time: '10h', st: 'publicado', checkin: 'off', periods: [], cap: 400,
+    desc: 'Barracas de comidas, artesanato e atrações para a família. A entrada é paga por um link de pagamento próprio.',
+    tickets: [T('t1', 'Entrada', 'Acesso à feira.', 20)], items: [], coupons: [] },
+  { id: 'e13', org: 'o5', church: 'c3', origin: 'alva', appr: 'pendente', sent: '2026-10-16', t: 'Retiro de Casais Vida Nova', cat: 'Retiro', city: 'Atibaia', uf: 'SP', venue: 'Pousada Montanhas', d: '2027-01-23', d2: '2027-01-24', time: '14h', st: 'publicado', checkin: 'periodo', periods: ['Sábado', 'Domingo'], cap: 40,
+    desc: 'Um fim de semana de descanso, estudos e conversa para casais da Comunidade Vida Nova.',
+    tickets: [T('t1', 'Casal', 'Hospedagem e refeições para duas pessoas.', 780, { cap: 20 })], items: [], coupons: [] },
+  { id: 'e14', org: 'o5', church: 'c4', origin: 'alva', appr: 'aprovado', sent: '2026-10-10', t: 'Culto de Ação de Graças Jardim', cat: 'Show', city: 'Guarulhos', uf: 'SP', venue: 'Vida Nova Jardim', d: '2026-11-22', d2: '', time: '18h', st: 'publicado', checkin: 'inteiro', periods: [], cap: 200,
+    desc: 'Uma noite de gratidão, com louvor, testemunhos e um jantar de comunhão.',
+    tickets: [T('t1', 'Ingresso', 'Culto e jantar.', 30)], items: [], coupons: [] },
+  { id: 'e15', org: 'o1', church: 'c2', origin: 'alva', appr: 'aprovado', sent: '2026-09-02', t: 'Curso Bíblico Norte', cat: 'Curso', city: 'São Paulo', uf: 'SP', venue: 'Alva Norte · Santana', d: '2026-10-31', d2: '', time: '09h', st: 'publicado', checkin: 'inteiro', periods: [], cap: 60,
+    desc: 'Um sábado de estudo bíblico com material e café, aberto a toda a comunidade.',
+    tickets: [T('t1', 'Participante', 'Aula, apostila e café.', 60)], items: [], coupons: [] },
 ];
 export const evOf = id => EVENTS.find(e => e.id === id);
+
+/* ---------- eventos do Alva: aprovação, versões e igreja ---------- */
+EVENTS.forEach(e => { if (e.origin === 'alva') { e.appr = e.appr || 'aprovado'; e.sent = e.sent || '2026-08-01'; } });
+/* o que uma mudança vinda do Alva exige: novo ingresso, novo voucher, mudança de preço, reembolso ou condições pedem aprovação da organização; dados informativos e líderes entram direto */
+export const NEEDS_OK = ['ticket+', 'voucher+', 'price', 'refund', 'cond'];
+export const CH_KIND = { 'ticket+': 'Novo tipo de ingresso', 'voucher+': 'Novo voucher', price: 'Mudança de preço', refund: 'Política de reembolso', cond: 'Condições', info: 'Dados informativos', leaders: 'Líderes do evento' };
+const V = (v, at, st, title, changes = [], by = 'Alva') => ({ v, at, eff: st === 'aguardando' || st === 'recusada' ? '' : at, st, title, changes, by });
+EVENTS.forEach(e => { if (e.origin !== 'alva') return; const ok = e.appr === 'aprovado'; e.versions = [V(1, e.sent, ok ? 'aprovada' : e.appr === 'recusado' ? 'recusada' : 'aguardando', 'Versão inicial enviada pelo Alva', [], 'Alva')]; e.vSale = ok ? 1 : 0; });
+/* Retiro de Jovens: V2 mudou o local e a liderança. Dado informativo e líder entram direto, sem aprovação */
+evOf('e1').versions.push(V(2, '2026-10-13', 'direto', 'Local e liderança atualizados', [{ k: 'info', label: 'Local', before: 'Sítio Recanto, Mairiporã', after: 'Chácara Alva, Mairiporã' }, { k: 'leaders', label: 'Líderes do evento', before: 'Rafael Pereira', after: 'Rafael Pereira e Larissa Pires' }], 'Alva · Rafael Pereira'));
+evOf('e1').vSale = 2;
+/* Conferência de Mulheres: V1 aprovada; V2 espera a organização (novo ingresso, novo voucher e preço). Enquanto isso a V1 continua valendo na venda */
+evOf('e3').versions.push(V(2, '2026-10-16', 'aguardando', 'Ingresso Casal, voucher AMIGAS15 e novo preço do VIP', [
+  { k: 'ticket+', label: 'Novo tipo de ingresso', before: 'Não existe', after: 'Casal · R$ 150,00 · 30 vagas · inclui café e almoço', ticket: T('t5', 'Casal', 'Duas entradas, café e almoço.', 150, { cap: 30, incl: ['c1', 'c2'] }) },
+  { k: 'voucher+', label: 'Novo voucher', before: 'Não existe', after: 'AMIGAS15 · 15% de desconto · vale até 10/11', coupon: { code: 'AMIGAS15', type: 'pct', v: 15, exp: '2026-11-10', uses: 0, mode: 'liberado', email: '' } },
+  { k: 'price', label: 'Preço do ingresso VIP', before: 'R$ 180,00', after: 'R$ 200,00', tk: 't4', to: 200 },
+], 'Alva · Ana Clara Lima'));
+export const evChurch = e => e.church ? churchOf(e.church) : null;
+/* o evento aparece na vitrine? Os eventos do Alva só depois da aprovação da organização */
+export const listed = e => e.origin !== 'alva' || e.appr === 'aprovado';
+/* igreja sem conta de recebimento no provedor: o evento é aprovado, mas as vendas só abrem depois que a conta for configurada */
+export const onHold = e => { const c = evChurch(e); return e.origin === 'alva' && e.appr === 'aprovado' && !!c && c.recv === 'aguardando'; };
+export const hasVer = e => !!(e.versions && e.versions.length);
+export const saleVer = e => e.vSale || 1;
+export const pendVer = e => (e.versions || []).find(x => x.v > 1 && x.st === 'aguardando');
+/* versão em vigor numa data (para saber em qual versão cada pessoa comprou) */
+export const verAt = (e, d) => Math.max(1, ...(e.versions || []).filter(x => (x.st === 'aprovada' || x.st === 'direto') && x.eff && x.eff <= d).map(x => x.v));
+/* "Comprado na V1": só aparece em eventos que já tiveram mais de uma versão */
+export const verTxt = (e, o) => e.versions && e.versions.length > 1 && o.ver ? 'Comprado na V' + o.ver : '';
+export const verTxtFull = (e, o) => verTxt(e, o) ? verTxt(e, o) + ' · mantém o preço e as condições dessa versão' : '';
+/* aplica no evento as mudanças de uma versão aprovada. Quem já comprou guarda o preço antigo (o.px) */
+export function applyVer(e, vr) {
+  vr.changes.forEach(c => {
+    if (c.k === 'ticket+' && !e.tickets.some(t => t.id === c.ticket.id)) e.tickets.push({ ...c.ticket });
+    else if (c.k === 'voucher+' && !e.coupons.some(x => x.code === c.coupon.code)) e.coupons.push({ ...c.coupon });
+    else if (c.k === 'price') { const t = e.tickets.find(x => x.id === c.tk); if (t) { ORDERS.filter(o => o.ev === e.id && o.tk === t.id && o.px === undefined).forEach(o => { o.px = t.price; }); t.price = c.to; } }
+    else if (c.k === 'refund') e.refund = c.to;
+  });
+}
+/* pendências de aprovação da organização: eventos novos e versões novas de eventos já aprovados */
+export const pendEvents = (orgId, churchId = 'todas') => EVENTS.filter(e => e.origin === 'alva' && e.org === orgId && e.appr === 'pendente' && (churchId === 'todas' || e.church === churchId));
+export const pendVers = (orgId, churchId = 'todas') => EVENTS.filter(e => e.origin === 'alva' && e.org === orgId && e.appr === 'aprovado' && pendVer(e) && (churchId === 'todas' || e.church === churchId));
+export const pendCount = (orgId, churchId) => pendEvents(orgId, churchId).length + pendVers(orgId, churchId).length;
 /* banners que o organizador configurou para aparecer no topo do Descobrir (app e site) */
 Object.assign(EVENTS.find(e => e.id === 'e6'), { banner: { on: true, title: 'Festival Gospel Zona Sul', line: 'Dois dias de música, praça de alimentação e área kids.' } });
 Object.assign(EVENTS.find(e => e.id === 'e3'), { banner: { on: true, title: 'Conferência de Mulheres', line: 'Uma manhã para mulheres: escolha o ingresso com café, almoço ou VIP.' } });
@@ -134,8 +217,10 @@ gen(EVENTS[8], 9, { paidRate: .8 });
 ORDERS.forEach(o => { const c = evOf(o.ev).coupons.find(x => x.code === o.cp); if (c && o.st === 'pago') c.uses++; });
 
 /* ---------- cálculo ---------- */
-export const couponDisc = (e, o) => { const c = e.coupons.find(x => x.code === o.cp); if (!c) return 0; const p = tkOf(e, o.tk).price; return Math.min(p, c.type === 'pct' ? Math.round(p * c.v) / 100 : c.v); };
-export const ticketNet = (e, o) => tkOf(e, o.tk).price - couponDisc(e, o);
+/* preço do ingresso para esta inscrição: quem comprou mantém o preço da versão em que comprou (o.px guarda o preço antigo quando o Alva muda o valor) */
+export const pxOf = (e, o) => o.px !== undefined ? o.px : tkOf(e, o.tk).price;
+export const couponDisc = (e, o) => { const c = e.coupons.find(x => x.code === o.cp); if (!c) return 0; const p = pxOf(e, o); return Math.min(p, c.type === 'pct' ? Math.round(p * c.v) / 100 : c.v); };
+export const ticketNet = (e, o) => pxOf(e, o) - couponDisc(e, o);
 export const addons = (e, o) => o.buy.map(id => itOf(e, id)).filter(Boolean);
 export const total = (e, o) => ticketNet(e, o) + addons(e, o).reduce((a, i) => a + i.price, 0);
 /* taxa de serviço do VEM sobre o pedido (regra do organizador). Quem paga é escolha do evento: e.feeBy = 'buyer' (padrão) ou 'org' */
@@ -162,12 +247,16 @@ export function stats(e) {
 }
 /* repasse: o que o organizador recebe, o que já foi repassado e o que falta. Com split no provedor, repassa a cada venda (a plataforma repassa as vendas já assentadas, com 2 dias); sem split, a plataforma transfere por Pix (manual). */
 export function payout(e) {
-  const s = stats(e), org = orgOf(e.org), manual = org.payout === 'manual';
+  const s = stats(e), org = orgOf(e.org), ch = evChurch(e), manual = ch ? ch.recv !== 'ativa' : org.payout === 'manual';
   const sent = manual ? PAYLOG.filter(x => x.ev === e.id).reduce((a, x) => a + x.v, 0) : ordersOf(e).filter(o => o.st === 'pago' && o.at <= addDays(TODAY, -2)).reduce((a, o) => a + total(e, o) - fee(e, o), 0);
   const net = Math.round(s.net * 100) / 100, done = Math.min(net, Math.round(sent * 100) / 100);
   return { net, sent: done, due: Math.round((net - done) * 100) / 100, manual, svc: s.svc, fees: s.fees, gross: s.gross };
 }
-export function orgPayout(orgId) { const es = EVENTS.filter(e => e.org === orgId), ps = es.map(payout); return { net: ps.reduce((a, p) => a + p.net, 0), sent: ps.reduce((a, p) => a + p.sent, 0), due: ps.reduce((a, p) => a + p.due, 0), svc: ps.reduce((a, p) => a + p.svc, 0), manual: orgOf(orgId).payout === 'manual', ps, es }; }
+const sumPay = (es, manual) => { const ps = es.map(payout); return { net: ps.reduce((a, p) => a + p.net, 0), sent: ps.reduce((a, p) => a + p.sent, 0), due: ps.reduce((a, p) => a + p.due, 0), svc: ps.reduce((a, p) => a + p.svc, 0), gross: ps.reduce((a, p) => a + p.gross, 0), manual, ps, es }; };
+export function orgPayout(orgId) { const es = EVENTS.filter(e => e.org === orgId), ps = es.map(payout); return sumPay(es, ps.length ? ps.some(p => p.manual) : orgOf(orgId).payout === 'manual'); }
+/* quem recebe o repasse: uma linha por igreja nas organizações do Alva; uma por organizador nos demais */
+export const PAYEES = () => ORGS.flatMap(o => churchesOf(o.id).length ? churchesOf(o.id).map(c => ({ id: c.id, org: o, church: c, n: c.n, es: EVENTS.filter(e => e.church === c.id) })) : [{ id: o.id, org: o, church: null, n: o.n, es: EVENTS.filter(e => e.org === o.id) }]);
+export const payeePayout = p => sumPay(p.es, p.church ? p.church.recv !== 'ativa' : p.org.payout === 'manual');
 export const tkSold = (e, t) => ORDERS.filter(o => o.ev === e.id && o.tk === t.id && (o.st === 'pago' || o.st === 'pendente')).length;
 export const tkLeft = (e, t) => t.cap ? Math.max(0, t.cap - tkSold(e, t)) : null;
 export const evLeft = e => { const left = e.cap - stats(e).sold; return Math.max(0, left); };
@@ -189,3 +278,7 @@ export const STAFF = [
   { id: 's6', n: 'Larissa Pinto', e: 'larissa.p@email.com', org: 'o4', role: 'Portaria', events: ['e8'], last: 'nunca' },
 ];
 export const STAFF_ME = STAFF[1];
+
+/* vendas do curso da Alva Norte (igreja com repasse manual por Pix) e a versão em que cada pessoa comprou */
+gen(evOf('e15'), 14, { paidRate: .92, items: 0 });
+ORDERS.forEach(o => { const e = evOf(o.ev); if (e.versions && o.ver === undefined) o.ver = verAt(e, o.at); });

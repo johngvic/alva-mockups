@@ -10,11 +10,12 @@ import { financeiro, recebimento, empresa, comunicacao, equipes } from './fin.js
 import { usuarios, perfis, superOverview, recursos, supers, auditoria, politica, taxasOrg, aprovacao, moderacao, repasses, adminAfter } from './admin.js';
 import { buyerViews, buyerAfter } from './buyer.js';
 import { staffViews, staffNav, staffAfter, kioskView } from './staff.js';
+import { aguardando } from './ver.js';
 import './people.js';
 
-const ORG_VIEWS = { overview, eventos, evento, inscricoes, financeiro, recebimento, empresa, comunicacao, equipes, usuarios, perfis };
+const ORG_VIEWS = { overview, eventos, aguardando, evento, inscricoes, financeiro, recebimento, empresa, comunicacao, equipes, usuarios, perfis };
 const SUPER_VIEWS = { superOverview, politica, taxasOrg, aprovacao, moderacao, repasses, recursos, supers, auditoria };
-const orgNav = () => [['Geral', [['overview', 'home', 'Visão geral'], ['eventos', 'calendar', 'Eventos']]], ['Vendas', [['inscricoes', 'users', 'Inscrições'], ['financeiro', 'wallet', 'Financeiro']]], ['Operação', [['equipes', 'scan', 'Equipes e portaria'], ['comunicacao', 'message', 'Comunicação']]], ['Administração', [['usuarios', 'user', 'Usuários e permissões'], ['perfis', 'shield', 'Perfis']]], ['Configuração', [['recebimento', 'card', 'Recebimento'], ['empresa', 'building', 'Organizador']]]];
+const orgNav = () => { const alva = orgOf().via === 'alva'; return [['Geral', [['overview', 'home', 'Visão geral'], ['eventos', 'calendar', 'Eventos'], ...(alva ? [['aguardando', 'userCheck', 'Aguardando aprovação', D.pendCount(S.org, S.church)]] : [])]], ['Vendas', [['inscricoes', 'users', 'Inscrições'], ['financeiro', 'wallet', 'Financeiro']]], ['Operação', [['equipes', 'scan', 'Equipes e portaria'], ['comunicacao', 'message', 'Comunicação']]], ['Administração', [['usuarios', 'user', 'Usuários e permissões'], ['perfis', 'shield', 'Perfis']]], ['Configuração', [['recebimento', 'card', 'Recebimento'], ['empresa', 'building', alva ? 'Organização' : 'Organizador']]]]; };
 const superNav = () => [['Plataforma', [['superOverview', 'home', 'Visão geral'], ['recursos', 'sliders', 'Recursos habilitados'], ['supers', 'user', 'Super usuários'], ['auditoria', 'shield', 'Auditoria']]], ['Cobrança', [['politica', 'percent', 'Política de cobrança'], ['taxasOrg', 'tag', 'Taxa por organizador'], ['repasses', 'wallet', 'Repasses']]], ['Organizadores', [['aprovacao', 'userCheck', 'Aprovação'], ['moderacao', 'flag', 'Moderação']]]];
 
 /* ---------- busca (Ctrl K) ---------- */
@@ -49,17 +50,16 @@ function adminShell(nav, views) {
   const org = orgOf(), staff = S.profile === 'staff', sup = S.profile === 'super';
   const who = sup ? { n: 'Tiago Borges', e: 'tiago@alva.app' } : staff ? D.STAFF_ME : ORG_USERS.find(u => u.org === S.org && u.perfil === 'p1') || { n: org.owner, e: org.email };
   const cur = S.screen === 'stCheckin' ? 'stEventos' : S.screen === 'evento' ? 'eventos' : S.screen;
-  const navItem = ([k, i, l]) => `<button data-a="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i, 18, 1.9)}<span>${l}</span></button>`;
+  const navItem = ([k, i, l, n]) => `<button data-a="go" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i, 18, 1.9)}<span>${l}</span>${n ? `<span class="badge">${n}</span>` : ''}</button>`;
   const body = (views[S.screen] || views[Object.keys(views)[0]])();
-  const orgs = (S.profile === 'org') ? D.ORGS.filter(o => o.via === org.via && (org.via === 'alva' ? ['o1', 'o2'].includes(o.id) : [o.id].includes(S.org))) : [];
-  const card = sup ? `<div class="orgc"><span class="oav" style="background:var(--st-sol-bg);color:var(--st-sol)">${ic('shield', 18, 2)}</span><span class="grow"><b>Plataforma VEM</b><small>Super admin</small></span></div>` : `<div class="orgc"><span class="oav">${initials(staff ? D.orgOf(D.STAFF_ME.org).n : org.n)}</span><span class="grow"><b>${esc(staff ? D.orgOf(D.STAFF_ME.org).n : org.n)}</b><small>${staff ? D.STAFF_ME.role : org.via === 'alva' ? 'Igreja · via Alva' : 'Empresa'}</small></span>${orgs.length > 1 ? `<button class="ibtn sm" data-a="orgSwitch" aria-label="Trocar organizador">${ic('updown', 15, 2)}</button>` : ''}</div>`;
+  const chs = S.profile === 'org' ? D.churchesOf(org.id) : [], chSel = chs.length ? `<label class="chs"><small>Igreja</small><select data-a="churchSel" aria-label="Filtrar por igreja"><option value="todas">Todas as igrejas (${chs.length})</option>${chs.map(c => `<option value="${c.id}" ${S.church === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>` : '';
+  const card = sup ? `<div class="orgc"><span class="oav" style="background:var(--st-sol-bg);color:var(--st-sol)">${ic('shield', 18, 2)}</span><span class="grow"><b>Plataforma VEM</b><small>Super admin</small></span></div>` : `<div class="orgc"><span class="oav">${initials(staff ? D.orgOf(D.STAFF_ME.org).n : org.n)}</span><span class="grow"><b>${esc(staff ? D.orgOf(D.STAFF_ME.org).n : org.n)}</b><small>${staff ? D.STAFF_ME.role : org.via === 'alva' ? 'Organização · via Alva' : 'Empresa'}</small></span></div>${chSel}`;
   return `<div class="app"><aside class="side" id="side" aria-label="Menu"><div class="brand">${vemLogo(24)}<button class="ibtn side-x" data-a="navClose" aria-label="Fechar menu">${ic('x', 16, 2.2)}</button></div><p class="brand-sub">${sup ? 'Super admin' : staff ? 'Equipe do evento' : 'Painel do organizador'}</p>${card}
   <button class="sbtn" data-a="cmdOpen">${ic('search', 17, 2)}<span>Buscar</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
   <nav class="nv" aria-label="Principal">${nav.map(([g, items]) => `<p class="nv-h">${g}</p>${items.map(navItem).join('')}`).join('')}</nav>
   <div class="who-w"><button class="who" data-a="logout" title="Sair"><span class="av" aria-hidden="true">${initials(who.n)}</span><span class="who-t"><b>${esc(who.n)}</b><small>Sair da conta</small></span>${ic('logout', 16, 2)}</button><button class="ibtn th" data-a="theme" aria-label="Trocar tema">${ic(document.documentElement.dataset.theme === 'noite' ? 'sun' : 'moon', 16, 2)}</button></div></aside><div class="veil" data-a="navClose"></div>
   <div class="shell"><header class="topbar"><button class="ibtn" data-a="navOpen" aria-label="Abrir menu">${ic('menu', 18, 2)}</button>${vemLogo(20)}<span class="tb-sp"></span><button class="ibtn" data-a="cmdOpen" aria-label="Buscar">${ic('search', 17, 2)}</button></header><main id="main"><div class="wrap">${body}</div></main></div></div>`;
 }
-A.orgSwitch = () => { const ids = D.ORGS.filter(o => ['o1', 'o2'].includes(o.id)); S.org = S.org === 'o1' ? 'o2' : 'o1'; S.screen = 'overview'; S.evId = null; S.pg = {}; toast('Agora em ' + D.orgOf(S.org).n); S.render(); };
 
 /* ---------- shell público (comprador) ---------- */
 function pubShell() {
@@ -82,7 +82,7 @@ function render(keep) {
   else { if (!buyerViews[S.screen]) S.screen = 'descobrir'; html = pubShell(); after = buyerAfter; }
   $('#root').innerHTML = html; after();
   $$('.tw table').forEach(tb => { const hs = $$('thead th', tb).map(th => th.textContent.trim()); $$('tbody tr', tb).forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute('colspan')) td.dataset.label = hs[i] || ''; })); });
-  const T = { overview: 'Visão geral', eventos: 'Eventos', evento: 'Evento', inscricoes: 'Inscrições', financeiro: 'Financeiro', equipes: 'Equipes', comunicacao: 'Comunicação', usuarios: 'Usuários e permissões', perfis: 'Perfis', recebimento: 'Recebimento', empresa: 'Organizador', descobrir: 'Descobrir', bEvento: 'Evento', ingressos: 'Meus ingressos', perfil: 'Perfil', stEventos: 'Meus eventos', stCheckin: 'Portaria', kiosk: 'Totem', superOverview: 'Plataforma', recursos: 'Recursos habilitados', supers: 'Super usuários', auditoria: 'Auditoria', politica: 'Política de cobrança', taxasOrg: 'Taxa por organizador', aprovacao: 'Aprovação de organizadores', moderacao: 'Moderação', repasses: 'Repasses' };
+  const T = { overview: 'Visão geral', eventos: 'Eventos', evento: 'Evento', inscricoes: 'Inscrições', financeiro: 'Financeiro', equipes: 'Equipes', comunicacao: 'Comunicação', usuarios: 'Usuários e permissões', perfis: 'Perfis', recebimento: 'Recebimento', empresa: 'Organizador', aguardando: 'Aguardando aprovação', descobrir: 'Descobrir', bEvento: 'Evento', ingressos: 'Meus ingressos', perfil: 'Perfil', stEventos: 'Meus eventos', stCheckin: 'Portaria', kiosk: 'Totem', superOverview: 'Plataforma', recursos: 'Recursos habilitados', supers: 'Super usuários', auditoria: 'Auditoria', politica: 'Política de cobrança', taxasOrg: 'Taxa por organizador', aprovacao: 'Aprovação de organizadores', moderacao: 'Moderação', repasses: 'Repasses' };
   document.title = S.profile ? 'VEM · ' + (T[S.screen] || 'protótipo') : 'Entrar · VEM';
   if (keep) window.scrollTo(0, y);
 }
