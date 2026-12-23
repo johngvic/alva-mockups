@@ -245,6 +245,7 @@ function renderProto() {
    <span class="sw" role="switch" tabindex="0" aria-pressed="${!!p && p.state === 'paper'}" data-a="toggleFault"><i></i>Primeira impressora sem papel</span>
    <span class="sw" role="switch" tabindex="0" aria-pressed="${S.regOk}" data-a="toggleReg"><i></i>Print Agent vinculado no web</span>
    <button class="pb" data-a="moveStation" type="button">Simular: vinculado a outro computador</button>
+   <button class="pb" data-a="closeChurch" type="button">Simular: igreja encerrada</button>
    <button class="pb" data-a="toggleUpd" type="button">Atualização: ${S.protoUpd === 'none' ? 'em dia' : S.protoUpd === 'opt' ? 'nova versão' : 'obrigatória'}</button>
    <span class="grow"></span>
    <button class="pb" data-a="showInstall" type="button">Ver o instalador</button>
@@ -332,6 +333,13 @@ function setupView() {
   return `<div class="login">${heroHTML('Antes de imprimir, o computador é ligado a uma igreja e a um Print Agent. Assim ele sabe qual fila é a dele e quais modelos baixar.')}<div class="formwrap"><div class="form">${b}</div></div></div>`;
 }
 function blockedView() {
+  if (S.blockWhy === 'closed') {
+    const held = waiting().length + S.manual.length;
+    return `<div class="center"><div class="box" style="align-items:center;text-align:center"><div class="badmark">${ic('lock')}</div><h2>Igreja encerrada</h2>
+    <p class="note">Esta igreja não está mais ativa neste Alva. O computador tentou enviar o que estava na fila e parou. Para continuar, reconfigure o computador ou troque de igreja.</p>
+    ${held ? `<div class="banner info">${ic('lock')}<span>${plural(held, 'item retido', 'itens retidos')} neste computador. Nada é enviado nem impresso até reconfigurar ou trocar de igreja.</span></div>` : ''}
+    <div class="tb"><button class="btn pri lg" data-a="reconfig">Reconfigurar este computador</button><button class="btn lg" data-a="reconfig">Trocar de igreja</button></div></div></div>`;
+  }
   const moved = S.blockWhy === 'moved', s = S.term && station(S.term.code), where = s && s.inst ? s.inst.machine : 'outro computador';
   return `<div class="center"><div class="box" style="align-items:center;text-align:center"><div class="badmark">${ic('lock')}</div><h2>${moved ? 'Print Agent vinculado a outro computador' : 'Computador desvinculado'}</h2>
     <p class="note">${moved ? `O Print Agent <b class="mono">${esc(S.term.code)}</b> agora está em <b>${esc(where)}</b>. Este computador parou de buscar a fila.` : `No Alva Web, este computador foi desvinculado do Print Agent <b class="mono">${esc(S.term.code)}</b> (ou o cadastro foi excluído). Reconfigure para continuar.`}</p>
@@ -665,8 +673,10 @@ function eraseSent(j) { Object.assign(j, { erased: true, sent: true, title: 'Imp
 /* Envio igual ao do PDV: um processo dentro do programa manda sozinho, sem ninguém logado; o que falha fica na lista e é tentado de novo. */
 const pendingText = n => plural(n, 'check-in aguardando envio', 'check-ins aguardando envio');
 const sendable = () => S.manual.filter(r => !r.rejected);
+/* Igreja encerrada (PRT-P-304): o computador tentou enviar uma vez, parou e fica sem enviar nada até reconfigurar ou trocar de igreja. */
+const stopped = () => S.screen === 'blocked' && S.blockWhy === 'closed';
 function sendManual() {
-  if (!S.online || !sendable().length || S.sending) return;
+  if (!S.online || !sendable().length || S.sending || stopped()) return;
   S.sending = true;
   setTimeout(() => {
     S.sending = false;
@@ -693,7 +703,7 @@ function sendManual() {
 }
 function syncTick(manual) {
   S.nextAt = Date.now() + SYNC_S * 1000;
-  if (!S.term || S.quit || ['install', 'setup', 'sync'].includes(S.screen)) return;
+  if (!S.term || S.quit || stopped() || ['install', 'setup', 'sync'].includes(S.screen)) return;
   if (S.online && sendable().length) sendManual();
   else if (manual) toast(S.online ? 'ok' : 'warn', S.online ? 'Nada a enviar: tudo em dia.' : 'Sem internet: o programa continua tentando a cada ' + SYNC_S + ' s.');
 }
@@ -798,6 +808,13 @@ const A = {
     if (S.regOk && S.screen === 'blocked') S.screen = 'home';
     render();
   },
+  closeChurch() {
+    if (!S.term) return toast('warn', 'Configure o computador primeiro.');
+    S.regOk = false; S.blockWhy = 'closed';
+    logSync('Registro', false, 'Igreja encerrada (CHURCH_CLOSED): o computador tentou enviar a fila e parou');
+    if (!['install', 'setup'].includes(S.screen)) S.screen = 'blocked';
+    render();
+  },
   moveStation() {
     if (!S.term) return toast('warn', 'Configure o computador primeiro.');
     station(S.term.code).inst = { machine: 'RECEPCAO-KIDS-02', ip: '192.168.0.44', seen: 'agora' }; S.regOk = false; S.blockWhy = 'moved';
@@ -818,6 +835,7 @@ const A = {
   demo() { if (!S.term) seedDemo(); S.user = 'Operador Demo'; enterApp(); },
   logout() { S.screen = 'login'; render(); },
   reconfig() {
+    if (stopped()) { S.setup = { step: 'cred', user: '', church: (S.term && S.term.church) || 'sede', code: '', err: '', busy: false, backup: JSON.stringify(S.printers), cleared: false }; S.scan = null; S.screen = 'setup'; return render(); }
     if (waiting().length) return toast('bad', 'Há etiquetas na fila. Imprima ou cancele antes de reconfigurar.');
     if (S.manual.length) return toast('bad', 'Há ' + pendingText(S.manual.length) + '. Eles saem sozinhos com internet; reconfigure depois.');
     S.setup = { step: 'cred', user: '', church: (S.term && S.term.church) || 'sede', code: '', err: '', busy: false, backup: JSON.stringify(S.printers), cleared: false };
