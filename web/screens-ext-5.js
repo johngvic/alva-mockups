@@ -370,7 +370,7 @@ Object.assign(A,{eiPg:v=>{S.eipg=+v;const b=$('#eirows');if(b){b.innerHTML=eiRow
 /* ---------- Evento: tabela de inscrições ---------- */
 Object.assign(S,{rgq:'',rgf:'todos',rgt:'todos',rgpg:1});
 /* a compra tem dois estados: situação (Confirmada, Pendente, Cancelada) e pagamento (Pago, Pendente, Reembolso solicitado, Reembolsado) */
-const rgSit=r=>r.st==='cancelada'?stpill('var(--st-rec)','var(--st-rec-bg)','Cancelada'):r.pay==='pendente'?stpill('var(--st-sol)','var(--st-sol-bg)','Pendente'):stpill('var(--st-int)','var(--st-int-bg)','Confirmada');
+const rgSit=r=>r.st==='cancelada'?stpill('var(--st-rec)','var(--st-rec-bg)','Cancelada'):r.pay==='pendente'?stpill('var(--st-sol)','var(--st-sol-bg)','Aguardando pagamento'):stpill('var(--st-int)','var(--st-int-bg)','Confirmada');
 const rgPay=r=>r.pay==='pago'?stpill('var(--st-int)','var(--st-int-bg)','Pago'+(r.cm?' · '+cmLab(r.cm)+' (balcão)':'')):r.pay==='pendente'?stpill('var(--st-sol)','var(--st-sol-bg)','Pendente'):r.pay==='reembolso'?stpill('var(--st-sol)','var(--st-sol-bg)','Reembolso solicitado'):r.pay==='reembolsado'?stpill('var(--ink-muted)','var(--surface-2)','Reembolsado'):r.pay==='cancelado'?'<span class="soft">Sem cobrança</span>':'<span class="soft">Gratuita</span>';
 {const ev=EVTS.find(z=>z.paid&&z.regs.filter(r=>r.pay==='pago').length>2);if(ev){const p=ev.regs.filter(r=>r.pay==='pago');Object.assign(p[1],{st:'cancelada',pay:'reembolso'});Object.assign(p[2],{st:'cancelada',pay:'reembolsado'});}}
 function rgRows(e){const mny=evMoney(e),mt=e.tickets.length>1,q=norm(S.rgq),sig=[e.id,S.rgq,S.rgf,S.rgt].join('|');if(S.rgSig!==sig){S.rgSig=sig;S.rgpg=1;}

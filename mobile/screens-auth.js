@@ -19,8 +19,8 @@ V.welcome=()=>({sb:'var(--ink)',amb:'welcome',html:`<div class="wel">
    <button class="wbtn glow" data-a="go" data-v="login"><span class="wb-in">${ic('key',19,2)}Entrar com senha</span></button>
    <button class="wbtn sec" data-a="go" data-v="codeEmail"><span class="wb-in">${ic('mail',19,2)}Entrar com código por e-mail</span></button>
    <button class="wbtn sec" data-a="startSignup"><span class="wb-in">${ic('userplus',19,2)}Criar conta</span></button>
+   <button class="tlink" data-a="privacyPolicy">Política de privacidade</button>
   </div>
-  <p class="wel-legal"><button class="link" data-a="identityDocuments">Termos e privacidade</button></p>
  </div>`});
 V.terms=()=>({sb:'var(--ink)',html:flow({pct:90,body:`${head('','Aceitar termos','Há uma nova versão dos documentos. Confira antes de continuar.')}${mobileTermsList()}<p class="callout" id="identityRefusal" hidden>Sem aceitar os obrigatórios, o acesso permanece bloqueado. Reveja sua escolha ou saia.</p>`,dock:`<button class="btn primary block" id="identityAccept" data-a="identityAccept" disabled>Aceitar e continuar</button><button class="tlink" data-a="identityRefuse">Recusar obrigatórios</button><button class="tlink" data-a="identityExit">Sair</button>`})});
 /* termos da igreja: depois dos termos do Alva. São PDFs enviados pela Secretaria › Termos (uma lista; no protótipo do app, fixos).
@@ -44,7 +44,10 @@ const orgHas=T=>(ORG_ACC[T.k]||[]).some(a=>a.v>=T.from);
 const orgPending=()=>ORG_TERMS.some(T=>T.req&&!orgHas(T));
 const orgPendList=()=>ORG_TERMS.filter(T=>!orgHas(T)).sort((a,b)=>(b.req?1:0)-(a.req?1:0));
 /* a versão 1 do Termo da igreja não tinha a cláusula do ministério pastoral */
-const orgBody=(T,v)=>T.k==='volunt'?[['1. Serviço voluntário',ORG_CL[5][1]]]:v===1?ORG_CL.filter(c=>!c[0].startsWith('7.')).map(c=>[c[0].replace('8.','7.'),c[1]]):ORG_CL;
+/* política de privacidade geral do Alva: pública e só leitura (sem login, sem aceite). Fora de ORG_TERMS: nunca fica pendente. */
+const PRIV_POL={k:'priv',nome:'Política de privacidade',V:[{v:1,file:'politica-de-privacidade-v1.pdf',sz:'96 KB'}]};
+const PRIV_CL=[['1. Quais dados guardamos','Nome, contato, família e participação na igreja, para o cadastro, o cuidado pastoral, as escalas, os eventos e as obrigações legais.'],['2. Quem pode ver','A participação em uma igreja revela convicção religiosa, um dado sensível pela Lei Geral de Proteção de Dados (Lei 13.709/2018). Por isso só vê cada informação quem precisa dela.'],['3. Seus direitos','Você pode pedir acesso, correção, cópia ou exclusão dos seus dados em Privacidade e dados ou na Secretaria da igreja.']];
+const orgBody=(T,v)=>T.k==='priv'?PRIV_CL:T.k==='volunt'?[['1. Serviço voluntário',ORG_CL[5][1]]]:v===1?ORG_CL.filter(c=>!c[0].startsWith('7.')).map(c=>[c[0].replace('8.','7.'),c[1]]):ORG_CL;
 const orgSheet=(T,x)=>`<div class="trm-pdf"><div class="trm-bar"><span class="trm-badge">PDF</span><b>${esc(x.file)}</b><small>${x.sz}</small></div><div class="trm-pg"><h4>${esc(T.nome.toUpperCase())}</h4>${orgBody(T,x.v).map(([h,t])=>`<p><b>${h}</b><br>${t}</p>`).join('')}<p class="trm-foot">Versão ${x.v} · página 1 de 1</p></div></div>`;
 const orgAllReq=()=>$$('#sOrg [data-required="true"]').every(b=>b.getAttribute('aria-checked')==='true');
 /* o que a pessoa aceitou (todas as versões) e o que ainda falta, para Mais › Privacidade e dados */
@@ -125,9 +128,9 @@ V.signupForm=()=>{const p=S.prefill||{};return{sb:'var(--ink)',html:flow({pct:p.
   ${field({id:'sPhone',label:'Celular',type:'tel',ph:'(11) 91234-5678',ac:'tel',im:'tel',max:15,hint:'Com DDD. É por ele que o Alva reconhece você.'})}
   ${field({id:'sPass',label:'Senha',type:'password',ph:'Crie uma senha',ac:'new-password',reveal:true,hint:'Mínimo de 8 caracteres, com letras e números.'})}
   <div class="stack g2"><div class="bar" aria-hidden="true"><i id="pwBar" style="width:0"></i></div><span class="foot" id="pwTxt">Força da senha</span></div>
-  <div class="field" id="f-sTerms">${mobileTermsList()}</div>
+  <p class="foot" style="margin:0">Ao entrar você verá os termos para aceitar</p>
   </div>`,
- dock:`<button class="btn primary block" type="submit" id="identityCreate" disabled>Criar conta</button>`})};};
+ dock:`<button class="btn primary block" type="submit" id="identityCreate">Criar conta</button>`})};};
 
 const CH_META={sede:{g:'aurora',next:'Dom · 18h30',last:true,short:'Sede'},alpha:{g:'mar',next:'Dom · 10h',short:'Alphaville'},camp:{g:'lima',next:'Sáb · 19h30',short:'Campinas'}};
 V.church=()=>({sb:'var(--ink)',html:`${appHead(`<div class="row g4">${pavM(S.user.name,'ceu','lg')}<h1 class="big" style="margin:0">Olá, ${esc(S.user.first)}</h1></div>`)}

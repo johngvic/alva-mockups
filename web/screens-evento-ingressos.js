@@ -86,10 +86,10 @@ rgDlg=function(e,rid){
    ${tkt?`<div><dt>Ingresso</dt><dd>${esc(tkt.n)}</dd></div>`:''}
    ${mny?`<div><dt>Situação</dt><dd>${rgSit(r)}</dd></div><div><dt>Pagamento</dt><dd>${rgPay(r)}</dd></div><div><dt>Total</dt><dd class="mono">${tot?brl(tot):r.pay==='—'?'—':'Bolsa integral'}${r.vch?` <span class="vtag mono">${ic('ticket',11)}${esc(r.vch)}</span>`:''}</dd></div>`:''}</dl>
   <div class="sh" style="margin:20px 0 10px"><span class="fl">Ingressos e compras</span><span class="who">${e.checkin==='off'?'check-in desabilitado':`${done} de ${tk.length} com check-in`}</span></div>
-  ${blocked?`<div class="rgwarn">${ic('alert',14,2)}O check-in libera quando o pagamento for confirmado.</div>`:''}
+  ${blocked?payWait(r.n.split(' ')[0],'O check-in libera quando o pagamento for confirmado.'):''}
   <div class="tks">${tk.map(t=>{const c=r.ck[t.k],alt=t.tag==='Compra'||t.tag==='Incluso';return `<div class="tk ${c?'in':''}"><div class="tkl"><div class="tk1"><b>${esc(t.n)}</b><span class="stp" style="--c:${alt?'var(--st-ace)':'var(--st-int)'};--b:${alt?'var(--st-ace-bg)':'var(--st-int-bg)'}"><i></i>${t.tag}</span>${t.price?`<span class="mono who">${brl(t.price)}</span>`:''}</div>${t.code?`<span class="mono tkc">${t.code}</span>`:''}</div>
    ${e.checkin==='off'?'':c?`<button class="tks-st ok" data-a="rgCk" data-v="${r.id}|${t.k}" title="Desfazer check-in">${ic('check',13,2.6)}Entrou às ${c}</button>`:`<button class="tks-st" data-a="rgCk" data-v="${r.id}|${t.k}" ${blocked?'disabled':''}>Aguardando · fazer check-in</button>`}</div>`;}).join('')}</div>
-  <div class="dfoot" style="justify-content:space-between;margin-top:18px">${mny&&r.pay==='pendente'?`<button class="btn sec" data-a="rgLinkD" data-v="${r.id}">${ic('mail',15)}Reenviar link</button>`:'<span></span>'}<button class="btn sec" data-a="closeDlg">Fechar</button></div>`,'');
+  <div class="dfoot" style="justify-content:space-between;margin-top:18px"><span></span><button class="btn sec" data-a="closeDlg">Fechar</button></div>`,'');
 };
 
 /* ---------- vouchers: o mesmo bloco no evento (vários ingressos) e na turma do Ensino ----------
@@ -173,7 +173,11 @@ function regTotHtml(e,c){
  if(c.add)rows.push(`<span>${c.adds.length} ${c.adds.length===1?'compra adicional':'compras adicionais'}</span><b>${brl(c.add)}</b>`);
  return `<div class="tg-tot">${rows.map(r=>`<div>${r}</div>`).join('')}<div class="tt"><span>Total</span><b>${c.tot?brl(c.tot):'Gratuito'}</b></div></div>`;
 }
+/* Aguardando pagamento (FND-M-45): o MESMO bloco na ficha do pedido de Eventos, Loja, Ensino e Doações. O link do provedor já foi por e-mail; "Ir para o pagamento" abre o mesmo link; "Reenviar link" é de quem tem Editar ou Admin no módulo (estas telas já são só dessa equipe) */
+const payWait=(who,extra)=>`<div class="rgwarn" style="align-items:flex-start;margin:14px 0 10px">${ic('alert',14,2)}<span><b>Aguardando pagamento.</b> Enviamos o link de pagamento para o e-mail do comprador.${extra?' '+esc(extra):''}</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-a="payGo">Ir para o pagamento</button><button type="button" class="btn sec" data-a="payResend" data-v="${esc(who)}">${ic('mail',15)}Reenviar link</button></div>`;
 Object.assign(A,{
+ payGo:()=>toast('Abrindo a página de pagamento do provedor (a forma de pagar é escolhida lá)'),
+ payResend:v=>toast(`Link de pagamento reenviado para ${v}`),
  tkNew:()=>tkDlg(),
  tkEdit:(v,b,x)=>{if(x&&x.target.closest('.hact'))return;closePops();tkDlg(v);},
  tkMenu:v=>{const p=$('#tgPop-'+v);closePops(p);p.classList.toggle('open');},

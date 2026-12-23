@@ -192,7 +192,7 @@ const head=(eb,title,lede)=>`<div>${eb?`<p class="eb2" style="margin-bottom:10px
 function bigField(o){return `<div class="bigin" id="f-${o.id}">${o.label?`<label class="eb2" for="${o.id}">${o.label}</label>`:''}<div class="bigwrap"><input id="${o.id}" type="${o.type||'text'}" placeholder="${esc(o.ph||'')}" value="${esc(o.val||'')}" ${o.ac?`autocomplete="${o.ac}"`:''} ${o.im?`inputmode="${o.im}"`:''} ${o.max?`maxlength="${o.max}"`:''} aria-label="${esc(o.label||o.ph||'')}">${o.reveal?`<button type="button" class="eyebtn" data-a="reveal" data-v="${o.id}" aria-label="Mostrar senha" aria-pressed="false">${ic('eye',22,1.75)}</button>`:''}</div><span class="hint" data-hint="${esc(o.hint||'')}">${esc(o.hint||'')}</span></div>`;}
 const privacy=`<p class="privacy">${ic('lock',16,1.75)}<span>Usamos esse dado apenas para localizar seu cadastro. Nada é alterado nesta etapa.</span></p>`;
 
-const IDENTITY_TERMS=[{id:'alva',source:'VEM',title:'Termos de uso e privacidade',version:'2.0',required:true},{id:'product',source:'VEM',title:'Termos de compra de ingressos',version:'1.1',required:true},{id:'news',source:'VEM',title:'Receber novidades de eventos',version:'1.0',required:false}];
+const IDENTITY_TERMS=[{id:'alva',source:'VEM',title:'Termos de uso do VEM',version:'2.0',required:true},{id:'product',source:'VEM',title:'Termos de compra de ingressos',version:'1.1',required:true},{id:'news',source:'VEM',title:'Receber novidades de eventos',version:'1.0',required:false}];
 function mobileTermsList(accept=true){return `<div class="stack g4" id="sTerms">${[true,false].map(required=>`<div class="stack g3"><h3 class="t3">${required?'Obrigatórios':'Opcionais'}</h3>${IDENTITY_TERMS.filter(d=>d.required===required).map(d=>`<div class="stack g2"><div class="row between g3"><span class="callout">${d.title}<small class="foot" style="display:block">${d.source} · versão ${d.version}</small></span>${accept?`<button type="button" class="switch" role="switch" aria-checked="false" aria-label="Aceitar ${d.title}" data-a="identityTerm" data-required="${d.required}"></button>`:''}</div><a class="link" href="/terms-demo.html#${d.id}" target="_blank" rel="noopener">Ler documento</a></div>`).join('')}</div>`).join('')}<span class="hint"></span></div>`;}
 const mobileTermsAccepted=()=>$$('#sTerms [data-required="true"]').every(b=>b.getAttribute('aria-checked')==='true');
 V.welcome=()=>({sb:'var(--ink)',amb:'welcome',html:`<div class="wel">
@@ -205,14 +205,14 @@ V.welcome=()=>({sb:'var(--ink)',amb:'welcome',html:`<div class="wel">
    <button class="wbtn sec" data-a="go" data-v="codeEmail"><span class="wb-in">${ic('mail',19,2)}Entrar com código por e-mail</span></button>
    <button class="wbtn sec" data-a="startSignup"><span class="wb-in">${ic('userplus',19,2)}Criar conta</span></button>
   </div>
-  <p class="wel-legal"><button class="link" data-a="guest">Explorar eventos sem conta</button><span aria-hidden="true"> · </span><button class="link" data-a="staffEntry">Sou da equipe de um evento</button></p>
+  <p class="wel-legal"><button class="link" data-a="guest">Explorar eventos sem conta</button><span aria-hidden="true"> · </span><button class="link" data-a="staffEntry">Sou da equipe de um evento</button><span aria-hidden="true"> · </span><button class="link" data-a="privacyOpen">Política de privacidade</button></p>
  </div>`});
 V.terms=()=>({sb:'var(--ink)',html:flow({pct:90,body:`${head('','Aceitar termos','Há uma nova versão dos documentos. Confira antes de continuar.')}${mobileTermsList()}<p class="callout" id="identityRefusal" hidden>Sem aceitar os obrigatórios, o acesso permanece bloqueado. Reveja sua escolha ou saia.</p>`,dock:`<button class="btn primary block" id="identityAccept" data-a="identityAccept" disabled>Aceitar e continuar</button><button class="tlink" data-a="identityRefuse">Recusar obrigatórios</button><button class="tlink" data-a="identityExit">Sair</button>`})});
 V.login=()=>({sb:'var(--ink)',html:flow({pct:50,form:'login',
- body:`${head('Entrar com senha','Bem-vindo de volta','Acesse sua conta para comprar e ver seus ingressos.')}
+ body:`${head(S.created?'Conta criada':'Entrar com senha',S.created?'Conta criada. Entre para continuar':'Bem-vindo de volta',S.created?'Use o e-mail e a senha que você acabou de criar. Depois do login, você confere os termos do VEM.':'Acesse sua conta para comprar e ver seus ingressos.')}
   <div class="stack g4">${bigField({id:'lEmail',label:'E-mail',type:'email',ph:'seu@email.com',val:S.email,ac:'email',im:'email'})}
   ${bigField({id:'lPass',label:'Senha',type:'password',ph:'Sua senha',ac:'current-password',reveal:true})}
-  <div class="row" style="margin-top:-6px;justify-content:flex-end"><button type="button" class="link" data-a="forgot">Esqueci minha senha</button></div></div>`,
+  <div class="row" style="margin-top:-6px;justify-content:flex-end"><button type="button" class="link" data-a="forgot">Esqueci minha senha</button></div><div class="row" style="margin-top:-6px;justify-content:center"><button type="button" class="link" data-a="privacyOpen">Política de privacidade</button></div></div>`,
  dock:`<button class="btn primary block" type="submit">Entrar</button><button type="button" class="tlink" data-a="go" data-v="codeEmail">Prefiro receber um código</button>`})});
 
 V.codeEmail=()=>({sb:'var(--ink)',html:flow({pct:35,form:'sendCode',
@@ -234,9 +234,9 @@ V.signupForm=()=>{const p=S.prefill||{};return{sb:'var(--ink)',html:flow({pct:p.
   ${field({id:'sEmail',label:'E-mail',type:'email',ph:'seu@email.com',val:p.email||'',ac:'email',im:'email'})}
   ${field({id:'sPass',label:'Senha',type:'password',ph:'Crie uma senha',ac:'new-password',reveal:true,hint:'Mínimo de 8 caracteres, com letras e números.'})}
   <div class="stack g2"><div class="bar" aria-hidden="true"><i id="pwBar" style="width:0"></i></div><span class="foot" id="pwTxt">Força da senha</span></div>
-  <div class="field" id="f-sTerms">${mobileTermsList()}</div>
+  <p class="foot" style="margin:0">Ao criar a conta, você confere e aceita os termos do VEM no primeiro login. <button type="button" class="link" data-a="privacyOpen">Política de privacidade</button></p>
   </div>`,
- dock:`<button class="btn primary block" type="submit" id="identityCreate" disabled>Criar conta</button>`})};};
+ dock:`<button class="btn primary block" type="submit" id="identityCreate">Criar conta</button>`})};};
 
 
 function forgotSheet(){sheet(`<form class="stack g5" data-submit="forgotSend" novalidate><div class="stack g2"><h3 class="t2">Redefinir senha</h3><p class="callout">Enviamos um botão e um código para criar sua nova senha. Botão e código válidos por 1 hora.</p></div>${field({id:'fEmail',label:'E-mail',type:'email',ph:'seu@email.com',val:val('lEmail')||S.email,im:'email'})}<button class="btn primary block" type="submit">Continuar</button></form>`);}
@@ -315,6 +315,9 @@ function tabIndicator(){const bar=$('.tabbar');if(!bar)return;const act=$('.tab[
 
 
 const A={
+ privacyOpen:()=>sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${LEGAL.privacidade[0]}</h3><p class="foot" style="margin:0">Documento público, só para leitura. Texto de exemplo.</p></div><div class="stack g3"><p class="body">${LEGAL.privacidade[1]}</p><p class="body"><b>Quem vê seus dados.</b> A equipe do evento em que você se inscreveu vê o seu nome e o status do ingresso. O organizador vê os dados que o evento pede.</p><p class="body"><b>Pagamento.</b> O VEM não guarda os dados do seu cartão: o pagamento é feito no ambiente do provedor.</p><p class="body"><b>Seus direitos.</b> Você pode pedir cópia, correção ou exclusão dos seus dados em ajuda@vem.app.</p></div><button class="btn primary block" data-a="closeSheet">Voltar</button></div>`),
+ identityRefuse:()=>{const m=$('#identityRefusal');if(m)m.hidden=false;},
+ identityExit:()=>{S.authKind=null;S.resume=null;A.toWelcome();},
  identityDocuments:()=>sheet(`<div class="stack g4"><h3 class="t2">Termos e privacidade</h3>${mobileTermsList(false)}<button class="btn primary block" data-a="closeSheet">Fechar</button></div>`),
  identityTerm:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');const b=$('#identityCreate')||$('#identityAccept');if(b)b.disabled=!mobileTermsAccepted();const msg=$('#identityRefusal');if(msg&&mobileTermsAccepted())msg.hidden=true;},
  reveal:(v,el)=>{const i=$('#'+v);const show=i.type==='password';i.type=show?'text':'password';el.innerHTML=ic(show?'eyeOff':'eye',el.closest('.bigwrap')?22:20,1.75);el.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');el.setAttribute('aria-pressed',show);const n=i.value.length;i.focus();try{i.setSelectionRange(n,n)}catch(_){}},
@@ -372,11 +375,23 @@ function go(s,opt={}){if(opt.replace)S.hist=[];else S.hist.push(S.screen);S.scre
 function back(){S.screen=S.hist.pop()||(S.role==='equipe'?'staffHome':S.role==='visitante'&&S.screen!=='home'?'home':'home');$('#overlay').innerHTML='';render('back');}
 function softRender(){const sc=$('#scr');const top=sc?sc.scrollTop:0;render('none');const n=$('#scr');if(n)n.scrollTop=top;}
 /* depois de entrar: equipe vai para o check-in; comprador para o Descobrir */
+const TERMS_VER='2.0/1.1';
 function afterAuth(kind){
  const em=(S.email||'').toLowerCase();
+ S.created=false;
+ /* termos pendentes: ninguém entra logado sem aceitar a versão vigente dos termos do VEM */
+ S.termsBy=S.termsBy||{};
+ if(S.termsBy[em]!==TERMS_VER){S.authKind=kind||'';S.hist=[];S.screen='terms';$('#overlay').innerHTML='';render();return;}
+ finishAuth(kind);
+}
+function finishAuth(kind){
+ const em=(S.email||'').toLowerCase();
  if(em===D.STAFF_ME.e.toLowerCase()||S.role==='equipe'||S.entryStaff){S.role='equipe';S.user={first:D.STAFF_ME.n.split(' ')[0],name:D.STAFF_ME.n};}
- else{S.role='comprador';if(kind!=='signup'||!S.user||!S.user.name)S.user={first:'Ana',name:D.BUYER.n};}
- S.entryStaff=false;S.hist=[];S.screen=S.role==='equipe'?'staffHome':'home';$('#overlay').innerHTML='';render();
+ else{S.role='comprador';if(S.signedUp&&S.signedUp.e===em)S.user=S.signedUp.u;else S.user={first:'Ana',name:D.BUYER.n};}
+ S.entryStaff=false;S.hist=[];S.screen=S.role==='equipe'?'staffHome':'home';
+ /* volta ao ponto da compra: o carrinho (S.rg) foi mantido */
+ if(S.resume&&S.role==='comprador'&&S.rg&&S.ev){S.hist=['evento'];S.screen='comprar';}
+ S.resume=null;$('#overlay').innerHTML='';render();
  toast('success','Bem-vindo(a)!',S.user.name);
 }
 function setRole(r){
@@ -390,13 +405,13 @@ function setRole(r){
 Object.assign(A,{
  go:v=>go(v),back,
  tab:v=>{closeSheet();if(S.role==='visitante'&&v==='ingressos'){}if(S.screen===v)return;S.hist=[];S.screen=v;render('tab');},
- guest:()=>{S.role='visitante';S.hist=[];S.screen='home';render();},
+ guest:()=>{S.role='visitante';S.resume=null;S.hist=[];S.screen='home';render();},
  toWelcome:()=>{closeSheet();S.hist=[];S.screen='welcome';render('back');},
  staffEntry:()=>{S.entryStaff=true;go('login');setTimeout(()=>{const e=$('#lEmail');if(e)e.value=D.STAFF_ME.e;},0);toast('info','Entrada da equipe','Use o e-mail que o organizador cadastrou.');},
  startSignup:()=>{S.prefill=null;go('signupForm');},
  logout:()=>{closeSheet();S.role='visitante';S.user={first:'Ana',name:D.BUYER.n};S.hist=[];S.screen='welcome';render('back');toast('info','Você saiu da conta','');},
  logoutAsk:()=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Sair da conta?</h3><p class="body">Você vai precisar entrar de novo para ver seus ingressos e QR Codes.</p></div><div class="stack g3"><button class="btn danger block" data-a="logout">Sair da conta</button><button class="btn secondary block" data-a="closeSheet">Cancelar</button></div></div>`),
- identityAccept:()=>afterAuth('signup'),
+ identityAccept:()=>{const k=S.authKind;S.termsBy=S.termsBy||{};S.termsBy[(S.email||'').toLowerCase()]=TERMS_VER;S.authKind=null;finishAuth(k);},
  soon:v=>toast('info',v||'Em breve','Disponível na versão final do app.'),
  copy:v=>toast('success','Copiado',v||'')
 });
@@ -410,15 +425,14 @@ Object.assign(F,{
  async sendCode(f){const e=val('cEmail');if(!e){setErr('cEmail','Informe seu e-mail.');return;}if(!EMAIL_RE.test(e)){setErr('cEmail','Digite um e-mail válido, como nome@email.com.');return;}
   await busy($('button[type=submit]',f),1000);S.email=e;S.otpCtx='login';S.su.att=5;S.su.expAt=Date.now()+15*60000;
   toast('success','Código enviado','Confira a caixa de entrada de '+e+'.');go('otp');},
- async createAccount(f){let ok=true;const n=val('sNome'),s=val('sSobre'),e=val('sEmail'),p=$('#sPass').value,t=mobileTermsAccepted();
+ async createAccount(f){let ok=true;const n=val('sNome'),s=val('sSobre'),e=val('sEmail'),p=$('#sPass').value;
   if(!n){setErr('sNome','Informe seu nome.');ok=false;}
   if(!s){setErr('sSobre','Informe seu sobrenome.');ok=false;}
   if(!e){setErr('sEmail','Informe seu e-mail.');ok=false;}else if(!EMAIL_RE.test(e)){setErr('sEmail','Digite um e-mail válido, como nome@email.com.');ok=false;}else if(e.toLowerCase()==='teste@example.org'){setErr('sEmail','Este e-mail já tem conta. Volte e entre com ele.');ok=false;}
   if(!p){setErr('sPass','Crie uma senha.');ok=false;}else if(p.length<8||!/[a-z]/i.test(p)||!/\d/.test(p)){setErr('sPass','Use 8 caracteres ou mais, com letras e números.');ok=false;}
-  if(!t){setErr('sTerms','Aceite os termos para continuar.');ok=false;}
   if(!ok){toast('error','Revise os campos destacados','');return;}
-  await busy($('button[type=submit]',f),1300,null,'Conta criada');S.user={first:n,name:n+' '+s};S.email=e;S.otpCtx='signup';S.su.email=e;S.su.att=5;S.su.expAt=Date.now()+15*60000;
-  toast('success','Código enviado','Confirme o e-mail '+e+' para ativar a conta.');go('otp');}
+  await busy($('button[type=submit]',f),1300,null,'Conta criada');S.user={first:n,name:n+' '+s};S.signedUp={e:e.toLowerCase(),u:S.user};S.email=e;S.created=true;S.hist=['welcome'];S.screen='login';render();
+  toast('success','Conta criada','Entre para continuar.');}
 });
 
 
@@ -455,6 +469,7 @@ V.home=()=>{
   ${pend?`<div class="pad" style="margin-top:-8px"><button class="pendpill" data-a="tab" data-v="ingressos"><span class="pcount">${pend}</span><span class="grow">${pend>1?pend+' pagamentos aguardando':'1 pagamento aguardando'}</span>${ic('chevR',16,2.25)}</button></div>`:''}
   ${!S.q&&S.cat==='Todos'&&ban.length?`<div class="carousel" id="car">${ban.map(slide).join('')}</div>`:''}
   <section class="stack g3 pad"><div class="row between"><h2 class="t2">${S.q||S.cat!=='Todos'?l.length+(l.length===1?' evento':' eventos'):'Próximos eventos'}</h2></div>${l.length?`<div class="list">${l.map(evRow).join('')}</div>`:'<p class="foot" style="text-align:center;padding:24px 0">Nenhum evento encontrado. Tente outra busca.</p>'}</section>
+  <p class="foot pad" style="text-align:center;margin:0"><button class="link" data-a="privacyOpen">Política de privacidade</button></p>
  </div>`};};
 Object.assign(A,{cat:v=>{S.cat=v;softRender();},mt:v=>{S.mt=v;softRender();}});
 
@@ -479,7 +494,7 @@ Object.assign(A,{
  evento:v=>{S.ev=v;initRg(evs(v));go('evento');const sc=$('#scr');if(sc)sc.scrollTop=0;},
  evTk:v=>{const g=S.rg,t=D.tkOf(evs(g.ev),v);g.tk=v;g.buy=g.buy.filter(id=>!t.incl.includes(id));softRender();},
  shareEv:()=>toast('success','Link copiado','vem.app/e/'+S.ev),
- comprar:()=>{if(S.role==='visitante'){sheet(`<div class="stack g5" style="align-items:center;text-align:center"><span class="iconbox" style="${tone('ceu')}">${ic('user',24)}</span><div class="stack g2"><h3 class="t2">Entre para comprar</h3><p class="body">Seu ingresso e os QR Codes ficam guardados na sua conta.</p></div><button class="btn primary block" data-a="toWelcome">Entrar</button><button class="tlink" data-a="closeSheet">Agora não</button></div>`);return;}
+ comprar:()=>{if(S.role==='visitante'){sheet(`<div class="stack g5" style="align-items:center;text-align:center"><span class="iconbox" style="${tone('ceu')}">${ic('user',24)}</span><div class="stack g2"><h3 class="t2">Entre para comprar</h3><p class="body">Seu ingresso e os QR Codes ficam guardados na sua conta.</p></div><button class="btn primary block" data-a="toWelcome">Entrar</button><button class="tlink" data-a="closeSheet">Agora não</button></div>`);S.resume='comprar';return;}
   S.rg.buy=S.rg.buy||[];go('comprar');}
 });
 
@@ -498,7 +513,7 @@ V.comprar=()=>{const c=rgCalc(),g=S.rg,{e,t}=c,tks=e.tickets.filter(x=>!x.off);
   <div class="kv"><div class="kr"><span>${esc(t.n)}</span><span>${t.price?money(t.price):'Grátis'}</span></div>${c.disc?`<div class="kr"><span>Voucher ${esc(c.c.code)}</span><span>− ${money(c.disc)}</span></div>`:''}${c.add?`<div class="kr"><span>${c.adds.length} ${c.adds.length===1?'compra adicional':'compras adicionais'}</span><span>${money(c.add)}</span></div>`:''}${c.extra.map(x=>`<div class="kr stack2"><span>${esc(x.e.t)} · ${esc(x.t.n)}</span><span>${x.base?money(x.base):'Grátis'}</span></div>`).join('')}${c.svc?`<div class="kr"><span>Taxa de serviço</span><span>${money(c.svc)}</span></div>`:''}<div class="kr"><span style="color:var(--ink);font-weight:600">Total</span><span>${c.total?money(c.total):'Grátis'}</span></div></div>
   ${c.svc?`<button type="button" class="tlink" style="align-self:flex-start" data-a="svcHelp">O que é a taxa de serviço?</button>`:''}
   <div class="svc-note"><span>${ic('receipt',16,2)}</span><div><b>Reembolso deste evento</b><span>${esc(D.refundTxt(e))}</span></div></div>
-  <div class="card row between g3" style="padding:12px 16px;border-radius:var(--r-md);align-items:center"><span class="callout">Li e aceito os termos do VEM e a política de reembolso<button type="button" class="tlink" style="padding:4px 0 0;display:block" data-a="vemTermsOpen">Ler os termos do VEM</button></span><button type="button" class="switch" role="switch" aria-checked="${!!S.vemTerms}" aria-label="Aceitar os termos do VEM" data-a="rgTerms"></button></div>
+  <p class="foot" style="margin:0">Você já aceitou os termos do VEM ao entrar. Vale a política de reembolso deste evento, acima. <button type="button" class="tlink" style="padding:0;display:inline" data-a="vemTermsOpen">Ler os termos do VEM</button></p>
   <button class="btn primary block" data-a="rgGo">${c.total?'Ir para o pagamento · '+money(c.total):'Confirmar inscrição'}</button>
   <p class="foot" style="text-align:center">${c.total?'Sua vaga fica reservada por 30 minutos. Os códigos são liberados quando o pagamento confirmar.':'Seus códigos aparecem em Ingressos.'}</p>`);};
 function rgPaySheet(c,onPaid){const total=c.total,brk=`<div class="kv"><div class="kr"><span>Ingressos e compras</span><span>${money(c.sub)}</span></div>${c.svc?`<div class="kr"><span>Taxa de serviço</span><span>${money(c.svc)}</span></div>`:''}<div class="kr"><span style="color:var(--ink);font-weight:600">Total</span><span>${money(total)}</span></div></div><p class="foot" style="margin:0">${esc(D.refundTxt(c.e))}</p>`;
@@ -518,13 +533,12 @@ Object.assign(A,{
   const why=couponOk(c,D.BUYER.e);if(why){g.cpTxt=code;toast('error',why,'Confira o código e tente de novo.');return;}
   g.cp=c.code;g.cpTxt='';softRender();toast('success','Voucher aplicado','O desconto já está no total.');},
  cpClear:()=>{S.rg.cp='';softRender();},
- rgTerms:(v,el)=>{S.vemTerms=!S.vemTerms;el.setAttribute('aria-checked',String(!!S.vemTerms));},
  vemTermsOpen:()=>A.subSheet('termosVem'),
  svcHelp:()=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">O que é a taxa de serviço?</h3><p class="body">É a taxa do VEM pelo uso da plataforma: inscrição segura, QR Code de cada ingresso, atendimento e envio do valor ao organizador.</p><p class="body">Ela aparece separada do preço quando o organizador escolhe repassá-la ao comprador. Ingresso gratuito não tem taxa.</p></div><button class="btn primary block" data-a="closeSheet">Entendi</button></div>`),
  rgMore:()=>{const g=S.rg,e=evs(g.ev),l=D.EVENTS.filter(x=>x.id!==e.id&&x.st==='publicado'&&D.listed(x)&&!D.onHold(x)&&!D.isPast(x)&&D.evLeft(x)>0);sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">Adicionar outro evento</h3><p class="callout">Cada compra é de um só organizador: ${esc(orgN(e))}. Eventos de outros organizadores precisam de outra compra.</p></div><div class="list">${l.map(x=>{const t=x.tickets.find(y=>!y.off&&D.tkLeft(x,y)!==0);return t?`<button class="item" data-a="rgMoreAdd" data-v="${x.id}|${t.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(x.t)}</span><span class="it-sub">${esc(orgN(x))} · ${D.whenOf(x)}${x.org===e.org?'':' · outro organizador'}</span></span><b>${t.price?money(t.price):'Grátis'}</b></button>`:'';}).join('')||'<p class="foot">Nenhum outro evento aberto agora.</p>'}</div><button class="btn secondary block" data-a="closeSheet">Fechar</button></div>`);},
  rgMoreAdd:v=>{const [id,tk]=v.split('|'),g=S.rg,e=evs(g.ev),x=evs(id);if(x.org!==e.org){sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Não dá para misturar organizadores</h3><p class="body">Esta compra é de <b>${esc(orgN(e))}</b> e <b>${esc(x.t)}</b> é de <b>${esc(orgN(x))}</b>. Cada finalização de compra é de um só organizador. Conclua esta compra e depois faça outra para o evento de ${esc(orgN(x))}.</p></div><button class="btn primary block" data-a="closeSheet">Entendi</button></div>`);return;}g.extra=g.extra||[];if(g.extra.some(y=>y.ev===id)){closeSheet();toast('info','Já está na compra','Esse evento já foi adicionado.');return;}g.extra.push({ev:id,tk});closeSheet();softRender();toast('success','Evento adicionado','Ele entra no total desta compra.');},
  rgMoreDel:v=>{S.rg.extra.splice(+v,1);softRender();},
- rgGo:()=>{const g=S.rg;if(!S.vemTerms){toast('error','Aceite os termos do VEM','Marque o aceite dos termos e da política de reembolso para continuar.');return;}if(g.other){g.pn=val('pn')||g.pn;g.pe=val('pe')||g.pe;let ok=true;if(!g.pn.trim()){setErr('pn','Informe o nome da pessoa.');ok=false;}if(!EMAIL_RE.test(g.pe)){setErr('pe','Digite um e-mail válido.');ok=false;}if(!ok)return;}
+ rgGo:()=>{const g=S.rg;if(g.other){g.pn=val('pn')||g.pn;g.pe=val('pe')||g.pe;let ok=true;if(!g.pn.trim()){setErr('pn','Informe o nome da pessoa.');ok=false;}if(!EMAIL_RE.test(g.pe)){setErr('pe','Digite um e-mail válido.');ok=false;}if(!ok)return;}
   const c=rgCalc();if(!c.total){rgPlace();return;}rgPaySheet(c,rgPlace);},
  ordCancel:v=>{const o=D.ORDERS.find(x=>x.id===v),e=evs(o.ev),ci=D.cancelInfo(e,o);if(ci.k!=='pode')return;
   const rows=ci.free?[['Valor','Grátis, sem reembolso']]:[['Política do evento',D.refundTxtO(e,o)],...(D.verTxt(e,o)?[['Versão',D.verTxt(e,o)+': vale a política dessa versão']]:[]),['Prazo','Até '+D.dBR(ci.by)+'. Hoje ainda está dentro do prazo'],['Valor a reembolsar',ci.valor?money(ci.valor)+', integral, na mesma forma de pagamento usada no provedor':'Nada foi cobrado, então não há reembolso']];
@@ -570,11 +584,11 @@ V.perfil=()=>{
  <div class="pad stack g8" style="padding-top:16px">
   ${st?grp('Equipe',row('Meus eventos','staffHome',D.STAFF_ME.events.length+' atribuídos')+row('PIN do totem','pin','Só a coordenação define'))+grp('Você',row('Meus dados','meusDados','')+row('Notificações','notifs',''))
    :grp('Você',row('Meus dados','meusDados','')+row('Notificações','notifs',''))+grp('Seus ingressos',row('Meus ingressos','ingressos',D.MY().length+' no total',pend>0))}
-  ${grp('Sobre o VEM',row('Ajuda e contato','ajuda','')+row('Termos e privacidade','termosVem',''))}
+  ${grp('Sobre o VEM',row('Ajuda e contato','ajuda','')+row('Termos do VEM','termosVem','')+row('Política de privacidade','privacidade',''))}
   <section class="stack g3"><button class="btn danger block md" data-a="logoutAsk">Sair da conta</button><p class="foot" style="text-align:center;margin:4px 0 0">vem v1.0.0 · um produto Alva</p></section>
  </div>`};};
-Object.assign(A,{sub:v=>{if(v==='staffHome'||v==='ingressos'){A.tab(v);return;}if(['ajuda','termosVem','pin'].includes(v)){A.subSheet(v);return;}go(v);},
- subSheet:v=>{const T={ajuda:['Ajuda e contato','Fale com o suporte do VEM pelo e-mail ajuda@vem.app ou pelo WhatsApp (11) 4000-1234, de segunda a sexta, das 9h às 18h.'],termosVem:['Termos do VEM','Resumo de demonstração dos documentos do VEM, separados dos do Alva: termos de uso e privacidade (versão 2.0) e termos de compra de ingressos (versão 1.1), com a taxa de serviço e o reembolso. O VEM guarda só os dados necessários para a compra e para a entrada no evento. A política de reembolso de cada evento aparece antes de pagar.'],pin:['PIN do totem','O PIN de 4 dígitos é definido pela coordenação do evento. No protótipo é 1234.']}[v];sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${T[0]}</h3><p class="body">${T[1]}</p></div><button class="btn primary block" data-a="closeSheet">Entendi</button></div>`);}});
+Object.assign(A,{sub:v=>{if(v==='staffHome'||v==='ingressos'){A.tab(v);return;}if(v==='privacidade'){A.privacyOpen();return;}if(['ajuda','termosVem','pin'].includes(v)){A.subSheet(v);return;}go(v);},
+ subSheet:v=>{const T={ajuda:['Ajuda e contato','Fale com o suporte do VEM pelo e-mail ajuda@vem.app ou pelo WhatsApp (11) 4000-1234, de segunda a sexta, das 9h às 18h.'],termosVem:['Termos do VEM','Resumo de demonstração dos documentos do VEM, separados dos do Alva: termos de uso (versão 2.0) e termos de compra de ingressos (versão 1.1), com a taxa de serviço e o reembolso. Você aceita depois de entrar. A política de privacidade é pública e só de leitura. A política de reembolso de cada evento aparece antes de pagar.'],pin:['PIN do totem','O PIN de 4 dígitos é definido pela coordenação do evento. No protótipo é 1234.']}[v];sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${T[0]}</h3><p class="body">${T[1]}</p></div><button class="btn primary block" data-a="closeSheet">Entendi</button></div>`);}});
 
 V.meusDados=()=>sub('Meus dados','Usamos para emitir o ingresso e avisar sobre o evento.',`<form class="stack g5" data-submit="saveMe" novalidate>
   ${field({id:'mNome',label:'Nome completo',val:S.me.nome,ac:'name'})}${field({id:'mEmail',label:'E-mail',type:'email',val:S.me.email,ac:'email',im:'email',hint:'Os ingressos são enviados para este e-mail.'})}

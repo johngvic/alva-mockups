@@ -41,7 +41,7 @@ S.ens={t:'manha',m:'x1',who:['me'],vc:'',vcTxt:'',ult:null,prova:'p3',resp:{}};
 const ensTurmaOf=()=>ensTurmas.find(x=>x.id===S.ens.t)||ensTurmas[0];
 const ensMeuOf=()=>ensMeus.find(x=>x.id===S.ens.m)||ensMeus[0];
 const ensPer=t=>t.ini+' a '+t.fim;
-const ensPagoSt=p=>p?ST2('ok','Pago'):ST2('warn','Não pago');
+const ensPagoSt=p=>p?ST2('ok','Pago'):ST2('warn','Aguardando pagamento');
 const ensFaixaTxt='A partir de 2 pessoas, 10% de desconto. A partir de 4, 15%.';
 
 V.ensino=()=>sub('Cursos e turmas','Ensino da igreja',`
@@ -169,7 +169,7 @@ const ensEncOf=v=>{const [id,i]=v.split('|');return ensMeus.find(x=>x.id===id).e
 V.ensMeu=()=>{const m=ensMeuOf(),p=Math.round((m.provas?m.provas.filter(ensModAprov).length:m.done)/m.n*100),ok=m.pres!=null&&m.pres>=ensMin;
  return sub(m.t,m.per,`
   <div class="kv"><div class="kr"><span>Pagamento</span>${ensPagoSt(m.pago)}</div></div>
-  ${m.pago?'':`<div class="svc-note warn"><span>${ic('alert',16,2)}</span><div><b>Pagamento não confirmado</b><span>A matrícula é confirmada quando o pagamento é confirmado.</span></div></div>`}
+  ${m.pago?'':payWait('agenda','A matrícula é confirmada quando o pagamento é confirmado.')}
   <article class="card"><div class="stack g3" style="padding:16px"><div class="row between"><span class="callout">${ensFeitosTxt(m)}</span><b style="font-variant-numeric:tabular-nums">${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div></div></article>
   <div class="kv"><div class="kr"><span>Presença</span><span>${m.pres==null?'—':m.pres+'%'}</span></div><div class="kr"><span>Mínimo para o certificado</span><span>${ensMin}%</span></div>${m.pres==null?'':`<div class="kr"><span>Situação</span>${ok?ST2('ok','Mínimo atingido'):ST2('warn','Abaixo do mínimo')}</div>`}</div>
   ${m.cert?`<div class="svc-note ok"><span>${ic('award',16,2)}</span><div><b>Certificado disponível</b><span>Seu certificado de conclusão já foi emitido.</span></div></div><button class="btn secondary block" data-a="sub" data-v="documentos">Ver em Meus documentos</button>`

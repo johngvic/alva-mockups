@@ -8,6 +8,9 @@
  O.push({id:'i4',t:'Conferência de Mulheres',end:'2026-11-14',when:'Sáb, 14 nov',price:80,left:260,g:'vinho',checkin:'inteiro',periods:[],
   items:[{id:'c1',n:'Café da manhã',p:'',price:15},{id:'c2',n:'Almoço',p:'',price:35},{id:'c3',n:'Kit de boas-vindas',p:'',price:20}],vouchers:[{code:'MULHERES10',disc:10},{code:'AMIGA15',type:'pct',disc:15}],
   tickets:[{id:'t1',n:'Normal',desc:'Entrada na conferência.',price:80,incl:[],per:[]},{id:'t2',n:'Com café',desc:'Entrada e café da manhã.',price:95,incl:['c1'],per:[]},{id:'t3',n:'Com café e almoço',desc:'Entrada, café da manhã e almoço.',price:125,incl:['c1','c2'],per:[]},{id:'t4',n:'VIP',desc:'Lugar na frente, café, almoço e kit.',price:180,incl:['c1','c2','c3'],per:[],left:40}]});
+ /* evento já encerrado: aparece só em "Já aconteceram" (hid = fora de Eventos abertos) */
+ O.push({id:'i5',hid:true,t:'Retiro de Casais 2026',end:'2026-09-13',when:'Sáb e dom, 12 e 13 set',price:90,left:0,g:'lima',checkin:'inteiro',periods:[],items:[],vouchers:[],
+  tickets:[{id:'t1',n:'Participante',desc:'Hospedagem e programação do retiro.',price:90,incl:[],per:[]}]});
 }
 const rgEv=id=>S.insc.open.find(e=>e.id===id);
 const rgTodayIso=TODAY.y+'-'+String(TODAY.m).padStart(2,'0')+'-'+String(TODAY.d).padStart(2,'0');
@@ -27,6 +30,9 @@ function rgCodes(m){
  const seen={},buy=m.buy.map(id=>rgItOf(e,id)).filter(Boolean).map(i=>{const n=seen[i.id]=(seen[i.id]||0)+1;return {k:'i:'+i.id+(n>1?'#'+n:''),n:rgLbl(i),tag:'Compra',code:`ALVA-${num}-${rgSlug(rgLbl(i))}${n>1?'-'+n:''}`};});
  return e.checkin==='off'?[]:[...acc,...inc,...buy];
 }
+/* Aguardando pagamento (FND-M-45): o MESMO bloco para Eventos, Loja, Ensino e Doações. O link do provedor vai por e-mail; "Ir para o pagamento" abre o mesmo link; "Reenviar link" só para quem tem Editar ou Admin no módulo */
+const payWait=(mod,extra)=>`<div class="svc-note"><span>${ic('alert',16,2)}</span><div><b>Aguardando pagamento</b><span>Enviamos o link de pagamento para o seu e-mail</span>${extra?`<span>${extra}</span>`:''}</div></div><div class="stack g2"><button type="button" class="btn primary block" data-a="payGo" data-v="${mod}">Ir para o pagamento</button>${can(mod,'editar')?`<button type="button" class="btn outline block" data-a="payResend" data-v="${mod}">Reenviar link</button>`:''}</div>`;
+const payWaitRow=mod=>`<span class="it-sub">Enviamos o link de pagamento para o seu e-mail</span><span class="row g3" style="align-self:flex-start"><button class="link" data-a="payGo" data-v="${mod}">Ir para o pagamento</button>${can(mod,'editar')?`<button class="link" data-a="payResend" data-v="${mod}">Reenviar link</button>`:''}</span>`;
 const rgSt=m=>m.st==='cancelada'?ST2('mute','Cancelada'):m.st==='ok'?ST2('ok','Confirmada'):ST2('warn','Aguardando pagamento');
 /* uma inscrição é uma compra: pode ter vários ingressos; o primeiro é da própria pessoa */
 const rgTks=m=>[{n:0,id:m.id,tk:m.tk,buy:m.buy||[],ck:m.ck,who:'Você'},...(m.more||[]).map((x,i)=>({n:i+1,id:m.id,tk:x.tk,buy:[],ck:x.ck||(x.ck={}),who:x.who}))];
@@ -75,18 +81,18 @@ V.ingresso=()=>{const m=S.insc.mine.find(x=>x.rid===S.tkReg);if(!m)return sub('I
   ${codes.length?`<section class="stack g4"><p class="eb2">${codes.length} ${codes.length===1?'código':'códigos'} · mostre cada um no momento certo</p>${codes.map(c=>{const at=tt.ck[c.k];return `<article class="card rg-code ${at?'used':''} ${locked?'locked':''}"><div class="row between g3" style="align-items:flex-start"><div class="stack" style="gap:2px"><span class="it-title" style="font-size:16px">${esc(c.n)}</span><span class="it-sub">${c.tag==='Acesso'?'Entrada':c.tag==='Incluso'?'Incluso no ingresso':'Compra adicional'}</span></div>${at?ST2('mute','Usado às '+at):locked?ST2('warn','Bloqueado'):ST2('ok','Válido')}</div>
    <div class="qr rgq">${locked?`<span class="rg-lock">${ic('lock',28,1.9)}</span>`:qrSVG(c.code)}</div><p class="mask" style="margin:0;text-align:center">${c.code}</p></article>`;}).join('')}
    <p class="foot" style="margin:0">A equipe confirma a entrada lendo o QR no app do VEM. Os códigos funcionam sem internet.</p>
-   ${locked?'':`<button type="button" class="btn outline md block" data-a="rgPrn">${ic('camera',18,2)}Ler QR de impressão</button><p class="foot" style="margin:0">No evento, aponte para o QR de impressão: o check-in é feito e a etiqueta sai sozinha.</p><button type="button" class="tlink" data-a="rgSim">Demonstração: simular leitura do QR</button>`}</section>`:`<div class="card" style="padding:20px 18px;border-radius:var(--r-lg)"><p class="it-title">Inscrição confirmada</p><p class="foot" style="margin:4px 0 0">Este evento não tem controle de entrada por QR.</p></div>`}
+   ${locked||rgPast(m)?'':`<button type="button" class="btn outline md block" data-a="rgPrn">${ic('camera',18,2)}Ler QR de impressão</button><p class="foot" style="margin:0">No evento, aponte para o QR de impressão: o check-in é feito e a etiqueta sai sozinha.</p><button type="button" class="tlink" data-a="rgSim">Demonstração: simular leitura do QR</button>`}</section>`:`<div class="card" style="padding:20px 18px;border-radius:var(--r-lg)"><p class="it-title">Inscrição confirmada</p><p class="foot" style="margin:4px 0 0">Este evento não tem controle de entrada por QR.</p></div>`}
   <button type="button" class="tlink" data-a="rgToCompra">Ver a inscrição completa</button>`);};
 
 /* a inscrição (compra): ingressos, itens, pagamento e cancelamento da compra inteira */
 V.compra=()=>{const m=S.insc.mine.find(x=>x.rid===S.tkReg);if(!m)return sub('Inscrição','','<p class="callout">Inscrição não encontrada.</p>');rgNorm(m);
  const e=rgEv(m.id),l=rgTks(m),canc=m.st==='cancelada',wait=m.st==='wait',used=l.some(x=>Object.keys(x.ck).length),paid=m.st==='ok'&&m.total>0;
  return sub(e.t,e.when,`
-  ${canc?`<div class="svc-note"><span>${ic('x',16,2)}</span><div><b>Inscrição cancelada</b><span>${m.refund==='solicitado'?'Reembolso de '+brl(m.total)+' solicitado ao provedor. Ele volta pelo mesmo meio de pagamento.':m.refund==='reembolsado'?'Reembolso de '+brl(m.total)+' concluído.':'Nada foi cobrado.'}</span></div></div>`:wait?`<div class="svc-note"><span>${ic('alert',16,2)}</span><div><b>Aguardando pagamento</b><span>Os códigos são liberados quando o ${m.method||'pagamento'} confirmar.</span></div></div>`:''}
+  ${canc?`<div class="svc-note"><span>${ic('x',16,2)}</span><div><b>Inscrição cancelada</b><span>${m.refund==='solicitado'?'Reembolso de '+brl(m.total)+' solicitado ao provedor. Ele volta pelo mesmo meio de pagamento.':m.refund==='reembolsado'?'Reembolso de '+brl(m.total)+' concluído.':'Nada foi cobrado.'}</span></div></div>`:wait?payWait('agenda','Os códigos são liberados quando o pagamento confirmar.'):''}
   <section class="stack g3"><p class="eb2">${l.length} ${l.length===1?'ingresso':'ingressos'}</p><div class="list">${l.map((x,i)=>{const tk=rgTkOf(e,x.tk),n=rgCodes(x).length,u=Object.keys(x.ck).length;return `<button class="item" data-a="rgTkOpen" data-v="${i}" ${canc?'disabled':''}><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(tk.n)}</span><span class="it-sub">${esc(x.who)}${n?' · '+n+(n===1?' código':' códigos'):''}</span></span>${canc?'':u?ST2('mute','Usado'):wait?ST2('warn','Bloqueado'):n?ST2('ok','Ver código'):''}${canc?'':ic('chevR',16,2.25)}</button>`;}).join('')}</div></section>
   ${m.buy.length?`<section class="stack g3"><p class="eb2">Compras adicionais</p><div class="kv">${m.buy.map(id=>{const i=rgItOf(e,id);return `<div class="kr"><span>${esc(rgLbl(i))}</span><span>${brl(i.price)}</span></div>`;}).join('')}</div></section>`:''}
   <div class="kv"><div class="kr"><span>Pagamento</span><span>${rgPayTxt(m)}</span></div>${m.vch?`<div class="kr"><span>Cupom</span><span class="mask">${esc(m.vch)}</span></div>`:''}<div class="kr"><span style="color:var(--ink);font-weight:600">Total</span><span>${m.total?brl(m.total):'Grátis'}</span></div></div>
-  ${canc?'':used?`<p class="foot" style="margin:0">Já houve check-in em um dos ingressos, então a inscrição não pode mais ser cancelada.</p>`:`<div class="stack g2"><button type="button" class="btn outline block" data-a="rgCancel">${m.total?'Cancelar compra':'Cancelar participação'}</button><p class="foot" style="margin:0">${m.total?'O cancelamento é da compra inteira, com todos os ingressos'+(m.buy.length?' e as compras adicionais':'')+'.':'Sem valor a devolver. A vaga é liberada.'}</p></div>`}`);};
+  ${canc?'':rgPast(m)?`<p class="foot" style="margin:0">Evento encerrado: esta inscrição fica só para consulta.</p>`:used?`<p class="foot" style="margin:0">Já houve check-in em um dos ingressos, então a inscrição não pode mais ser cancelada.</p>`:`<div class="stack g2"><button type="button" class="btn outline block" data-a="rgCancel">${m.total?'Cancelar compra':'Cancelar participação'}</button><p class="foot" style="margin:0">${m.total?'O cancelamento é da compra inteira, com todos os ingressos'+(m.buy.length?' e as compras adicionais':'')+'.':'Sem valor a devolver. A vaga é liberada.'}</p></div>`}`);};
 
 function rgPlace(){
  const c=rgCalc(),e=c.e,u=c.units,rec={id:e.id,rid:'r'+Date.now(),st:'ok',method:c.total?'Pago no provedor':'-',tk:u[0].id,buy:c.adds.map(i=>i.id),vch:c.vc?c.vc.code:'',total:c.total,ck:{},more:u.slice(1).map(t=>({tk:t.id,who:'A definir',ck:{}}))};
@@ -95,6 +101,8 @@ function rgPlace(){
  else toast('success','Inscrição confirmada','Seus ingressos estão em Mais › Inscrições.');
 }
 Object.assign(A,{
+ payGo:()=>toast('info','Abrindo o pagamento','O link do provedor abre no navegador do celular. A forma de pagar é escolhida lá.'),
+ payResend:()=>toast('success','Link reenviado','O comprador recebe o link de pagamento no e-mail.'),
  inscrever:async(v,el)=>{const e=rgEv(v),t=e.tickets[0];
   if(e.tickets.length===1&&!t.price&&!e.items.length){await busy(el,700,null,'Inscrito');const rec={id:v,rid:'r'+v,st:'ok',method:'-',tk:t.id,buy:[],vch:'',total:0,ck:{}};S.insc.mine.push(rec);e.left=Math.max(0,e.left-1);S.tkReg=rec.rid;softRender();toast('success','Inscrição confirmada','Seus ingressos estão em Mais › Inscrições.');return;}
   const t0=(e.tickets.find(x=>!rgFull(x))||t).id;S.rg={ev:v,tk:t0,q:{[t0]:1},bq:{},vc:'',vcTxt:''};go('inscCheckout');},
@@ -130,6 +138,8 @@ $('#railNav').innerHTML=RAIL.map(r=>`<button type="button" data-s="${r[0]}">${r[
 /* demonstração: duas inscrições já feitas */
 S.insc.mine.push({id:'i3',rid:'r-i3',st:'ok',method:'Pago no provedor',tk:'t2',buy:[],vch:'RETIRO10',total:140,ck:{}});
 S.insc.mine.push({id:'i4',rid:'r-i4',st:'ok',method:'Pago no provedor',tk:'t3',buy:['c3'],vch:'',total:240,ck:{},more:[{tk:'t2',who:'Ana Lima',ck:{}}]});
+S.insc.mine.push({id:'i5',rid:'r-i5',st:'ok',method:'Pago no provedor',tk:'t1',buy:[],vch:'',total:90,ck:{geral:'19:42'}});
 
+S.insc.mine.push({id:'i3',rid:'r-i3b',st:'wait',method:'Pelo link do provedor',tk:'t1',buy:[],vch:'',total:120,ck:{}});
 showSplash();
 

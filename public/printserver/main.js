@@ -41,7 +41,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] |
 const KEY = 'alva-printserver-v2';
 const S = {
   screen: 'install', inst: { step: 'welcome' }, installed: false, tema: 'noite', online: true, regOk: true, blockWhy: 'removed', user: null, term: null, stations: null,
-  printers: [], jobs: [], manual: [], man: null, manDone: '', sending: false, nextAt: 0, protoSendFail: false, synclog: [], ver: APP_VER, protoUpd: 'none', updCheck: null, prefs: { startWin: true, tray: true, sound: true }, paused: false,
+  printers: [], jobs: [], manual: [], man: null, manDone: '', sending: false, nextAt: 0, protoSendFail: false, protoReject: false, synclog: [], ver: APP_VER, protoUpd: 'none', updCheck: null, prefs: { startWin: true, tray: true, sound: true }, paused: false,
   setup: null, scan: null, tests: {}, qtab: 'queue', hfilter: 'all', hq: '', hperiod: 'today', lab: { kind: 'KidsChild', media: 'Roll62x30', long: false, flags: true, printer: '' },
   loginErr: '', hidden: false, quit: false, trayMenu: false, balloon: null, lastClaim: null, kidN: 0, evN: 0, nowKey: '', modal: false
 };
@@ -241,6 +241,7 @@ function renderProto() {
    <button class="pb hot" data-a="kids" type="button">Check-in no Kids</button><button class="pb hot" data-a="event" type="button">Check-in no evento</button>
    <span class="sw" role="switch" tabindex="0" aria-pressed="${S.online}" data-a="toggleNet"><i></i>Internet ${S.online ? 'ligada' : 'caída'}</span>
    <span class="sw" role="switch" tabindex="0" aria-pressed="${S.protoSendFail}" data-a="toggleSendFail"><i></i>Envio de check-in falhando</span>
+   <span class="sw" role="switch" tabindex="0" aria-pressed="${S.protoReject}" data-a="toggleReject"><i></i>Alva recusando o check-in</span>
    <span class="sw" role="switch" tabindex="0" aria-pressed="${!!p && p.state === 'paper'}" data-a="toggleFault"><i></i>Primeira impressora sem papel</span>
    <span class="sw" role="switch" tabindex="0" aria-pressed="${S.regOk}" data-a="toggleReg"><i></i>Print Agent vinculado no web</span>
    <button class="pb" data-a="moveStation" type="button">Simular: vinculado a outro computador</button>
@@ -298,13 +299,11 @@ function loginView() {
       ${S.term ? `<p class="note">Só usuários da ${esc(church().name)} entram neste computador.</p><p class="note" id="bgnote">${esc(bgNote())}</p>` : ''}
       <div class="sep2"><button class="btn sm" data-a="reconfig">${ic('gear')}${S.term ? 'Reconfigurar este computador' : 'Configurar este computador'}</button><button class="btn sm ghost" data-a="quickTest">${ic('printer')}Testar impressão sem entrar</button></div></div></div></div>`;
 }
-const SETUP_STEPS = ['Super operador', 'Organização e igreja', 'Print Agent', 'Impressoras', 'Conclusão'];
+const SETUP_STEPS = ['Super operador', 'Organização e igreja', 'Print Agent', 'Baixar os modelos'];
 function setupView() {
-  const st = S.setup, idx = { cred: 0, church: 1, station: 2, printers: 3, done: 4 }[st.step];
+  const st = S.setup, idx = { cred: 0, church: 1, station: 2, done: 3 }[st.step];
   const bar = `<p class="stepline">Passo ${idx + 1} de ${SETUP_STEPS.length} · ${SETUP_STEPS[idx]}</p>`;
   const err = st.err ? `<div class="banner">${ic('x')}<span>${esc(st.err)}</span></div>` : '';
-  if (st.step === 'printers') return `<div class="eqwrap"><h2>Impressoras deste computador</h2><p class="note">Ligue cada impressora, diga que modelo ela usa e imprima o teste. Dá para pular e fazer depois, mas sem impressora nada é impresso.</p>${bar}${printersPanel()}
-      <div class="tb"><button class="btn" data-a="setupBack">Voltar</button><span class="grow"></span><button class="btn ghost" data-a="setupNext">Pular por agora</button><button class="btn pri lg" data-a="setupNext" ${S.printers.length ? '' : 'disabled'}>Continuar</button></div></div>`;
   let b;
   if (st.step === 'cred') b = `<h2>Configurar este computador</h2><p class="note">Só um super operador faz isso, uma vez por computador. É preciso estar com internet.</p>${bar}${err}
       <div class="field"><label for="em">E-mail do super operador</label><input class="inp" id="em" type="email" placeholder="super@alva.org"></div>
@@ -325,9 +324,10 @@ function setupView() {
       <div class="tb"><button class="btn" data-a="setupBack">Voltar</button><button class="btn pri lg grow" data-a="setupRegister" ${st.busy || !st.code ? 'disabled' : ''}>${st.busy ? 'Vinculando no Alva Web…' : other ? 'Desvincular de lá e usar aqui' : 'Este computador é este Print Agent'}</button></div>`;
   } else {
     const s = station(st.code);
-    b = `<h2>Tudo certo</h2>${bar}<div class="okcard"><div class="okmark">${ic('check')}</div><div class="kv" style="flex:1"><span>Igreja</span><span>${esc(church().name)}</span><span>Organização</span><span>${esc(orgName())}</span><span>Print Agent</span><span>${esc(s.name)}</span><span>Código</span><span class="mono">${s.code}</span><span>Modelos</span><span>${modelNames()}</span><span>Impressoras</span><span>${S.printers.length ? S.printers.map(p => esc(p.name)).join(', ') : 'Nenhuma ainda'}</span><span>Configurada por</span><span>${esc(st.user)}</span></div></div>
+    b = `<h2>Tudo certo</h2>${bar}<div class="okcard"><div class="okmark">${ic('check')}</div><div class="kv" style="flex:1"><span>Igreja</span><span>${esc(church().name)}</span><span>Organização</span><span>${esc(orgName())}</span><span>Print Agent</span><span>${esc(s.name)}</span><span>Código</span><span class="mono">${s.code}</span><span>Modelos</span><span>${modelNames()}</span><span>Configurada por</span><span>${esc(st.user)}</span></div></div>
       <div class="banner info">${ic('lock')}<span>A impressão passa a usar a credencial deste computador. Trocar a senha de alguém não derruba a fila no meio do culto.</span></div>
-      <button class="btn ok lg" data-a="setupFinish">Baixar os modelos e concluir</button>`;
+      <div class="banner info">${ic('printer')}<span>Ao concluir, abre a tela de Impressoras: lá você liga cada impressora a um modelo e imprime o teste.</span></div>
+      <div class="tb"><button class="btn" data-a="setupBack">Voltar</button><button class="btn ok lg grow" data-a="setupFinish">Baixar os modelos e concluir</button></div>`;
   }
   return `<div class="login">${heroHTML('Antes de imprimir, o computador é ligado a uma igreja e a um Print Agent. Assim ele sabe qual fila é a dele e quais modelos baixar.')}<div class="formwrap"><div class="form">${b}</div></div></div>`;
 }
@@ -441,7 +441,7 @@ function paintNow() {
 function historyView() {
   const seg = (a, cur, opts) => `<div class="seg">${opts.map(o => `<button data-a="${a}" data-v="${o[0]}" aria-pressed="${cur === o[0]}">${o[1]}</button>`).join('')}</div>`;
   return `<div class="pg"><h1>Histórico</h1><p class="sub">Tudo o que este computador recebeu. Dá para reimprimir por 24 horas; depois o conteúdo é apagado e fica só o registro.</p>
-    <div class="tb"><label class="srch">${ic('search')}<input id="hq" value="${esc(S.hq)}" placeholder="Buscar por nome" aria-label="Buscar por nome"></label>${seg('hperiod', S.hperiod, [['today', 'Hoje'], ['week', '7 dias']])}${seg('hfilter', S.hfilter, [['all', 'Todas'], ['pending', 'Aguardando envio'], ['printed', 'Impressas'], ['failed', 'Não saíram'], ['reprint', 'Reimpressões'], ['expired', 'Venceram'], ['cancelled', 'Canceladas']])}${S.hfilter === 'pending' ? `<button class="btn sm" data-a="sendNow" ${S.online && S.manual.length ? '' : 'disabled'}>${ic('refresh')}Sincronizar agora</button>` : ''}</div>
+    <div class="tb"><label class="srch">${ic('search')}<input id="hq" value="${esc(S.hq)}" placeholder="Buscar por nome" aria-label="Buscar por nome"></label>${seg('hperiod', S.hperiod, [['today', 'Hoje'], ['week', '7 dias']])}${seg('hfilter', S.hfilter, [['all', 'Todas'], ['pending', 'Aguardando envio'], ['printed', 'Impressas'], ['failed', 'Não saíram'], ['reprint', 'Reimpressões'], ['expired', 'Venceram'], ['cancelled', 'Canceladas']])}${S.hfilter === 'pending' ? `<button class="btn sm" data-a="sendNow" ${S.online && sendable().length ? '' : 'disabled'}>${ic('refresh')}Sincronizar agora</button>` : ''}</div>
     <div class="panel"><table class="tbl"><thead><tr><th>Quando</th><th>Etiqueta</th><th>Impressora</th><th>Origem</th><th>Resultado</th></tr></thead><tbody id="hbody">${histRows()}</tbody></table></div></div>`;
 }
 function histRows() {
@@ -449,20 +449,24 @@ function histRows() {
   if (S.hfilter === 'pending') return pendingRows(q);
   const l = S.jobs.filter(j => (S.hperiod === 'week' || isToday(j.at)) && (S.hfilter === 'all' || (S.hfilter === 'reprint' ? !!j.reprintOf : j.status === S.hfilter)) && (!q || j.title.toLowerCase().includes(q))).sort((a, b) => b.at - a.at);
   if (!l.length) return '<tr><td colspan="5"><div class="empty">Nada encontrado.</div></td></tr>';
-  return l.map(j => `<tr class="click" data-a="detail" data-v="${j.id}"><td style="white-space:nowrap">${dmy(j.at)}</td><td><b>${esc(j.title)}</b><small>${KINDS[j.kind].long}${j.reprintOf ? ' · reimpressão por ' + esc(j.by) : ''}${j.local ? ' · registro aguardando envio' : ''}${j.manualId && !j.erased ? ' · check-in aguardando envio' : ''}</small></td><td>${esc(pname(j.printerId))}</td><td>${esc(j.origin)}</td><td>${jobTag(j)}</td></tr>`).join('');
+  return l.map(j => `<tr class="click" data-a="detail" data-v="${j.id}"><td style="white-space:nowrap">${dmy(j.at)}</td><td><b>${esc(j.title)}</b><small>${KINDS[j.kind].long}${j.reprintOf ? ' · reimpressão por ' + esc(j.by) : ''}${j.local ? ' · registro aguardando envio' : ''}${j.manualId && !j.erased ? (manRec(j) && manRec(j).rejected ? ' · check-in recusado' : ' · check-in aguardando envio') : ''}</small></td><td>${esc(pname(j.printerId))}</td><td>${esc(j.origin)}</td><td>${jobTag(j)}</td></tr>`).join('');
 }
+const manRec = j => S.manual.find(r => r.id === j.manualId);
 function pendingRows(q) {
   const l = S.manual.filter(r => !q || r.kids.some(k => k.name.toLowerCase().includes(q)));
   if (!l.length) return '<tr><td colspan="5"><div class="empty">Nada aguardando envio.</div></td></tr>';
   return l.map(r => {
-    const j = S.jobs.find(x => x.manualId === r.id), why = r.error ? 'Falhou: ' + r.error + '. Tenta de novo sozinho.' : S.online ? 'Sai sozinho em instantes' : 'Sai quando a internet voltar';
+    const j = S.jobs.find(x => x.manualId === r.id);
+    if (r.rejected) return `<tr><td style="white-space:nowrap">${dmy(r.at)}</td><td><b>${r.kids.map(k => esc(k.name)).join(', ')}</b><small>Check-in manual · responsável ${esc(r.guardian)}</small></td><td>${esc(j ? pname(j.printerId) : '—')}</td><td>Impressão manual sem internet</td><td><span class="tg bad">Recusado</span><small>Motivo: ${esc(r.rejected)}. Não é reenviado.</small><button class="btn sm bad" style="margin-top:6px" data-a="askDiscard" data-v="${r.id}">Descartar</button></td></tr>`;
+    const why = r.error ? 'Falhou: ' + r.error + '. Tenta de novo sozinho.' : S.online ? 'Sai sozinho em instantes' : 'Sai quando a internet voltar';
     return `<tr><td style="white-space:nowrap">${dmy(r.at)}</td><td><b>${r.kids.map(k => esc(k.name)).join(', ')}</b><small>Check-in manual · responsável ${esc(r.guardian)}</small></td><td>${esc(j ? pname(j.printerId) : '—')}</td><td>Impressão manual sem internet</td><td><span class="tg wait">Aguardando envio</span><small>${esc(why)}</small></td></tr>`;
   }).join('');
 }
 function detail(id, confirm) {
   const j = jobById(id); if (!j) return;
   const p = printer(j.printerId), opts = capable(j.kind), media = p ? p.media : (opts[0] ? opts[0].media : Object.keys(MEDIA_KINDS).find(m => MEDIA_KINDS[m].includes(j.kind)));
-  const preview = j.sent ? `<div class="banner info">${ic('lock')}<span>Enviado ao Alva e apagado deste computador. Fica só o registro de quando e onde saiu.</span></div>`
+  const preview = j.discarded ? `<div class="banner info">${ic('lock')}<span>Check-in recusado e descartado neste computador. O conteúdo foi apagado; fica só o registro local do descarte.</span></div>`
+    : j.sent ? `<div class="banner info">${ic('lock')}<span>Enviado ao Alva e apagado deste computador. Fica só o registro de quando e onde saiu.</span></div>`
     : j.erased ? `<div class="banner info">${ic('lock')}<span>O conteúdo desta etiqueta já foi apagado (passaram 24 horas). Fica o registro de quando e onde saiu; para imprimir de novo, refaça o check-in.</span></div>`
     : `<div class="stage" style="min-height:0;padding:18px">${labelHTML(j.kind, media, j.data, { mm: fitMM(media, 440, 220, 5), mask: true })}${j.kind === 'KidsGuardian' ? '<span class="lblcap">O código de retirada não aparece na tela, só no papel.</span>' : ''}</div>`;
   const steps = j.attempts.length ? `<ul class="tsteps">${j.attempts.map((a, i) => `<li class="${a.ok ? 'ok' : 'bad'}"><i>${a.ok ? '&#10003;' : '&#10005;'}</i><span><b>Tentativa ${i + 1} · ${a.ok ? 'saiu' : esc(a.why.toLowerCase())}</b><small>${esc(a.printer)} · ${dmy(a.at)}</small></span></li>`).join('')}</ul>` : '<p class="note">Ainda sem tentativas.</p>';
@@ -660,23 +664,29 @@ function sentAs(rec, kid) {
 function eraseSent(j) { Object.assign(j, { erased: true, sent: true, title: 'Impressão manual', data: {} }); delete j.eraseAfter; }
 /* Envio igual ao do PDV: um processo dentro do programa manda sozinho, sem ninguém logado; o que falha fica na lista e é tentado de novo. */
 const pendingText = n => plural(n, 'check-in aguardando envio', 'check-ins aguardando envio');
+const sendable = () => S.manual.filter(r => !r.rejected);
 function sendManual() {
-  if (!S.online || !S.manual.length || S.sending) return;
+  if (!S.online || !sendable().length || S.sending) return;
   S.sending = true;
   setTimeout(() => {
     S.sending = false;
-    if (!S.online || !S.manual.length) return;
-    if (S.protoSendFail) {
-      S.manual.forEach(r => { r.error = 'o Alva não respondeu'; });
+    const todo = sendable();
+    if (!S.online || !todo.length) return;
+    if (S.protoReject) {
+      /* O Alva respondeu e recusou: não é reenviado sozinho (PRT-P-288); fica como Recusado até alguém descartar. */
+      todo.forEach(r => { r.rejected = 'o Alva não aceitou este check-in (a criança já tem um check-in aberto)'; r.rejCode = 'CHECKIN_REJECTED'; logSync('Check-ins', false, 'Check-in das ' + hhmm(r.at) + ' recusado pelo Alva: ' + r.rejected + '. Não é reenviado; descarte na lista Aguardando envio'); });
+      toast('bad', plural(todo.length, 'check-in recusado pelo Alva.', 'check-ins recusados pelo Alva.'));
+    } else if (S.protoSendFail) {
+      todo.forEach(r => { r.error = 'o Alva não respondeu'; });
       logSync('Check-ins', false, 'Envio falhou: o Alva não respondeu. Tenta de novo sozinho');
     } else {
-      const n = S.manual.length;
-      S.manual.slice().reverse().forEach(r => {
+      const n = todo.length;
+      todo.slice().reverse().forEach(r => {
         S.jobs.filter(j => j.manualId === r.id).forEach(j => { if (j.status === 'printed' || j.status === 'cancelled' || j.status === 'expired') eraseSent(j); else j.eraseAfter = true; });
         const as = [...new Set(r.kids.map(k => sentAs(r, k)))].join(' / ');
         logSync('Check-ins', true, 'Check-in das ' + hhmm(r.at) + ' enviado e apagado deste computador: ' + as + (findFamily(r.phone, r.email) >= 0 ? ' · ligado ao responsável' : ' · como avulso'));
       });
-      S.manual = []; toast('ok', plural(n, 'check-in enviado.', 'check-ins enviados.'));
+      S.manual = S.manual.filter(r => r.rejected); toast('ok', plural(n, 'check-in enviado.', 'check-ins enviados.'));
     }
     save(); liveRefresh(); if (S.screen === 'synclog' || (S.screen === 'history' && S.hfilter === 'pending')) rerender();
   }, 1500);
@@ -684,7 +694,7 @@ function sendManual() {
 function syncTick(manual) {
   S.nextAt = Date.now() + SYNC_S * 1000;
   if (!S.term || S.quit || ['install', 'setup', 'sync'].includes(S.screen)) return;
-  if (S.online && S.manual.length) sendManual();
+  if (S.online && sendable().length) sendManual();
   else if (manual) toast(S.online ? 'ok' : 'warn', S.online ? 'Nada a enviar: tudo em dia.' : 'Sem internet: o programa continua tentando a cada ' + SYNC_S + ' s.');
 }
 const nextIn = () => Math.max(0, Math.round((S.nextAt - Date.now()) / 1000));
@@ -699,7 +709,7 @@ function syncLogView() {
      <div class="card"><b>${loc}</b><span>Reimpressões feitas sem internet, aguardando envio</span></div>
      <button class="card ${S.manual.length ? 'alert' : ''}" data-a="showPending"><b>${S.manual.length}</b><span>Check-ins aguardando envio</span></button>
      <div class="card"><b id="nextin">${nextIn()} s</b><span>Próxima verificação</span></div></div>
-    <div class="tb"><button class="btn" data-a="syncNow" ${S.online ? '' : 'disabled'}>${ic('refresh')}Baixar os dados de novo</button><button class="btn" data-a="sendNow" ${S.online && S.manual.length ? '' : 'disabled'}>Sincronizar agora</button><button class="btn ghost" data-a="checkNow">Verificar agora</button></div>
+    <div class="tb"><button class="btn" data-a="syncNow" ${S.online ? '' : 'disabled'}>${ic('refresh')}Baixar os dados de novo</button><button class="btn" data-a="sendNow" ${S.online && sendable().length ? '' : 'disabled'}>Sincronizar agora</button><button class="btn ghost" data-a="checkNow">Verificar agora</button></div>
     <div class="panel"><h3>Registro</h3>${S.synclog.length ? `<table class="tbl"><thead><tr><th>Quando</th><th>O quê</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody>${S.synclog.map(x => `<tr><td style="white-space:nowrap">${dmy(x.at)}</td><td>${esc(x.kind)}</td><td>${st(x.ok)}</td><td>${esc(x.msg)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nada registrado ainda.</div>'}</div></div>`;
 }
 function configView() {
@@ -822,7 +832,7 @@ const A = {
   },
   setupDemo() { const st = S.setup; st.err = S.online ? '' : 'Sem internet. O setup precisa de conexão.'; if (!st.err) { st.user = 'Super Operador Demo'; st.step = 'church'; } render(); },
   setupPick(v) { S.setup.code = v; S.setup.err = ''; render(); },
-  setupBack() { const st = S.setup; st.err = ''; st.step = { church: 'cred', station: 'church', printers: 'station', done: 'printers' }[st.step]; render(); },
+  setupBack() { const st = S.setup; st.err = ''; st.step = { church: 'cred', station: 'church', done: 'station' }[st.step]; render(); },
   setupNext() { const st = S.setup; st.step = st.step === 'church' ? 'station' : 'done'; if (st.step === 'station' && station(st.code) && station(st.code).church !== st.church) st.code = ''; render(); },
   setupRegister() {
     const st = S.setup;
@@ -830,11 +840,11 @@ const A = {
     st.busy = true; render();
     setTimeout(() => {
       if (S.setup !== st) return;
-      st.busy = false; st.step = 'printers';
+      st.busy = false; st.step = 'done';
       const same = !!S.term && S.term.code === st.code;
       if (same && st.cleared) { S.printers = JSON.parse(st.backup); st.cleared = false; }
       else if (!same && !st.cleared) { S.printers = []; st.cleared = true; }
-      render(); A.scanPrinters();
+      render();
     }, 900);
   },
   setupFinish() {
@@ -842,12 +852,26 @@ const A = {
     if (S.term && S.term.code !== st.code) { const old = station(S.term.code); if (old && old.inst && old.inst.machine === MACHINE) old.inst = null; S.jobs = []; }
     s.inst = { machine: MACHINE, ip: MACHINE_IP, seen: 'agora' };
     S.term = { church: st.church, code: s.code, name: s.name, at: Date.now(), by: st.user };
-    S.regOk = true; S.user = null; S.setup = null; logSync('Registro', true, 'Print Agent ' + s.code + ' vinculado a este computador' + (was ? '; desvinculado de ' + was : ''));
-    afterSync = 'login'; S.screen = 'sync'; save(); render();
+    S.regOk = true; S.user = st.user; S.setup = null; S.scan = 'done'; logSync('Registro', true, 'Print Agent ' + s.code + ' vinculado a este computador' + (was ? '; desvinculado de ' + was : ''));
+    afterSync = 'printers'; S.screen = 'sync'; save(); render();
+  },
+  askDiscard(v) {
+    const r = S.manual.find(x => x.id === v); if (!r) return;
+    openModal(dlg('Descartar check-in recusado', `<p>Descartar o check-in de <b>${r.kids.map(k => esc(k.name)).join(', ')}</b>?</p><div class="kv"><span>Motivo</span><span>${esc(r.rejected)}</span></div>
+      <div class="banner">${ic('warn')}<span><b>${r.kids.length > 1 ? 'As crianças ficam sem check-in' : 'A criança fica sem check-in'} no servidor.</b> O item e o conteúdo das etiquetas são apagados deste computador e não dá para desfazer.</span></div>`,
+      `<button class="btn" data-a="closeModal">Voltar</button><button class="btn bad" data-a="discard" data-v="${v}">Descartar</button>`), 480);
+  },
+  discard(v) {
+    const r = S.manual.find(x => x.id === v); if (!r) return;
+    S.jobs.filter(j => j.manualId === r.id).forEach(j => { Object.assign(j, { erased: true, discarded: true, title: 'Impressão manual', data: {} }); delete j.eraseAfter; });
+    S.manual = S.manual.filter(x => x.id !== v);
+    logSync('Check-ins', 'wait', 'Check-in das ' + hhmm(r.at) + ' recusado e descartado: ' + r.rejCode + ' (só o registro local, sem nome nem conteúdo)');
+    save(); closeModal(); toast('ok', 'Check-in descartado.'); rerender(); liveRefresh();
   },
   showPending() { S.hfilter = 'pending'; S.hq = ''; A.go('history'); },
   sendNow() { syncTick(true); },
   toggleSendFail() { S.protoSendFail = !S.protoSendFail; rerender(); },
+  toggleReject() { S.protoReject = !S.protoReject; rerender(); },
   go(v) { S.man.err = ''; S.screen = v; closeModal(); render(); },
   manExample(v) { S.man.q = v; A.manFind(); },
   manFind() {
@@ -884,7 +908,7 @@ const A = {
   },
   scanPrinters() {
     S.scan = 'run'; rerender();
-    setTimeout(() => { if (S.scan !== 'run') return; S.scan = 'done'; if (S.screen === 'printers' || (S.screen === 'setup' && S.setup.step === 'printers')) rerender(); }, 1400);
+    setTimeout(() => { if (S.scan !== 'run') return; S.scan = 'done'; if (S.screen === 'printers') rerender(); }, 1400);
   },
   addFound(v) { addPrinter(FOUND.find(f => f.key === v)); rerender(); },
   addIp() {

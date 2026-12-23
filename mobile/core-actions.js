@@ -72,11 +72,15 @@ function tabIndicator(){const bar=$('.tabbar');if(!bar)return;const act=$('.tab[
 /* ---------- actions ---------- */
 const soon=(what)=>toast('info',what||'Em construção','Esta tela entra na próxima leva do protótipo.');
 const LEGAL={termos:['Termos de uso','Regras de uso do app da igreja: o que você pode fazer, o que a igreja faz com o que você publica e como encerrar a conta quando quiser.'],privacidade:['Política de privacidade','Quais dados guardamos (nome, contato, família e participação), quem na igreja pode ver cada um e como pedir cópia ou exclusão.']};
+/* conta recém-criada: não entra sozinha; os termos pendentes aparecem só depois do login (senha ou código), ao escolher a igreja */
+const isNewAcct=e=>!!S.newAcct&&String(e||'').trim().toLowerCase()===S.newAcct.e;
+const termsDue=()=>!!S.termsPending&&isNewAcct(S.email);
 const A={
  identityDocuments:()=>sheet(`<div class="stack g4"><h3 class="t2">Termos e privacidade</h3>${mobileTermsList(false)}<button class="btn primary block" data-a="closeSheet">Fechar</button></div>`),
+ privacyPolicy:()=>sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">Política de privacidade</h3><p class="foot">Leitura aberta a todos. Não precisa entrar nem aceitar.</p></div>${orgSheet(PRIV_POL,PRIV_POL.V[0])}<button class="btn primary block" data-a="closeSheet">Voltar</button></div>`),
  identityTerm:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');const b=$('#identityCreate')||$('#identityAccept');if(b)b.disabled=!mobileTermsAccepted();const msg=$('#identityRefusal');if(msg&&mobileTermsAccepted())msg.hidden=true;},
  identityRefuse:()=>{$$('#sTerms [data-required="true"]').forEach(b=>b.setAttribute('aria-checked','false'));$('#identityAccept').disabled=true;$('#identityRefusal').hidden=false;},
- identityAccept:()=>{if(!mobileTermsAccepted())return;ensureChurch();go(orgPending()?'orgTerm':'home');toast('success','Termos aceitos','Demonstração');},
+ identityAccept:()=>{if(!mobileTermsAccepted())return;S.termsPending=false;ensureChurch();go(orgPending()?'orgTerm':'home');toast('success','Termos aceitos','Demonstração');},
  orgTermSw:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');$('#orgAccept').disabled=!orgAllReq();if(orgAllReq())$('#orgRefusal').hidden=true;},
  orgRefuse:()=>{$$('#sOrg [data-required="true"]').forEach(b=>b.setAttribute('aria-checked','false'));$('#orgAccept').disabled=true;$('#orgRefusal').hidden=false;},
  orgAccept:()=>{if(!orgAllReq())return;$$('#sOrg [data-a="orgTermSw"]').forEach(b=>{if(b.getAttribute('aria-checked')!=='true')return;const T=ORG_TERMS.find(x=>x.k===b.dataset.v);if(T&&!orgHas(T))ORG_ACC[T.k].unshift({v:T.V[0].v,d:'30/09/2026'});});ensureChurch();S.hist=[];S.view='membro';S.screen=canGestao()?'profile':'home';render();toast('success','Termos da igreja aceitos','Demonstração');},
@@ -101,7 +105,7 @@ const A={
  toggleTerms:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');clearErr('sTerms');},
  sw:(v,el)=>el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true'),
  resend:async(v,el)=>{el.disabled=true;el.textContent='Enviando…';await wait(900);const was=S.su.att<=0;S.su.att=5;S.su.expAt=Date.now()+15*60000;toast('success','Novo código enviado','O anterior deixou de valer.');if(was){softRender();}else{startResend();}},
- pickChurch:async(v,el)=>{if(el&&el.classList){$$('.chrow').forEach(c=>c.classList.toggle('dim',c!==el));el.classList.add('chosen');await wait(380);}S.church=CHURCHES.find(c=>c.id===v);overlayLoading('Entrando em '+S.church.name+'…');await wait(1000);S.hist=[];S.view='membro';S.screen=orgPending()?'orgTerm':canGestao()?'profile':'home';$('#overlay').innerHTML='';render();},
+ pickChurch:async(v,el)=>{if(el&&el.classList){$$('.chrow').forEach(c=>c.classList.toggle('dim',c!==el));el.classList.add('chosen');await wait(380);}S.church=CHURCHES.find(c=>c.id===v);overlayLoading('Entrando em '+S.church.name+'…');await wait(1000);S.hist=[];S.view='membro';S.screen=termsDue()?'terms':orgPending()?'orgTerm':canGestao()?'profile':'home';$('#overlay').innerHTML='';render();},
  cancelChurch:()=>{S.hist=[];S.screen='welcome';render('back');toast('info','Acesso cancelado','Você precisa escolher uma igreja para usar o app.');},
  /* home */
  event:v=>eventSheet(v),
@@ -180,10 +184,10 @@ const F={
   if(!p){setErr('lPass','Informe sua senha.');ok=false;}
   if(!ok)return;const btn=$('button[type=submit]',f);await busy(btn,1100);
   if(p.toLowerCase()==='errada'){setErr('lPass','E-mail ou senha incorretos');toast('error','E-mail ou senha incorretos','Tente de novo ou entre com código por e-mail.');return;}
-  S.email=e;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}else{S.user={first:'Rafael',name:'Rafael Pereira'};S.role='membro';}
+  S.email=e;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}else if(isNewAcct(e)){S.user={first:S.newAcct.first,name:S.newAcct.name};S.role='membro';}else{S.user={first:'Rafael',name:'Rafael Pereira'};S.role='membro';}
   go('church');},
  async sendCode(f){const e=val('cEmail');if(!e){setErr('cEmail','Informe seu e-mail.');return;}if(!EMAIL_RE.test(e)){setErr('cEmail','Digite um e-mail válido, como nome@email.com.');return;}
-  await busy($('button[type=submit]',f),1000);S.email=e;S.otpCtx='login';S.su.att=5;S.su.expAt=Date.now()+15*60000;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}
+  await busy($('button[type=submit]',f),1000);S.email=e;S.otpCtx='login';S.su.att=5;S.su.expAt=Date.now()+15*60000;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}else if(isNewAcct(e)){S.user={first:S.newAcct.first,name:S.newAcct.name};S.role='membro';}
   toast('success','Código enviado','Confira a caixa de entrada de '+e+'.');go('otp');},
  async doLookup(f){const ph=S.lookupMode==='phone';const id=ph?'lkPhone':'lkEmail';const v=val(id);$('#lkRes').innerHTML='';
   if(!v){setErr(id,ph?'Digite seu telefone com DDD.':'Digite seu e-mail.');return;}
@@ -196,15 +200,14 @@ const F={
   if(sc==='multi'){go('pickRecord');return;}
   if(sc==='noemail'&&ph){go('noEmail');return;}
   go('confirmEmail');},
- async createAccount(f){let ok=true;const n=val('sNome'),s=val('sSobre'),e=val('sEmail'),p=$('#sPass').value,t=mobileTermsAccepted();
+ async createAccount(f){let ok=true;const n=val('sNome'),s=val('sSobre'),e=val('sEmail'),p=$('#sPass').value;
   if(!n){setErr('sNome','Informe seu nome.');ok=false;}
   if(!s){setErr('sSobre','Informe seu sobrenome.');ok=false;}
   if(!e){setErr('sEmail','Informe seu e-mail.');ok=false;}else if(!EMAIL_RE.test(e)){setErr('sEmail','Digite um e-mail válido, como nome@email.com.');ok=false;}else if(e.toLowerCase()==='teste@example.org'&&!(S.prefill&&S.prefill.found)){setErr('sEmail','Este e-mail já tem conta. Volte e entre com ele.');ok=false;}
   const ph=val('sPhone');if(!ph){setErr('sPhone','Informe seu celular.');ok=false;}else if(ph.replace(/\D/g,'').length<10){setErr('sPhone','Digite o celular com DDD.');ok=false;}
   if(!p){setErr('sPass','Crie uma senha.');ok=false;}else if(p.length<8||!/[a-z]/i.test(p)||!/\d/.test(p)){setErr('sPass','Use 8 caracteres ou mais, com letras e números.');ok=false;}
-  if(!t){setErr('sTerms','Aceite os termos para continuar.');ok=false;}
   if(!ok){toast('error','Revise os campos destacados','');return;}
-  await busy($('button[type=submit]',f),1300,null,'Conta criada');orgAccReset();S.user={first:n,name:n+' '+s};S.email=e;S.role='membro';toast('success','Conta criada','Bem-vindo ao Alva, '+n+'!');go('church');},
+  await busy($('button[type=submit]',f),1300,null,'Conta criada');orgAccReset();S.termsPending=true;S.newAcct={e:e.toLowerCase(),first:n,name:n+' '+s};S.email=e;S.hist=['welcome'];S.screen='login';$('#overlay').innerHTML='';render();toast('success','Conta criada. Entre para continuar','Use o e-mail e a senha que você acabou de criar.');},
  async forgotSend(f){const e=val('fEmail');if(!e){setErr('fEmail','Informe seu e-mail.');return;}if(!EMAIL_RE.test(e)){setErr('fEmail','Digite um e-mail válido, como nome@email.com.');return;}
   S.email=e;await closeSheet();go('resetPassword');},
  resetDemo:()=>go('resetDone')

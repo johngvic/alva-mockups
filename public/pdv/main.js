@@ -462,7 +462,8 @@ function payBody() {
     if (p.manualPix) body += `<div class="banner info">${ic('check')}<span>Confirmação à mão de <b>${brl(amt)}</b>: confira o comprovante no celular do cliente.</span></div><div class="field"><label for="pixwhy">Por que está confirmando à mão?</label><input class="inp" id="pixwhy" maxlength="120" value="${esc(p.pix.why || '')}" placeholder="Ex.: sem internet, maquininha sem sinal, comprovante conferido"></div>${S.online ? '<button class="btn sm ghost" data-a="pixBack">Voltar ao QR</button>' : ''}`;
     else if (!S.online) body += `<div class="banner">${ic('wifioff')}<span>O Pix precisa de internet para confirmar sozinho. Você pode conferir o comprovante no celular do cliente e confirmar à mão.</span></div><button class="btn" data-a="manualPix">Confirmar o Pix à mão</button>`;
     else if (p.pix.state === 'ok') body += `<div class="wait"><div class="okmark">${ic('check')}</div><b>Pix recebido</b><span style="color:var(--muted)">${brl(amt)} confirmado pelo Alva.</span></div>`;
-    else body += `${qrSVG(amt)}<p style="text-align:center;margin:0;color:var(--muted)">O cliente lê o QR e paga ${brl(amt)}. Aguardando a confirmação…</p><div class="tb" style="justify-content:center"><button class="btn sm" data-a="pixSim">Simular: Pix pago</button>${p.pix.late ? '<button class="btn sm" data-a="manualPix">O cliente já pagou? Confirmar à mão</button>' : ''}</div>`;
+    else body += `${qrSVG(amt)}<p style="text-align:center;margin:0;color:var(--muted)">O cliente lê o QR e paga ${brl(amt)}. Aguardando a confirmação…</p><div class="tb" style="justify-content:center"><button class="btn sm" data-a="pixSim">Simular: Pix pago</button>${p.pix.late ? '<button class="btn sm" data-a="manualPix">O cliente já pagou? Confirmar à mão</button>' : ''}</div>
+     <div class="field"><label for="pixmail">Ou enviar o link de pagamento por e-mail</label><div class="tb"><input class="inp grow" id="pixmail" type="email" placeholder="cliente@email.com" value="${esc(p.mail || '')}"><button class="btn" data-a="pixLink">${ic('mail')}Enviar link por e-mail</button></div>${p.pix.linkTo ? `<span class="tg ok">Link enviado para ${esc(p.pix.linkTo)}</span>` : ''}<small class="hint2">O QR continua valendo. O e-mail serve só para este envio e depois já aparece no comprovante.</small></div>`;
   } else {
     const mach = S.cfg.mach, cloud = (mach === 'nuvem' || mach === 'tef') && !p.forceSolta;
     if (mach === 'none') body += `<div class="banner">${ic('card')}<span>Este PDV não tem maquininha ligada. Escolha uma em Ajustes › Maquininha. As maquininhas vêm do cadastro do Alva Web.</span></div>`;
@@ -521,6 +522,11 @@ function cloudResult(kind) {
   else p.cloud = { state: 'bad' };
   renderPay();
 }
+/* E-mail mascarado como o servidor devolve em sentTo (FND-M-39): 4 letras do usuário e o domínio cortado. */
+function maskMail(e) {
+  const i = e.lastIndexOf('@'), u = e.slice(0, i), d = e.slice(i + 1), k = d.indexOf('.');
+  return u.slice(0, 4) + '***@' + d[0] + '***' + (k >= 0 ? d.slice(k) : '');
+}
 function payInfo() {
   const o = payInfo0();
   if (o.method === 'Cartão') { o.maq = S.cfg.maq || ''; const mq = S.maqs.find(x => x.code === o.maq); if (mq) { o.maqNome = mq.nome; o.terminal = mq.terminal || ''; } }
@@ -545,7 +551,7 @@ function finalize() {
   S.cart.forEach(l => { const it = items().find(x => x.id === l.id); if (it && round2(l.price) !== round2(it.price)) divs.push({ tipo: 'Preço', txt: l.name + ': cobrado ' + brl(l.price) + ', cadastro ' + brl(it.price) }); });
   S.cart.forEach(l => { const it = items().find(x => x.id === l.id); if (it) { it.stock -= l.qty; if (it.stock < 0) divs.push({ tipo: 'Estoque', txt: l.name + ': saldo ficou em ' + it.stock }); } });
   if (S.voucher) { const lv = ((S.vouchers || {})[S.lojaId] || []).find(x => x.code === S.voucher.code); if (lv) { lv.usos++; if (lv.limite != null && lv.usos > lv.limite) divs.push({ tipo: 'Cupom', txt: 'Cupom ' + lv.code + ' usado acima do limite de ' + lv.limite + ' uso(s)' }); } }
-  const sale = { id: 'v' + now, no: termCode() + '-' + pad(S.seq, 6), term: termCode(), at: now, atSrv: now - (S.clock ? S.clock.off : 0), loja: S.lojaId, lines: S.cart.map(l => ({ id: l.id, code: l.code, name: l.name, qty: l.qty, price: l.price })), sub: t.sub, vd: t.vd, voucher: S.voucher ? { code: S.voucher.code, nome: S.voucher.nome, tipo: S.voucher.tipo, valor: S.voucher.valor } : null, disc: t.disc, total: t.total, pays, pay: Object.assign({}, pays[0], { method: pays.length > 1 ? 'Misto' : pays[0].method }), divs, sent: S.online };
+  const sale = { id: 'v' + now, no: termCode() + '-' + pad(S.seq, 6), term: termCode(), at: now, atSrv: now - (S.clock ? S.clock.off : 0), loja: S.lojaId, lines: S.cart.map(l => ({ id: l.id, code: l.code, name: l.name, qty: l.qty, price: l.price })), sub: t.sub, vd: t.vd, voucher: S.voucher ? { code: S.voucher.code, nome: S.voucher.nome, tipo: S.voucher.tipo, valor: S.voucher.valor } : null, disc: t.disc, total: t.total, pays, pay: Object.assign({}, pays[0], { method: pays.length > 1 ? 'Misto' : pays[0].method }), divs, sent: S.online, email: (S.pay && S.pay.mail) || '' };
   S.sales.unshift(sale); S.cart = []; S.disc = { t: 'v', v: 0 }; S.voucher = null; S.vErr = ''; S.q = '';
   logSync('Vendas', S.online ? true : 'wait', S.online ? 'Venda ' + sale.no + ' enviada ao Alva' : 'Venda ' + sale.no + ' guardada no computador: sem internet');
   if (divs.length) logSync('Divergência', 'wait', 'Venda ' + sale.no + ': ' + divs.length + (divs.length === 1 ? ' divergência registrada' : ' divergências registradas') + ' (' + [...new Set(divs.map(x => x.tipo.toLowerCase()))].join(', ') + '); a equipe confere em Loja › Divergências');
@@ -833,6 +839,13 @@ const A = {
   manualPix() { S.pay.manualPix = true; renderPay(); },
   pixBack() { S.pay.manualPix = false; renderPay(); },
   pixSim() { S.pay.pix.state = 'ok'; renderPay(); },
+  pixLink() {
+    const p = S.pay, e = ($('#pixmail').value || '').trim(); p.mail = e;
+    if (!e) return toast('bad', 'Digite o e-mail do cliente.');
+    if (!/^\S+@\S+\.\S+$/.test(e)) return toast('bad', 'E-mail inválido.');
+    if (!S.online) return toast('warn', 'Sem internet: o link precisa do provedor.');
+    p.pix.linkTo = maskMail(e); toast('ok', 'Link enviado para ' + p.pix.linkTo + '.'); renderPay();
+  },
   forceSolta() { S.pay.forceSolta = true; renderPay(); },
   tipo(v) { S.pay.tipo = v; renderPay(); },
   cloudSend: startCloud, cloudSim(v) { cloudResult(v); }, cloudCancel() { S.pay.tok++; S.pay.cloud = { state: 'idle' }; renderPay(); },
@@ -916,6 +929,7 @@ document.addEventListener('input', e => {
   else if (id === 'pamt') { S.pay.amt = e.target.value; updPay(); }
   else if (id === 'vcode') { S.vTry = e.target.value; if (S.vErr) { S.vErr = ''; const er = $('.verr'); if (er) er.remove(); } autoVoucher(e.target.value); }
   else if (id === 'pixwhy') { S.pay.pix.why = e.target.value; updPay(); }
+  else if (id === 'pixmail') { S.pay.mail = e.target.value; }
   else if (id === 'pin' || id === 'pin1' || id === 'pin2') { const v = e.target.value.replace(/\D/g, '').slice(0, PIN_LEN); e.target.value = v; pinSt()[{ pin: 'val', pin1: 'n1', pin2: 'n2' }[id]] = v; }
   else if (id === 'em' && S.screen !== 'setup') pinSt().em = e.target.value;
   else if (id === 'why') { const n = e.target.value.length, c = $('#whyn'), b = $('#cancelok'); if (c) c.textContent = 'Obrigatório · ' + n + ' de ' + MOTIVO_MAX + ' caracteres'; if (b) b.disabled = !e.target.value.trim(); }
