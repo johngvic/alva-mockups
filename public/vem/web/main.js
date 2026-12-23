@@ -7,16 +7,16 @@ import { S, A, setRender, toast, closeDlg, dlg, orgOf, myEvents } from './core.j
 import { login, authAfter, enterAs, ENTRY } from './auth.js';
 import { overview, eventos, evento, inscricoes, orgAfter, feat } from './org.js';
 import { financeiro, recebimento, empresa, comunicacao, equipes } from './fin.js';
-import { usuarios, perfis, superOverview, recursos, supers, auditoria, politica, taxasOrg, aprovacao, moderacao, repasses, adminAfter } from './admin.js';
+import { usuarios, perfis, superOverview, recursos, supers, auditoria, politica, taxasOrg, aprovacao, moderacao, splits, adminAfter } from './admin.js';
 import { buyerViews, buyerAfter } from './buyer.js';
 import { staffViews, staffNav, staffAfter, kioskView } from './staff.js';
 import { aguardando } from './ver.js';
 import './people.js';
 
 const ORG_VIEWS = { overview, eventos, aguardando, evento, inscricoes, financeiro, recebimento, empresa, comunicacao, equipes, usuarios, perfis };
-const SUPER_VIEWS = { superOverview, politica, taxasOrg, aprovacao, moderacao, repasses, recursos, supers, auditoria };
+const SUPER_VIEWS = { superOverview, politica, taxasOrg, aprovacao, moderacao, splits, recursos, supers, auditoria };
 const orgNav = () => { const alva = orgOf().via === 'alva'; return [['Geral', [['overview', 'home', 'Visão geral'], ['eventos', 'calendar', 'Eventos'], ...(alva ? [['aguardando', 'userCheck', 'Aguardando aprovação', D.pendCount(S.org, S.church)]] : [])]], ['Vendas', [['inscricoes', 'users', 'Inscrições'], ['financeiro', 'wallet', 'Financeiro']]], ['Operação', [['equipes', 'scan', 'Equipes e portaria'], ['comunicacao', 'message', 'Comunicação']]], ['Administração', [['usuarios', 'user', 'Usuários e permissões'], ['perfis', 'shield', 'Perfis']]], ['Configuração', [['recebimento', 'card', 'Recebimento'], ['empresa', 'building', alva ? 'Organização' : 'Organizador']]]]; };
-const superNav = () => [['Plataforma', [['superOverview', 'home', 'Visão geral'], ['recursos', 'sliders', 'Recursos habilitados'], ['supers', 'user', 'Super usuários'], ['auditoria', 'shield', 'Auditoria']]], ['Cobrança', [['politica', 'percent', 'Política de cobrança'], ['taxasOrg', 'tag', 'Taxa por organizador'], ['repasses', 'wallet', 'Repasses']]], ['Organizadores', [['aprovacao', 'userCheck', 'Aprovação'], ['moderacao', 'flag', 'Moderação']]]];
+const superNav = () => [['Plataforma', [['superOverview', 'home', 'Visão geral'], ['recursos', 'sliders', 'Recursos habilitados'], ['supers', 'user', 'Super usuários'], ['auditoria', 'shield', 'Auditoria']]], ['Cobrança', [['politica', 'percent', 'Política de cobrança'], ['taxasOrg', 'tag', 'Taxa por organizador'], ['splits', 'wallet', 'Splits']]], ['Organizadores', [['aprovacao', 'userCheck', 'Aprovação'], ['moderacao', 'flag', 'Moderação']]]];
 
 /* ---------- busca (Ctrl K) ---------- */
 function cmdItems(q) {
@@ -82,7 +82,7 @@ function render(keep) {
   else { if (!buyerViews[S.screen]) S.screen = 'descobrir'; html = pubShell(); after = buyerAfter; }
   $('#root').innerHTML = html; after();
   $$('.tw table').forEach(tb => { const hs = $$('thead th', tb).map(th => th.textContent.trim()); $$('tbody tr', tb).forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute('colspan')) td.dataset.label = hs[i] || ''; })); });
-  const T = { overview: 'Visão geral', eventos: 'Eventos', evento: 'Evento', inscricoes: 'Inscrições', financeiro: 'Financeiro', equipes: 'Equipes', comunicacao: 'Comunicação', usuarios: 'Usuários e permissões', perfis: 'Perfis', recebimento: 'Recebimento', empresa: 'Organizador', aguardando: 'Aguardando aprovação', descobrir: 'Descobrir', bEvento: 'Evento', ingressos: 'Meus ingressos', perfil: 'Perfil', stEventos: 'Meus eventos', stCheckin: 'Portaria', kiosk: 'Totem', superOverview: 'Plataforma', recursos: 'Recursos habilitados', supers: 'Super usuários', auditoria: 'Auditoria', politica: 'Política de cobrança', taxasOrg: 'Taxa por organizador', aprovacao: 'Aprovação de organizadores', moderacao: 'Moderação', repasses: 'Repasses' };
+  const T = { overview: 'Visão geral', eventos: 'Eventos', evento: 'Evento', inscricoes: 'Inscrições', financeiro: 'Financeiro', equipes: 'Equipes', comunicacao: 'Comunicação', usuarios: 'Usuários e permissões', perfis: 'Perfis', recebimento: 'Recebimento', empresa: 'Organizador', aguardando: 'Aguardando aprovação', descobrir: 'Descobrir', bEvento: 'Evento', ingressos: 'Meus ingressos', perfil: 'Perfil', stEventos: 'Meus eventos', stCheckin: 'Portaria', kiosk: 'Totem', superOverview: 'Plataforma', recursos: 'Recursos habilitados', supers: 'Super usuários', auditoria: 'Auditoria', politica: 'Política de cobrança', taxasOrg: 'Taxa por organizador', aprovacao: 'Aprovação de organizadores', moderacao: 'Moderação', splits: 'Splits' };
   document.title = S.profile ? 'VEM · ' + (T[S.screen] || 'protótipo') : 'Entrar · VEM';
   if (keep) window.scrollTo(0, y);
 }

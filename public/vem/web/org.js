@@ -3,7 +3,7 @@ import { $, $$, esc, ic, initials } from '../shared/ui.js';
 import * as D from '../shared/data.js';
 import { couponOk, FLAGS } from '../shared/data2.js';
 import { evCodes, ckStats, todayName, who } from '../shared/logic.js';
-import { S, A, toast, val, fld, ferr, fclear, dlg, closeDlg, confirmAct, chip, note, page, kpis, tabs, bars, hbars, prog, empty, crumb, cvr, originTag, evChip, ordChip, orgOf, myEvents, evSt, pager, render } from './core.js';
+import { S, A, toast, val, fld, ferr, fclear, dlg, closeDlg, confirmAct, chip, note, page, kpis, tabs, bars, hbars, prog, empty, crumb, cvr, originTag, evChip, ordChip, splitChip, orgOf, myEvents, evSt, pager, render } from './core.js';
 import { avatar } from './people.js';
 import { evxTabs, evxTabList } from './evx.js';
 import { tVersoes, apprBanner, verNote } from './ver.js';
@@ -225,20 +225,19 @@ function tCheckin(e) {
 A.ckf = v => { S.ckf = v; render(true); };
 
 /* ---------- financeiro do evento ---------- */
-export const repasse = (e, s) => D.isPast(e) ? chip('pago', 'Repassado') : s.net ? chip('pendente', 'Previsto · ' + D.dBR(D.addDays(e.d2 || e.d, 1))) : chip('neutro', '—');
 function tFin(e) {
-  const s = stOf(e), os = D.ordersOf(e), paidO = os.filter(o => o.st === 'pago'), py = D.payout(e), org = e.feeBy === 'org', r = D.ruleOf(D.orgOf(e.org));
+  const s = stOf(e), os = D.ordersOf(e), paidO = os.filter(o => o.st === 'pago'), sp = D.split(e), org = e.feeBy === 'org', r = D.ruleOf(D.orgOf(e.org));
   const byT = e.tickets.map(t => { const rs = paidO.filter(o => o.tk === t.id); return [t.n, rs.length, rs.reduce((a, o) => a + D.ticketNet(e, o), 0)]; }).filter(x => x[1]);
   const byI = e.items.map(i => { const rs = paidO.filter(o => o.buy.includes(i.id)); return [D.itLabel(i), rs.length, rs.length * i.price]; }).filter(x => x[1]);
   const meth = ['pix', 'cartao'].map(m => { const rs = paidO.filter(o => o.m === m); return [D.PAY[m].n, rs.length, rs.reduce((a, o) => a + D.total(e, o), 0)]; }).filter(x => x[1]);
   const row = (l, sub, v) => `<div class="ef-r"><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${v}</b></div>`;
-  const mine = D.PAYLOG.filter(x => x.ev === e.id);
-  return kpis([['Vendeu (bruto)', D.money(s.gross), `${s.paid} pagamentos`], ['Taxa de serviço', (org ? '− ' : '') + D.money(s.svc), org ? 'você absorve' : 'paga pelo comprador'], [ro(e) ? 'A igreja recebe' : 'Você recebe', D.money(s.net), ro(e) ? 'o que vai para a igreja' : 'o que vai para você'], ['A receber', D.money(s.toRec), `${s.pend} pendentes`]])
+  const who = ro(e) ? 'da igreja' : 'seus';
+  return kpis([['Vendeu (bruto)', D.money(s.gross), `${s.paid} pagamentos`], ['Taxa de serviço', (org ? '− ' : '') + D.money(s.svc), org ? 'você absorve' : 'paga pelo comprador'], [ro(e) ? 'Vai para a carteira da igreja' : 'Vai para a sua carteira', D.money(sp.carteira), 'depois da taxa de serviço'], ['A receber', D.money(s.toRec), `${s.pend} pendentes`]])
     + `<div class="g2"><div><section class="card"><h2>Vendas por ingresso</h2>${byT.length ? byT.map(x => row(esc(x[0]), `${x[1]} pagos`, D.money(x[2]))).join('') : empty('Nenhuma venda ainda.')}</section><section class="card"><h2>Compras adicionais</h2>${byI.length ? byI.map(x => row(esc(x[0]), `${x[1]} pagas`, D.money(x[2]))).join('') : empty('Nenhuma compra adicional.')}</section></div>
-    <div><section class="card"><h2>Taxa de serviço</h2>${row('Taxa do VEM', esc(D.ruleTxt(r)) + ' por ingresso pago', D.money(s.svc))}${row('Quem paga', org ? 'Você absorve: sai do que você recebe' : 'O comprador: aparece como taxa de serviço no preço', org ? 'Você' : 'Comprador')}<p class="foot">Muda em Detalhes, em Inscrição. Ingresso gratuito não paga taxa.</p></section>
+    <div><section class="card"><h2>Taxa de serviço</h2>${row('Taxa do VEM', esc(D.ruleTxt(r)) + ' por ingresso pago', D.money(s.svc))}${row('Quem paga', org ? 'Você absorve: sai do que vai para a carteira' : 'O comprador: aparece como taxa de serviço no preço', org ? 'Você' : 'Comprador')}<p class="foot">Muda em Detalhes, em Inscrição. Ingresso gratuito não paga taxa.</p></section>
     <section class="card"><h2>Pagamentos por forma</h2>${meth.length ? meth.map(x => row(x[0], `${x[1]} pagamentos`, D.money(x[2]))).join('') : empty('Nenhum pagamento confirmado.')}</section>
     ${s.disc ? `<section class="card"><h2>Descontos concedidos</h2>${row('Cupons', `${e.coupons.reduce((a, c) => a + c.uses, 0)} usos`, '− ' + D.money(s.disc))}</section>` : ''}
-    <section class="card"><div class="sh"><h2>Repasse</h2>${py.manual ? chip('pendente', 'Manual por Pix') : chip('pago', 'A cada venda')}</div>${row(ro(e) ? 'A igreja recebe' : 'Você recebe', ro(e) ? 'depois da taxa que a igreja absorve' : 'depois da taxa que você absorve', D.money(py.net))}${row('Já repassado', py.manual ? 'por Pix, com comprovante' : 'vendas já assentadas', D.money(py.sent))}${row('Próximo repasse', py.due <= 0 ? 'Nada a repassar agora' : py.manual ? 'Transferência manual por Pix pela plataforma' : 'Amanhã, com as vendas dos últimos dias', D.money(py.due))}${py.manual ? note('alert', '<b>Repasse manual por Pix.</b> O provedor não faz o repasse automático para a sua conta. A plataforma transfere e registra a data e o comprovante.', 'warn') : ''}${mine.length ? `<ul class="plist" style="margin-top:8px">${mine.map(x => `<li><span class="grow"><b>${D.money(x.v)} por Pix</b><small>${D.dBR(x.at)} · ${esc(x.proof)}</small></span>${chip('pago', 'Transferido')}</li>`).join('')}</ul>` : ''}</section></div></div>`;
+    <section class="card"><div class="sh"><h2>Split</h2>${splitChip(sp)}</div>${row('Cobrado dos compradores', 'pagamentos confirmados, na conta do VEM', D.money(sp.cobrado))}${row('Taxa do VEM', 'separada pelo VEM', '− ' + D.money(sp.taxa))}${row('Enviado à carteira', 'splits já enviados', D.money(sp.enviado))}${row('Pendente', 'splits que ainda vão sair', D.money(sp.pendente))}${sp.falhou ? row('Falhou', 'o provedor recusou o split', D.money(sp.falhou)) : ''}${sp.estornos ? row('Estornado', 'vendas reembolsadas', '− ' + D.money(sp.estornos)) : ''}${!sp.wallet ? note('alert', `<b>Aguardando carteira.</b> A igreja ainda não informou a conta de recebimento no provedor. O evento fica em Vendas em breve até a carteira ser vinculada.`, 'warn') : sp.falhou ? note('alert', `<b>Um split falhou.</b> Confira a conta de recebimento no provedor. O VEM envia de novo quando a carteira estiver certa.`, 'warn') : note('info', `O VEM cobra na conta dele, separa a taxa e envia o restante por split para a carteira ${ro(e) ? 'da igreja' : 'da sua conta no provedor'}. O depósito e a data de saque são ${who}, no provedor.`)}</section></div></div>`;
 }
 
 /* ---------- divulgação ---------- */

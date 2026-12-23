@@ -44,9 +44,11 @@ export const crumb = (back, l, cur) => `<nav class="crumb" aria-label="Trilha"><
 export const cvr = (e, h = 120, cls = '') => `<div class="cvr cv-${D.CATG[e.cat] || 'ceu'} ${cls}" style="height:${h}px">${ic(e.cat === 'Show' ? 'sparkle' : e.cat === 'Curso' ? 'file' : 'ticket', Math.round(h * .38), 1.3)}</div>`;
 export const originTag = e => D.orgOf(e.org).via === 'alva' ? `<span class="otag alva">${ic('home', 11, 2.2)}Alva</span>` : `<span class="otag">VEM</span>`;
 export const EV_ST = { publicado: ['pago', 'Publicado'], rascunho: ['neutro', 'Rascunho'], encerrado: ['transf', 'Encerrado'], pausado: ['pendente', 'Vendas pausadas'] };
-export const evChip = e => { if (e.origin === 'alva' && e.appr === 'pendente') return chip('pendente', 'Aguardando aprovação'); if (e.origin === 'alva' && e.appr === 'recusado') return chip('vencido', e.auto ? 'Recusado automaticamente' : 'Recusado'); if (D.onHold(e)) return chip('pendente', 'Aguardando recebimento'); const s = D.isPast(e) && e.st !== 'rascunho' ? EV_ST.encerrado : EV_ST[e.st]; return chip(s[0], s[1]); };
+export const evChip = e => { if (e.origin === 'alva' && e.appr === 'pendente') return chip('pendente', 'Aguardando aprovação'); if (e.origin === 'alva' && e.appr === 'recusado') return chip('vencido', e.auto ? 'Recusado automaticamente' : 'Recusado'); if (D.onHold(e)) return chip('pendente', 'Vendas em breve'); const s = D.isPast(e) && e.st !== 'rascunho' ? EV_ST.encerrado : EV_ST[e.st]; return chip(s[0], s[1]); };
 export const ORD_ST = { pago: ['pago', 'Pago'], pendente: ['pendente', 'Pendente'], cancelado: ['neutro', 'Cancelado'], reembolsado: ['transf', 'Reembolsado'] };
-export const ordChip = o => chip(...ORD_ST[o.st]);
+export const ordChip = o => o.st === 'reembolsado' && o.rfSt ? chip('transf', o.rfSt === 'solicitado' ? 'Cancelada · reembolso solicitado' : 'Cancelada · reembolsado') : chip(...ORD_ST[o.st]);
+/* status do split de um evento, de uma igreja ou de uma organização (ver D.splitSum) */
+export const splitChip = r => chip(...D.SPLIT_KIND[D.splitKind(r)]);
 export const orgOf = () => D.orgOf(S.org);
 export const myEvents = () => D.EVENTS.filter(e => e.org === S.org && (S.church === 'todas' || e.church === S.church));
 /* situação do evento para os filtros: evento do Alva ainda sem aprovação fica à parte */

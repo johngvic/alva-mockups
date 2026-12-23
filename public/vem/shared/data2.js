@@ -51,7 +51,7 @@ export const AREAS = [['eventos', 'Eventos e ingressos'], ['inscricoes', 'Inscri
 export const LEVELS = [['none', 'Sem acesso'], ['view', 'Ver'], ['edit', 'Editar'], ['admin', 'Administrar']];
 export const PERFIS = [
   { id: 'p1', n: 'Administrador', desc: 'Tudo, inclusive usuários, perfis e configuração.', locked: true, perms: { eventos: 'admin', inscricoes: 'admin', financeiro: 'admin', equipe: 'admin', comunicacao: 'admin', config: 'admin' } },
-  { id: 'p2', n: 'Financeiro', desc: 'Vê vendas e repasses; não mexe nos eventos.', perms: { eventos: 'view', inscricoes: 'view', financeiro: 'admin', equipe: 'none', comunicacao: 'none', config: 'view' } },
+  { id: 'p2', n: 'Financeiro', desc: 'Vê vendas e splits; não mexe nos eventos.', perms: { eventos: 'view', inscricoes: 'view', financeiro: 'admin', equipe: 'none', comunicacao: 'none', config: 'view' } },
   { id: 'p3', n: 'Coordenador de eventos', desc: 'Cria e edita eventos, ingressos e equipes.', perms: { eventos: 'edit', inscricoes: 'edit', financeiro: 'view', equipe: 'edit', comunicacao: 'edit', config: 'none' } },
   { id: 'p4', n: 'Supervisor de portaria', desc: 'Acompanha o check-in e a equipe da portaria.', perms: { eventos: 'view', inscricoes: 'edit', financeiro: 'none', equipe: 'edit', comunicacao: 'none', config: 'none' } },
 ];
@@ -73,7 +73,7 @@ export const AUDIT = [
   { at: '2026-10-17 07:02', who: 'Rafael Pereira', what: 'Enviou um push para 70 inscritos', ref: 'Retiro de Jovens 2026', org: 'o1' }, { at: '2026-10-16 17:40', who: 'Marina Duarte', what: 'Pausou as vendas do Encontro de Casais Aliança', ref: 'Encontro de Casais Aliança', org: 'o3' },
   { at: '2026-10-16 11:12', who: 'Camila Ribeiro', what: 'Criou o cupom FOTO15', ref: 'Workshop de Fotografia Urbana', org: 'o3' }, { at: '2026-10-15 09:30', who: 'Tiago Borges', what: 'Desativou o Totem para Conecta Treinamentos', ref: 'Recursos habilitados', org: 'o4' },
   { at: '2026-10-14 16:05', who: 'Luana Pires', what: 'Consultou dados de uma inscrição (LGPD)', ref: 'Workshop de Fotografia Urbana', org: 'o3' }, { at: '2026-10-14 10:21', who: 'Ana Clara Lima', what: 'Mudou o perfil de Larissa Pires para Supervisor de portaria', ref: 'Usuários e permissões', org: 'o1' },
-  { at: '2026-10-13 15:48', who: 'Marina Duarte', what: 'Reembolsou uma inscrição', ref: 'Workshop de Fotografia Urbana', org: 'o3' }, { at: '2026-10-12 08:00', who: 'Sistema', what: 'Repasse concluído', ref: 'Conferência Missões · R$ 5.687,20', org: 'o1' },
+  { at: '2026-10-13 15:48', who: 'Marina Duarte', what: 'Reembolsou uma inscrição', ref: 'Workshop de Fotografia Urbana', org: 'o3' }, { at: '2026-10-12 08:00', who: 'Sistema', what: 'Split enviado à carteira', ref: 'Conferência Missões · R$ 5.687,20', org: 'o1' },
 ];
 AUDIT.unshift({ at: '2026-10-16 09:12', who: 'Sistema', what: 'Criou e aprovou sozinho a organização Comunidade Vida Nova, no 1º evento enviado pelo Alva', ref: 'Organizadores', org: 'o5' }, { at: '2026-10-14 15:30', who: 'Sistema', what: 'Recusou o evento Feira de Natal da Igreja: usa link externo de pagamento', ref: 'Eventos do Alva', org: 'o1' });
 /* contas de entrada: cada e-mail abre um perfil (a mesma pessoa pode ter mais de um organizador) */

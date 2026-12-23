@@ -212,3 +212,7 @@ td .pgb{width:120px}
 .vlist{list-style:none;margin:0;padding:0}.vlist li{display:flex;align-items:flex-start;gap:14px;padding:14px 0}.vlist li+li{box-shadow:inset 0 1px 0 var(--line)}.vlist li>.grow{min-width:0}.vlist b{display:block;font:600 14px/1.3 var(--font-text)}.vlist small{display:block;color:var(--ink-muted);font-size:12.5px;margin-top:2px}.vtile{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--surface-3);color:var(--ink-muted);font:700 14px/1 var(--font-text)}.vlist li.cur .vtile{background:var(--brand-soft);color:var(--brand-text)}.vst{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
 .vchg{display:flex;flex-direction:column;gap:3px;margin-top:6px}.vchg i{font-style:normal;font-size:12.5px;color:var(--ink-muted)}.vchg i b{display:inline;font-size:12.5px;color:var(--ink)}.bad-t{color:var(--st-rec)!important}
 @media (max-width:640px){.cmp-h{display:none}.cmp-r{grid-template-columns:1fr;gap:6px}.cmp-a::before,.cmp-d::before{content:attr(data-l) ': ';font:600 11px/1 var(--font-text);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);text-decoration:none;display:inline-block}.vlist li{flex-wrap:wrap}.vst{flex-direction:row;align-items:center}}
+
+/* financeiro: cinco totais em uma linha */
+@media (min-width:900px){.kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr))}.kpis.k5 .kpi{padding:18px}.kpis.k5 .kpi b{font-size:22px}}
+@media (max-width:899px){.kpis.k5 .kpi:last-child{grid-column:1/-1}}

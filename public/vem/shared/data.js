@@ -18,25 +18,26 @@ export const whenOf = e => e.d2 && e.d2 !== e.d ? `${dShort(e.d)} a ${dShort(e.d
 /* ---------- organizadores ---------- */
 export const ORGS = [
   /* organizador = organização do Alva (com várias igrejas e seus administradores) ou empresa/pessoa de fora. origin: 'alva' (criada no 1º evento enviado, aprovada automaticamente) ou 'fora' (aprovada pela plataforma) */
-  { id: 'o1', n: 'Rede Alva Brasil', kind: 'alva', via: 'alva', origin: 'alva', since: '2026-03-02', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0001-90', owner: 'Rafael Pereira', email: 'financeiro@alvasede.org', payout: 'auto', fee: { mode: 'pct', pct: 3, fix: 0, why: 'Organização cliente do Alva' } },
-  { id: 'o5', n: 'Comunidade Vida Nova', kind: 'alva', via: 'alva', origin: 'alva', since: '2026-10-16', city: 'Guarulhos', uf: 'SP', doc: 'CNPJ 23.456.789/0001-01', owner: 'Beatriz Cardoso', email: 'beatriz@vidanova.org', payout: 'auto', fee: null },
-  { id: 'o3', n: 'Studio Vida Eventos', kind: 'empresa', via: 'vem', origin: 'fora', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 45.678.901/0001-23', owner: 'Marina Duarte', email: 'marina@studiovida.com.br', payout: 'auto', fee: null },
-  { id: 'o4', n: 'Conecta Treinamentos', kind: 'empresa', via: 'vem', origin: 'fora', city: 'Campinas', uf: 'SP', doc: 'CNPJ 56.789.012/0001-34', owner: 'Bruno Tavares', email: 'bruno@conecta.com.br', payout: 'manual', fee: null },
+  { id: 'o1', n: 'Rede Alva Brasil', kind: 'alva', via: 'alva', origin: 'alva', since: '2026-03-02', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0001-90', owner: 'Rafael Pereira', email: 'financeiro@alvasede.org', fee: { mode: 'pct', pct: 3, fix: 0, why: 'Organização cliente do Alva' } },
+  { id: 'o5', n: 'Comunidade Vida Nova', kind: 'alva', via: 'alva', origin: 'alva', since: '2026-10-16', city: 'Guarulhos', uf: 'SP', doc: 'CNPJ 23.456.789/0001-01', owner: 'Beatriz Cardoso', email: 'beatriz@vidanova.org', fee: null },
+  { id: 'o3', n: 'Studio Vida Eventos', kind: 'empresa', via: 'vem', origin: 'fora', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 45.678.901/0001-23', owner: 'Marina Duarte', email: 'marina@studiovida.com.br', recv: 'ativa', fee: null },
+  { id: 'o4', n: 'Conecta Treinamentos', kind: 'empresa', via: 'vem', origin: 'fora', city: 'Campinas', uf: 'SP', doc: 'CNPJ 56.789.012/0001-34', owner: 'Bruno Tavares', email: 'bruno@conecta.com.br', recv: 'ativa', fee: null },
 ];
 export const orgOf = id => ORGS.find(o => o.id === id);
 export const ORIGIN = { alva: 'Alva (criada no 1º evento, aprovada automaticamente)', fora: 'De fora (aprovada pela plataforma)' };
 
 /* igrejas das organizações do Alva. A organização NÃO recebe: cada igreja tem a sua conta de recebimento no provedor.
-   recv: 'ativa' (conta no provedor, repasse a cada venda) · 'aguardando' (sem conta ainda: vendas só abrem depois, repasse manual por Pix) · 'manual' (o provedor não faz o repasse automático: Pix manual) */
+   O VEM cobra tudo na conta dele, separa a taxa e envia o restante por split para a carteira da conta no provedor da igreja. O depósito e o saque são da igreja, no provedor dela.
+   recv: 'ativa' (carteira vinculada) · 'aguardando' (a igreja ainda não informou a conta no provedor: o evento aprovado fica em "Vendas em breve") */
 export const CHURCHES = [
   { id: 'c1', org: 'o1', n: 'Alva Sede', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0001-90', recv: 'ativa' },
-  { id: 'c2', org: 'o1', n: 'Alva Norte', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0002-71', recv: 'manual' },
+  { id: 'c2', org: 'o1', n: 'Alva Norte', city: 'São Paulo', uf: 'SP', doc: 'CNPJ 12.345.678/0002-71', recv: 'ativa' },
   { id: 'c3', org: 'o5', n: 'Vida Nova Centro', city: 'Guarulhos', uf: 'SP', doc: 'CNPJ 23.456.789/0001-01', recv: 'ativa' },
   { id: 'c4', org: 'o5', n: 'Vida Nova Jardim', city: 'Guarulhos', uf: 'SP', doc: 'CNPJ 23.456.789/0002-82', recv: 'aguardando' },
 ];
 export const churchOf = id => CHURCHES.find(c => c.id === id);
 export const churchesOf = orgId => CHURCHES.filter(c => c.org === orgId);
-export const RECV = { ativa: ['pago', 'Ativa'], aguardando: ['pendente', 'Aguardando recebimento'], manual: ['transf', 'Repasse manual por Pix'] };
+export const RECV = { ativa: ['pago', 'Carteira vinculada'], aguardando: ['pendente', 'Aguardando carteira'] };
 /* administradores de cada igreja: vêm do Alva e viram os líderes dos eventos da igreja (somente leitura no VEM) */
 export const CH_ADMINS = {
   c1: [{ n: 'Rafael Pereira', e: 'financeiro@alvasede.org', role: 'Administrador da igreja' }, { n: 'Larissa Pires', e: 'larissa@alvasede.org', role: 'Administradora da igreja' }],
@@ -50,14 +51,16 @@ export const PAY = {
   pix: { n: 'Pix', settle: 'confirma na hora' },
   cartao: { n: 'Cartão', settle: 'parcelamento conforme o provedor' },
 };
-/* política de cobrança da plataforma: taxa fixa por ingresso, percentual, ou as duas somadas. A taxa de um organizador pode ser ajustada (org.fee). */
-export const POLICY = { mode: 'both', pct: 6, fix: 1.5 };
+/* política de cobrança da plataforma: duas taxas padrão, uma para organização vinda do Alva (menor) e outra para organizador de fora (maior).
+   Cada uma é taxa fixa por ingresso, percentual, ou as duas somadas. A taxa de um organizador pode ser ajustada (org.fee). */
+export const POLICY = { alva: { mode: 'both', pct: 4, fix: 1 }, fora: { mode: 'both', pct: 8, fix: 2 } };
+export const POLICY_N = { alva: 'Organização vinda do Alva', fora: 'Organizador de fora' };
+export const polKey = org => org && org.origin === 'alva' ? 'alva' : 'fora';
 export const MODES = { pct: 'Percentual', fix: 'Fixa por ingresso', both: 'Percentual + fixa' };
-export const ruleOf = org => (org && org.fee) || POLICY;
+export const ruleOf = org => (org && org.fee) || POLICY[polKey(org)];
 export const ruleTxt = r => { const p = (r.pct || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%', f = money(r.fix || 0); return r.mode === 'pct' ? p : r.mode === 'fix' ? f + ' por ingresso' : p + ' + ' + f; };
 export const feeCalc = (r, amount) => { const a = +amount || 0; if (a <= 0) return 0; return Math.round(((r.mode !== 'fix' ? a * (r.pct || 0) / 100 : 0) + (r.mode !== 'pct' ? (r.fix || 0) : 0)) * 100) / 100; };
 export const refundTxt = e => e.refund === 0 ? 'Sem reembolso depois da compra.' : `Reembolso integral até ${e.refund || 7} dias antes do evento. Depois disso, só a critério do organizador.`;
-export const PAYLOG = [];
 export const CATS = ['Conferência', 'Retiro', 'Congresso', 'Curso', 'Show', 'Encontro', 'Outro'];
 export const CATG = { Conferência: 'ceu', Retiro: 'lima', Congresso: 'damasco', Curso: 'menta', Show: 'rosado', Encontro: 'salvia', Outro: 'ceu' };
 
@@ -153,7 +156,7 @@ export function applyVer(e, vr) {
     if (c.k === 'ticket+' && !e.tickets.some(t => t.id === c.ticket.id)) e.tickets.push({ ...c.ticket });
     else if (c.k === 'voucher+' && !e.coupons.some(x => x.code === c.coupon.code)) e.coupons.push({ ...c.coupon });
     else if (c.k === 'price') { const t = e.tickets.find(x => x.id === c.tk); if (t) { ORDERS.filter(o => o.ev === e.id && o.tk === t.id && o.px === undefined).forEach(o => { o.px = t.price; }); t.price = c.to; } }
-    else if (c.k === 'refund') e.refund = c.to;
+    else if (c.k === 'refund') { ORDERS.filter(o => o.ev === e.id && o.rf === undefined).forEach(o => { o.rf = e.refund; }); e.refund = c.to; }
   });
 }
 /* pendências de aprovação da organização: eventos novos e versões novas de eventos já aprovados */
@@ -167,7 +170,6 @@ Object.assign(EVENTS.find(e => e.id === 'e1'), { banner: { on: true, title: 'Ret
 /* quem paga a taxa de serviço (padrão: o comprador), formato do evento e política de reembolso (dias antes; 0 = sem reembolso) */
 EVENTS.forEach(e => { e.feeBy = e.feeBy || 'buyer'; e.mode = e.mode || 'presencial'; if (e.refund === undefined) e.refund = 7; });
 Object.assign(EVENTS.find(e => e.id === 'e8'), { feeBy: 'org', refund: 15 });
-PAYLOG.push({ id: 'pg1', org: 'o4', ev: 'e8', v: 3000, at: '2026-10-12', via: 'Pix manual', proof: 'comprovante-pix-3000.pdf' });
 export const tkOf = (e, id) => e.tickets.find(t => t.id === id) || e.tickets[0];
 export const itOf = (e, id) => e.items.find(i => i.id === id);
 export const itLabel = i => i.n + (i.p ? ' · ' + i.p : '');
@@ -245,18 +247,54 @@ export function stats(e) {
   const acc = paid.flatMap(o => codes(e, o).filter(c => c.tag === 'Acesso').map(c => ({ o, c, at: o.ck[c.k] || '' })));
   return { os, sold: live.length, paid: paid.length, pend: pend.length, gross, fees, svc, net: gross - fees, toRec, disc: paid.reduce((a, o) => a + couponDisc(e, o), 0), codes: acc.length, used: acc.filter(x => x.at).length };
 }
-/* repasse: o que o organizador recebe, o que já foi repassado e o que falta. Com split no provedor, repassa a cada venda (a plataforma repassa as vendas já assentadas, com 2 dias); sem split, a plataforma transfere por Pix (manual). */
-export function payout(e) {
-  const s = stats(e), org = orgOf(e.org), ch = evChurch(e), manual = ch ? ch.recv !== 'ativa' : org.payout === 'manual';
-  const sent = manual ? PAYLOG.filter(x => x.ev === e.id).reduce((a, x) => a + x.v, 0) : ordersOf(e).filter(o => o.st === 'pago' && o.at <= addDays(TODAY, -2)).reduce((a, o) => a + total(e, o) - fee(e, o), 0);
-  const net = Math.round(s.net * 100) / 100, done = Math.min(net, Math.round(sent * 100) / 100);
-  return { net, sent: done, due: Math.round((net - done) * 100) / 100, manual, svc: s.svc, fees: s.fees, gross: s.gross };
+/* split: o VEM cobra tudo na conta dele, separa a taxa de serviço e envia o restante por split para a carteira da conta no provedor de quem recebe.
+   O depósito e a data de saque são de quem recebe, no provedor dele: o VEM só acompanha o status do split.
+   Status de cada venda: enviado (já assentada, mais de 2 dias) · pendente · falhou (o.splitFail) · estornado (venda reembolsada). */
+export const SPLIT_ST = { enviado: ['pago', 'Enviado'], pendente: ['pendente', 'Pendente'], falhou: ['vencido', 'Falhou'], estornado: ['transf', 'Estornado'] };
+export const SPLIT_KIND = { ...SPLIT_ST, aguardando: ['pendente', 'Aguardando carteira'], nenhum: ['neutro', '—'] };
+export const hasWallet = e => { const c = evChurch(e); return c ? c.recv === 'ativa' : orgOf(e.org).recv !== 'aguardando'; };
+export const splitSt = (e, o) => o.st === 'reembolsado' ? 'estornado' : o.st !== 'pago' ? '' : o.splitFail ? 'falhou' : o.at <= addDays(TODAY, -2) ? 'enviado' : 'pendente';
+const r2 = v => Math.round(v * 100) / 100;
+/* valores do split de um evento: cobrado dos compradores, taxa do VEM, valor que vai à carteira (enviado + pendente + falhou) e estornos. Saldo líquido = cobrado − taxa − estornos */
+export function split(e) {
+  const r = { wallet: hasWallet(e), cobrado: 0, taxa: 0, carteira: 0, enviado: 0, pendente: 0, falhou: 0, estornos: 0 };
+  ordersOf(e).forEach(o => {
+    const k = splitSt(e, o); if (!k) return;
+    const cob = buyerTotal(e, o); r.cobrado += cob;
+    if (k === 'estornado') { r.estornos += cob; return; }
+    const tx = svcFee(e, o); r.taxa += tx; r.carteira += cob - tx; r[k] += cob - tx;
+  });
+  Object.keys(r).forEach(k => { if (typeof r[k] === 'number') r[k] = r2(r[k]); });
+  r.liquido = r2(r.cobrado - r.taxa - r.estornos);
+  return r;
 }
-const sumPay = (es, manual) => { const ps = es.map(payout); return { net: ps.reduce((a, p) => a + p.net, 0), sent: ps.reduce((a, p) => a + p.sent, 0), due: ps.reduce((a, p) => a + p.due, 0), svc: ps.reduce((a, p) => a + p.svc, 0), gross: ps.reduce((a, p) => a + p.gross, 0), manual, ps, es }; };
-export function orgPayout(orgId) { const es = EVENTS.filter(e => e.org === orgId), ps = es.map(payout); return sumPay(es, ps.length ? ps.some(p => p.manual) : orgOf(orgId).payout === 'manual'); }
-/* quem recebe o repasse: uma linha por igreja nas organizações do Alva; uma por organizador nos demais */
+/* soma de vários eventos (uma igreja, uma organização). wallet: se há carteira para receber */
+export function splitSum(es, wallet = !es.length || es.some(hasWallet)) {
+  const ps = es.map(split), r = { es, ps, wallet };
+  ['cobrado', 'taxa', 'carteira', 'enviado', 'pendente', 'falhou', 'estornos', 'liquido'].forEach(k => { r[k] = r2(ps.reduce((a, p) => a + p[k], 0)); });
+  return r;
+}
+export const splitKind = r => !r.wallet ? 'aguardando' : r.falhou > 0 ? 'falhou' : r.pendente > 0 ? 'pendente' : r.enviado > 0 ? 'enviado' : r.estornos > 0 ? 'estornado' : 'nenhum';
+/* cancelamento pelo comprador: vale a política de reembolso da versão em que ele comprou (o.rf guarda os dias da versão antiga).
+   Dentro do prazo (até N dias antes do evento) pode cancelar e recebe o valor integral; fora do prazo não há cancelamento, tenha ou não participado.
+   Quem já fez check-in não cancela mais: o pedido vira "Participou". Depois de cancelar, a compra fica no histórico e o QR some (o.st 'reembolsado'; o.rfSt 'solicitado' ou 'ok'). */
+export const refundDays = (e, o) => o.rf !== undefined ? o.rf : (e.refund === undefined ? 7 : e.refund);
+export const refundBy = (e, o) => addDays(e.d, -refundDays(e, o));
+export const refundTxtO = (e, o) => refundDays(e, o) === 0 ? 'Sem reembolso depois da compra.' : `Reembolso integral até ${refundDays(e, o)} dias antes do evento (${dBR(refundBy(e, o))}).`;
+/* evento gratuito: a inscrição é gratuita; o botão é "Cancelar participação", sem valor e sem reembolso, e libera a vaga (vale até o evento acontecer) */
+export function cancelInfo(e, o) {
+  const days = refundDays(e, o), took = Object.keys(o.ck || {}).length > 0, free = buyerTotal(e, o) === 0, inTime = days > 0 && TODAY <= refundBy(e, o);
+  if (o.st === 'reembolsado') return { k: 'cancelada', free, tone: 'transf', txt: o.rfSt === 'solicitado' ? 'Cancelada · reembolso solicitado' : 'Cancelada · reembolsado' };
+  if (o.st === 'cancelado') return { k: 'cancelada', free, tone: 'neutro', txt: free ? 'Participação cancelada' : 'Cancelada' };
+  if (took) return { k: 'participou', free, tone: 'pago', txt: 'Participou' };
+  if (o.st !== 'pago' && o.st !== 'pendente') return { k: '', free, tone: 'neutro', txt: '' };
+  if (free) return isPast(e) ? { k: 'encerrado', free, tone: 'neutro', txt: 'Evento encerrado' } : { k: 'pode', free, tone: 'pago', txt: 'Pode cancelar a participação', valor: 0, by: e.d };
+  if (inTime) return { k: 'pode', free, tone: 'pago', txt: 'Pode cancelar até ' + dBR(refundBy(e, o)), valor: o.st === 'pago' ? buyerTotal(e, o) : 0, by: refundBy(e, o) };
+  return isPast(e) ? { k: 'encerrado', free, tone: 'neutro', txt: 'Encerrado, sem reembolso' } : { k: 'fora', free, tone: 'pendente', txt: days === 0 ? 'Este evento não tem reembolso' : 'Fora do prazo de reembolso' };
+}
+/* quem recebe o split: uma linha por igreja nas organizações do Alva; uma por organizador nos demais */
 export const PAYEES = () => ORGS.flatMap(o => churchesOf(o.id).length ? churchesOf(o.id).map(c => ({ id: c.id, org: o, church: c, n: c.n, es: EVENTS.filter(e => e.church === c.id) })) : [{ id: o.id, org: o, church: null, n: o.n, es: EVENTS.filter(e => e.org === o.id) }]);
-export const payeePayout = p => sumPay(p.es, p.church ? p.church.recv !== 'ativa' : p.org.payout === 'manual');
+export const payeeSplit = p => splitSum(p.es, p.church ? p.church.recv === 'ativa' : p.org.recv !== 'aguardando');
 export const tkSold = (e, t) => ORDERS.filter(o => o.ev === e.id && o.tk === t.id && (o.st === 'pago' || o.st === 'pendente')).length;
 export const tkLeft = (e, t) => t.cap ? Math.max(0, t.cap - tkSold(e, t)) : null;
 export const evLeft = e => { const left = e.cap - stats(e).sold; return Math.max(0, left); };
@@ -268,6 +306,8 @@ mine('e1', 't2', [], 'pago', 'cartao', '', {});
 mine('e3', 't3', ['c3'], 'pago', 'pix');
 mine('e5', 't1', ['i2'], 'pendente', 'pix');
 mine('e2', 't1', [], 'pago', 'pix', '', { geral: '19:41' });
+/* um pedido já cancelado, com o reembolso feito */
+const canc = mine('e6', 't1', [], 'reembolsado', 'pix'); canc.rfSt = 'ok'; canc.rfAt = addDays(TODAY, -2);
 export const MY = () => ORDERS.filter(o => o.buyer === BUYER);
 export const STAFF = [
   { id: 's1', n: 'Rafael Pereira', e: 'rafael@alvasede.org', org: 'o1', role: 'Coordenação', events: ['e1', 'e2', 'e3'], last: 'hoje' },
@@ -279,6 +319,8 @@ export const STAFF = [
 ];
 export const STAFF_ME = STAFF[1];
 
-/* vendas do curso da Alva Norte (igreja com repasse manual por Pix) e a versão em que cada pessoa comprou */
+/* vendas do curso da Alva Norte e a versão em que cada pessoa comprou */
 gen(evOf('e15'), 14, { paidRate: .92, items: 0 });
+/* uma venda do curso do organizador de fora com o split recusado pela carteira, para mostrar o status Falhou */
+{ const f = ordersOf(evOf('e8')).find(o => o.st === 'pago'); if (f) f.splitFail = true; }
 ORDERS.forEach(o => { const e = evOf(o.ev); if (e.versions && o.ver === undefined) o.ver = verAt(e, o.at); });
