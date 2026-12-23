@@ -83,7 +83,7 @@ function eventSheet(id){
  <div class="stack g5"><p class="body">${DESC[e.cat]||''}</p>
   ${e.sign?`<div class="row between"><span class="callout">${(e.n+(on?1:0))} inscritos</span>${on?status('success','Inscrito'):''}</div>`:''}
   ${apbEvBlock(e)}
-  <div class="stack g3">${!e.sign?'':on?(e.id==='e11'?`<button class="btn outline block" data-a="rgFromEv" data-v="i1">Ver minha inscrição</button>`:`<button class="btn outline block" data-a="rsvp" data-v="${e.id}">Cancelar inscrição</button>`)+`<button class="btn secondary block" disabled>Fazer check-in · abre no dia do evento</button>`:`<button class="btn primary block split" data-a="rsvp" data-v="${e.id}"><span>Inscrever-se</span><span class="meta">Gratuito</span></button>`}
+  <div class="stack g3">${!e.sign?'':on?`<button class="btn outline block" data-a="rgFromEv" data-v="${e.id==='e11'?'i1':e.id}">Ver minha inscrição</button>`+`<button class="btn secondary block" disabled>Fazer check-in · abre no dia do evento</button>`:`<button class="btn primary block split" data-a="rsvp" data-v="${e.id}"><span>Inscrever-se</span><span class="meta">Gratuito</span></button>`}
   <div class="row g3"><button class="btn secondary md grow" data-a="addCal">Salvar na agenda</button><button class="btn secondary md grow" data-a="shareEv">Compartilhar</button></div></div></div>`);
 }
 function groupSheet(id){
