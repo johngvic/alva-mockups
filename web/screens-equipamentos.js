@@ -22,7 +22,7 @@ function paTab(){
  return note+`<section class="card mtab rise" style="--d:3"><div class="fq-r thead"><span>Print Agent</span><span>Modelos</span><span>Computador</span><span>Situação</span><span></span></div>${PAGENTS.map(paRow).join('')}</section>`+models;}
 /* ---------- PDV, Totem e Maquininha: o cadastro dos aparelhos (mesmos dados que o Financeiro lista) ---------- */
 const eqAct=k=>`<button class="btn pri" data-a="${k==='p'?'fqPdvNew':k==='t'?'fqTotNew':'fqMaqNew'}">${ic('plus',15,2.2)}${k==='p'?'Novo PDV':k==='t'?'Novo totem':'Nova maquininha'}</button>`;
-const eqNote=t=>`<p class="fi-note rise" style="--d:2">${ic('info',15)}<span>${t} Os vínculos (centro de custo, conta e uso da maquininha) são feitos no <button class="lnk" data-a="eqCc">Financeiro</button>.</span></p>`;
+const eqNote=t=>`<p class="fi-note rise" style="--d:2">${ic('info',15)}<span>${t} Os vínculos (centro de custo, conta e uso da maquininha) são feitos pelo Financeiro, que não vê esta lista: só o vínculo.</span></p>`;
 const eqEmpty=(k,i,t,p)=>`<section class="card cm-done rise" style="--d:3"><span class="cm-ok">${ic(i,30,2)}</span><h2>${t}</h2><p>${p}</p>${eqAct(k)}</section>`;
 const eqTable=(heads,rows)=>`<section class="card mtab rise" style="--d:3"><div class="fq-r thead">${heads.map(h=>`<span>${h}</span>`).join('')}<span></span></div>${rows}</section>`;
 const eqBtns=(edit,del,id,n,extra)=>`<span class="fq-a"><button class="btn sec sm" data-a="${edit}" data-v="${id}">${ic('pen',14)}Editar</button>${extra||''}<button class="btn sec sm" data-a="${del}" data-v="${id}" aria-label="Excluir ${esc(n)}">${ic('x',14)}</button></span>`;

@@ -122,7 +122,7 @@ const rpEncRow=(o)=>({d:o.d,who:o.who,resp:o.resp||'',st:o.st,mode:o.mode||'Pres
 const rpEncTab=(whoL,rows,note)=>({k:'encontros',l:'Encontros',note:note||'',rows:()=>rows().sort((a,b)=>a.d<b.d?1:-1),
   chip:{l:'Situação',by:r=>r.st,items:rs=>['done','sched','pend','cancel'].filter(k=>rs.some(r=>r.st===k)).map(k=>rpC(k,RPENC_L[k],RPENC_C[k]))},
   fl:[{k:'who',l:whoL,opts:()=>rpUniq(rows().map(r=>r.who)).map(x=>typeof x==='string'?[x,x]:x),ok:(r,v)=>r.who===v},{k:'resp',l:'Responsável',opts:()=>rpUniq(rows().map(r=>r.resp).filter(Boolean)).map(x=>typeof x==='string'?[x,x]:x),ok:(r,v)=>r.resp===v}],
-  cols:[rpCol('d','Data',r=>rpD(r.d),{raw:r=>r.d}),rpCol('who',whoL,r=>r.who),rpCol('resp','Responsável',r=>r.resp||'—'),rpCol('st','Situação',r=>RPENC_L[r.st]),rpCol('mode','Modalidade',r=>r.mode),rpCol('subj','Assunto',r=>r.subj||'—'),rpCol('it','Itens do encontro',r=>r.it),
+  cols:[rpCol('d','Data',r=>rpD(r.d),{raw:r=>r.d}),rpCol('who',whoL,r=>r.who),rpCol('resp','Responsável',r=>r.resp||'—'),rpCol('st','Situação',r=>RPENC_L[r.st]),rpCol('mode','Modalidade',r=>r.mode),...(['Discípulo','Pessoa'].includes(whoL)?[]:[rpCol('subj','O que foi tratado',r=>r.subj||'—')]),rpCol('it','Itens do encontro',r=>r.it),
    rpCol('pr','Presentes',r=>r.tot?r.yes+' de '+r.tot:'—'),rpCol('pc','Presença',r=>r.tot?Math.round(r.yes/r.tot*100)+'%':'—',{raw:r=>r.tot?r.yes/r.tot:-1})]});
 rpDef('integracao','Integração','Pessoas em integração e as turmas, com a etapa de cada uma.',[
  {k:'pessoas',l:'Pessoas',rows:()=>INTEGS.flatMap(i=>i.ppl.map(p=>Object.assign({turma:i.n},p))),

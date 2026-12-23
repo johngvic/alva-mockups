@@ -5203,6 +5203,7 @@ mark{background:color-mix(in srgb,var(--st-sol-bg) 85%,transparent);color:inheri
  .trow.thead.admu,.trow.thead.admv,.trow.thead.adms,.trow.thead.admf{display:grid}
  .trow.thead.admu>*,.trow.thead.admv>*,.trow.thead.adms>*,.trow.thead.admf>*{display:block!important}
  .trow.admu{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 130px 160px 24px}
+ .trow.admu.admo{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 130px 150px minmax(0,1fr) 24px}
  .trow.admv{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 110px 150px 150px 44px}
  .trow.adms{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 130px 170px 44px}
  .trow.admf{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) 140px 160px}}

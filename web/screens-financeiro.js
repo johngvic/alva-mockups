@@ -1124,23 +1124,23 @@ function fqConcRender(){
 const fqAprTabs=k=>`<div class="utabs rise" style="--d:2" role="tablist">${[['l','Lançamentos',apList('l').length],['i','Importações',apList('i').length],['d','Despesas de caixa',apList('d').length],['c','Conciliação',fqConcN()]].map(t=>`<button role="tab" class="${k===t[0]?'on':''}" aria-selected="${k===t[0]}" data-a="apTab" data-v="${t[0]}">${t[1]}${t[2]?`<span class="cnt">${t[2]}</span>`:''}</button>`).join('')}</div>`;
 
 const fqPg=I=>I.type==='maq'||I.type==='pag';
-/* ---- Contas financeiras › Maquininhas, Totens e PDVs: o cadastro é em Administração › Equipamentos; aqui só o centro de custo (17/12/2026) ---- */
-const fqAct=k=>k==='p'||k==='m'||k==='t'?`<button class="btn sec" data-a="eqGo" data-v="${k}">${ic('arrowR',15)}Cadastrar em Equipamentos</button>`:`<button class="btn sec" data-a="fTransf">${ic('swap',15)}Transferir</button><button class="btn pri" data-a="fcNew">${ic('plus',15,2.2)}Nova conta</button>`;
+/* ---- Contas financeiras › Maquininhas, Totens e PDVs: o cadastro é do Administrador da igreja (Administração › Equipamentos); o Financeiro só vê e faz o vínculo com o centro de custo e a conciliação (23/12/2026) ---- */
+const fqAct=k=>k==='p'||k==='m'||k==='t'?'':`<button class="btn sec" data-a="fTransf">${ic('swap',15)}Transferir</button><button class="btn pri" data-a="fcNew">${ic('plus',15,2.2)}Nova conta</button>`;
 const fqUso=m=>[...FQPDV.filter(p=>p.maq===m.id),...FQTOT.filter(t=>t.maq===m.id)].map(d=>d.n);
 const fqMaqN=id=>{const m=fqMq(id);return m?esc(m.n):'<span class="soft">Nenhuma</span>';};
 const FQVINC={
  m:{list:()=>FQMAQ,um:'Nenhuma maquininha',heads:['Maquininha','Adquirente e módulo','Conta e uso'],
-  note:'A maquininha é cadastrada em Administração › Equipamentos. Aqui o Financeiro escolhe o centro de custo, a conta do repasse e o PDV ou totem em que ela é usada. Sem centro de custo, ela não pode ser usada e as vendas dela não conciliam.',
+  note:'A maquininha é cadastrada pelo Administrador da igreja. Aqui o Financeiro só faz o vínculo: escolhe o centro de custo, a conta do repasse e o PDV ou totem em que ela é usada. Sem centro de custo, ela não pode ser usada e as vendas dela não conciliam.',
   cells:m=>{const u=fqUso(m);return [`<b>${esc(m.n)}</b><small>Estabelecimento ${esc(m.est)}</small>`,`${esc(m.adq)} · ${FQTIPO[m.tipo]||'Solta'}<small>${FQMODM[m.mod]}</small>`,`${m.conta?esc(m.conta):'<span class="soft">Sem conta</span>'}<small>${u.length?'usada em '+u.map(esc).join(', '):'sem PDV nem totem'}</small>`];}},
  t:{list:()=>FQTOT,um:'Nenhum totem',heads:['Totem','Módulo','Maquininha'],
-  note:'O totem é cadastrado em Administração › Equipamentos, já com o módulo. Aqui o Financeiro escolhe o centro de custo. A maquininha usada nele é escolhida na aba Maquininhas.',
+  note:'O totem é cadastrado pelo Administrador da igreja, já com o módulo. Aqui o Financeiro só faz o vínculo: escolhe o centro de custo. A maquininha usada nele é escolhida na aba Maquininhas.',
   cells:t=>[`<b>${esc(t.n)}</b><small>Terminal ${esc(t.term)}</small>`,`${FQMODM[t.mod]}<small>${esc(t.card)} · ${esc(t.prov||'')}</small>`,fqMaqN(t.maq)]},
  p:{list:()=>FQPDV,um:'Nenhum PDV',heads:['PDV','Módulo','Maquininha'],
-  note:'O PDV é cadastrado em Administração › Equipamentos, já com o módulo. Aqui o Financeiro escolhe o centro de custo. Sem ele, o PDV fica "Aguardando vínculo financeiro" e não vende. A maquininha usada nele é escolhida na aba Maquininhas.',
+  note:'O PDV é cadastrado pelo Administrador da igreja, já com o módulo. Aqui o Financeiro só faz o vínculo: escolhe o centro de custo. Sem ele, o PDV fica "Aguardando vínculo financeiro" e não vende. A maquininha usada nele é escolhida na aba Maquininhas.',
   cells:p=>[`<b>${esc(p.n)}</b><small>${esc(p.cod)}</small>`,`${FQMODM[p.mod]}<small>${p.inst?esc(p.inst.maq):'Sem instalação'}</small>`,fqMaqN(p.maq)]}};
 function fqVincTab(k){const V=FQVINC[k],L=V.list(),sem=L.filter(x=>!x.cc),rows=S.fqSem?sem:L;
- const note=`<p class="fi-note rise" style="--d:2">${ic('info',15)}<span>${V.note} <button class="lnk" data-a="eqGo" data-v="${k}">Cadastrar em Equipamentos</button></span></p>`;
- if(!L.length)return note+`<section class="card cm-done rise" style="--d:3"><span class="cm-ok">${ic('wallet',30,2)}</span><h2>${V.um} em Equipamentos</h2><p>Depois do cadastro, o aparelho aparece aqui para receber os vínculos.</p><button class="btn pri" data-a="eqGo" data-v="${k}">Cadastrar em Equipamentos</button></section>`;
+ const note=`<p class="fi-note rise" style="--d:2">${ic('info',15)}<span>${V.note}</span></p>`;
+ if(!L.length)return note+`<section class="card cm-done rise" style="--d:3"><span class="cm-ok">${ic('wallet',30,2)}</span><h2>${V.um} cadastrado</h2><p>Quando o Administrador da igreja cadastrar o aparelho, ele aparece aqui para receber o vínculo.</p></section>`;
  return note+`<section class="card mtab rise" style="--d:3"><div class="tbar"><div class="chips">${[['','Todos',L.length],['1','Sem centro de custo',sem.length]].map(c=>`<button class="chipf ${!!S.fqSem===!!c[0]?'on':''}" data-a="fqSem" data-v="${c[0]}" aria-pressed="${!!S.fqSem===!!c[0]}">${c[1]} <small>${c[2]}</small></button>`).join('')}</div></div><div class="fq-r thead">${V.heads.map(h=>`<span>${h}</span>`).join('')}<span>Centro de custo</span><span></span></div>${rows.map(x=>`<div class="fq-r"${x.cc?'':' style="background:var(--st-sol-bg)"'}>${V.cells(x).map(v=>`<span>${v}</span>`).join('')}<span>${x.cc?`<b>${esc(fqCcN(x.cc))}</b>`:`<b style="color:var(--st-sol)">${ic('alert',13,2.2)} Sem centro de custo</b>`}</span><span class="fq-a"><button class="btn ${x.cc?'sec':'pri'} sm" data-a="fqVinc" data-v="${k}|${x.id}">${ic('link',14)}${x.cc?'Editar':'Vincular'}</button></span></div>`).join('')||'<p class="who" style="padding:14px 18px;margin:0">Todos já têm centro de custo.</p>'}</section>`;}
 function fqVincDlg(v){const [k,id]=v.split('|'),it=FQVINC[k].list().find(x=>x.id===id);if(!it)return;
  const opt=(val,label,sel)=>`<option value="${val}" ${val===sel?'selected':''}>${label}</option>`;
