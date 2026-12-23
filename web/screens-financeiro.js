@@ -412,6 +412,7 @@ function fApr(){const k=S.apTab==='c'?'c':S.apTab==='i'?'i':S.apTab==='d'?'d':'l
 const apDono=c=>c.ownerType==='zel'?'Obra':cxOwnerKind(c),apDonos=['Ministério','Evento','Culto','Obra'],apDonoIc={'Ministério':'users','Evento':'calendar','Culto':'church','Obra':'wrench'};
 const apDcxOk=e=>e.t==='out'&&e.st==='conferir'&&!e.rev&&!e.est&&!e.xfer;
 function apDcxSync(){const live=new Set();
+ if(typeof ZJ!=='undefined'&&typeof zCx==='function')ZJ.forEach(j=>zCx(j));/* o caixa da obra nasce ao abrir a obra: materializa todos para as despesas de obra entrarem na fila */
  CAIXAS.forEach(c=>c.entries.forEach(e=>{if(!apDcxOk(e))return;live.add(c.id+'|'+e.id);if(!APROVS.some(a=>a.tipo==='dcx'&&a.cxid===c.id&&a.eid===e.id))APROVS.push(AP('dcx',e.desc,e.v/100,e.d,e.by,{cxid:c.id,eid:e.id}));}));
  for(let i=APROVS.length-1;i>=0;i--){const a=APROVS[i];if(a.tipo==='dcx'&&!live.has(a.cxid+'|'+a.eid))APROVS.splice(i,1);}}
 const apN=()=>{apDcxSync();return APROVS.length;};
