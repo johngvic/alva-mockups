@@ -90,7 +90,7 @@ const zPrev=j=>zPrevMat(j)+zPrevMao(j);
 const zCx=j=>{let x=CAIXAS.find(c=>c.ownerType==='zel'&&c.ownerId===j.id);
  if(!x){x=cxNew('zel',j.id,'Caixa do trabalho',{main:true});
   (j.cx.in||[]).forEach(e=>cxVerbaAdd(x,e.v,e.d,'Rafael Pereira','aprovada',e.obs||'Liberado pelo Financeiro'));
-  (j.cx.out||[]).forEach(o=>cxAdd(x,'out',o.v,o.d,o.desc,o.cat||j.cat,'Bruno Carvalho',{file:o.comp||'',nat:o.nat,forn:o.forn||'',...(o.st?{st:o.st,pay:'cx'}:{})}));
+  (j.cx.out||[]).forEach(o=>cxAdd(x,'out',o.v,o.d,o.desc,o.cat||j.cat,'Bruno Carvalho',{file:o.comp||'',nat:o.nat,forn:o.forn||'',...(o.st?{st:o.st,pay:o.pay||'cx'}:{})}));
   if((j.st==='concluido'&&j.enc)||j.st==='cancelado'){x.status='encerrado';x.closedAt=j.hist.length?j.hist[j.hist.length-1][0]:NOWD;}}
  return x;};
 const zLib=j=>cxVerbaOk(zCx(j))/100;
@@ -108,6 +108,10 @@ ZJ.filter(j=>j.st==='aprovacao'&&!j.apr).forEach(zAskApproval);
 /* concluídos antigos já foram encerrados pelo Financeiro; só a troca das lâmpadas fica em prestação de contas, com um lançamento a conferir */
 ZJ.forEach(j=>{if(j.st==='concluido'&&j.n!=='Trocar as lâmpadas do corredor do anexo')j.enc={by:'Financeiro',d:j.hist.length?j.hist[j.hist.length-1][0]:NOWD};});
 {const jl=ZJ.find(j=>j.n==='Trocar as lâmpadas do corredor do anexo');if(jl&&jl.cx&&jl.cx.out&&jl.cx.out[0])jl.cx.out[0].st='conferir';}
+/* despesas de obra para o Financeiro conferir (23/12/2026): material e mão de obra lançados pelo responsável; uma parte paga do bolso (reembolso a pagar ou já reembolsado) */
+{const so=(n,f)=>{const j=ZJ.find(x=>x.n===n);if(j&&j.cx&&j.cx.out)f(j.cx.out);};const ex=(d,v,desc,comp,st,pay)=>Object.assign(zOut(d,v,'Material',desc,'',comp),{st,pay});
+ so('Trocar o ar-condicionado da sala 3',o=>{o[1].st='conferir';o[2].st='areemb';o[2].pay='bolso';o.push(ex('2026-09-27',120,'Fita e conexões do aparelho','nota-fita-conexoes.pdf','reemb','bolso'));});
+ so('Reforma do telhado do anexo',o=>{o[1].st='conferir';o.push(ex('2026-09-09',350,'Frete das telhas','nota-frete-telhas.pdf','conferir','cx'));});}
 
 /* Concluído há mais de ZDONEDAYS dias sai do quadro e dos cartões; continua na Lista (filtro Concluído) e nas Análises. */
 const zStale=j=>j.st==='concluido'&&!!j.enc;

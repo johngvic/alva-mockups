@@ -387,7 +387,7 @@ rpDef('usuarios','Usuários e visitantes','Contas do painel e contas de visitant
  F.tabs=F.tabs.filter(t=>t.k!=='caixas');
  const unitTipo=u=>({Ministérios:'Ministério',Obras:'Obra',Cultos:'Culto',Eventos:'Evento',Campanhas:'Campanha'})[u.g]||u.g;
  const cxLbl=({c,e})=>{const s=cxStat(e),m=s&&CXSTL[e.t]&&CXSTL[e.t][s];return m?(s==='banco'&&e.fm==='Dinheiro'?'Depositada no banco':m[1]):(e.t==='out'?'Conferida':'Recebida no banco');};
- const apTipo={lanc:'Lançamento',imp:'Extrato importado',verba:'Pedido de verba',enc:'Encerramento de caixa'};
+ const apTipo={lanc:'Lançamento',imp:'Extrato importado',verba:'Pedido de verba',enc:'Encerramento de caixa',dcx:'Despesa de caixa a conferir'};
  const feSt={pend:'Pendente',lanc:'Lançado',arq:'Arquivado'};
  const mqOf=v=>{const o=fqMaqOf(v);return o?o.maq:null;};
  F.tabs.push(
@@ -417,8 +417,8 @@ rpDef('usuarios','Usuários e visitantes','Contas do painel e contas de visitant
    fl:[{k:'tipo',l:'Tipo',opts:()=>[['Maquininha','Maquininhas'],['Totem','Totens']],ok:(r,v)=>r.k===v},{k:'mod',l:'Módulo',opts:()=>Object.entries(FQMODM),ok:(r,v)=>r.mod===v}],
    cols:[rpCol('n','Nome',r=>r.n),rpCol('k','Tipo',r=>r.k),rpCol('mod','Módulo',r=>FQMODM[r.mod]),rpCol('who','Adquirente ou provedor',r=>r.quem),rpCol('id','Estabelecimento ou terminal',r=>r.id),rpCol('cc','Centro de custo',r=>fqCcN(r.cc)),rpCol('ct','Recebe em',r=>r.k==='Totem'?'Maquininha: '+r.conta:r.conta),
     rpCol('nv','Vendas no cartão (7 dias)',r=>fqSales().filter(v=>{const o=fqMaqOf(v);return o&&(r.k==='Totem'?o.tot&&o.tot.id===r.m.id:o.maq.id===r.m.id);}).length,{n:1})]},
-  {k:'aprov',l:'Aprovações',note:'Só o que está aguardando decisão. Decide o Admin do Financeiro: lançamento, extrato importado, pedido de verba e pedido de encerramento de caixa.',
-   rows:()=>APROVS.slice(),
+  {k:'aprov',l:'Aprovações',note:'Só o que está aguardando decisão. Decide o Admin do Financeiro: lançamento, extrato importado, pedido de verba, pedido de encerramento de caixa e despesa de caixa a conferir.',
+   rows:()=>(apDcxSync(),APROVS.slice()),
    chip:{l:'Tipo',by:r=>r.tipo,items:Object.keys(apTipo).map(k=>rpCh(k,apTipo[k]))},
    cols:[rpCol('ds','Pedido',r=>r.desc),rpCol('tp','Tipo',r=>apTipo[r.tipo]||r.tipo),rpCol('v','Valor',r=>brl2(r.v),{n:1,raw:r=>r.v}),rpCol('d','Em',r=>rpD(r.d),{raw:r=>r.d}),rpCol('w','Pedido por',r=>r.who||'—')]},
   {k:'entrada',l:'Caixa de entrada',note:'Documentos que chegaram por envio manual, e-mail e WhatsApp. A coluna “De” pode ter telefone ou e-mail de quem enviou.',

@@ -484,7 +484,7 @@ for(const k of ['nav','mnOpen','mnTab','evOpen','evTab']){const base=A[k];if(bas
   cxAdd(p,'out',386.9,'2026-07-18','Cordas e palhetas','Material','Ana Clara Lima',{file:'nota-cordas.pdf'});
   cxAdd(p,'out',420,'2026-08-02','Manutenção do teclado','Serviços','Ana Clara Lima',{file:'recibo-teclado.jpg',pay:'cx',st:'pend',why:'Falta o CNPJ do prestador na nota'});
   cxAdd(p,'in',340,'2026-08-16','Venda de CDs do ministério','Venda','Rafael Pereira',{fm:'Dinheiro',st:'conferir'});
-  cxAdd(p,'out',128.5,'2026-09-12','Lanche do ensaio geral','Alimentação','Ana Clara Lima',{pay:'bolso',st:'conferir'});
+  cxAdd(p,'out',128.5,'2026-09-12','Lanche do ensaio geral','Alimentação','Ana Clara Lima',{file:'nota-lanche-ensaio.pdf',pay:'bolso',st:'conferir'});
   const bad=cxAdd(p,'out',64,'2026-09-19','Impressão de cifras (valor errado)','Material','Ana Clara Lima');const bi=bad.entries[bad.entries.length-1];bi.rev=true;
   cxAdd(p,'in',64,'2026-09-19','Estorno: Impressão de cifras (valor errado)','Estorno','Rafael Pereira',{est:true,of:bi.id});
   cxAdd(p,'out',46,'2026-09-19','Impressão de cifras','Material','Ana Clara Lima');
@@ -506,7 +506,7 @@ for(const k of ['nav','mnOpen','mnTab','evOpen','evTab']){const base=A[k];if(bas
   cxVerbaAdd(p,5000,'2026-09-02','Rafael Pereira','aprovada','Aporte inicial');{const vq=cxVerbaAdd(p,4000,'2026-09-30','Diego Martins','pedida','Segunda parcela do som e hospedagem');vq.ap=1;APROVS.push(AP('verba','Verba · '+cm.t,4000,'2026-09-30','Diego Martins',{cxid:p.id,vid:vq.id,why:vq.why}));}
   cxAdd(p,'in',3000,'2026-09-15','Patrocínio · Livraria Esperança','Outros','Diego Martins',{fm:'Pix',st:'banco'});
   cxAdd(p,'out',2000,'2026-09-20','Sinal do auditório','Serviços','Diego Martins',{file:'contrato-auditorio.pdf',pay:'bolso',st:'conferir'});
-  cxAdd(p,'out',380,'2026-09-24','Arte e impressão dos crachás','Material','Diego Martins',{pay:'bolso',st:'conferir'});
+  cxAdd(p,'out',380,'2026-09-24','Arte e impressão dos crachás','Material','Diego Martins',{file:'nota-arte-crachas.pdf',pay:'bolso',st:'conferir'});
   cxAdd(p,'out',1200,'2026-09-28','Contratação de som','Serviços','Diego Martins',{file:'orcamento-som.pdf',pay:'cx',st:'ok'});
   cxAdvs(p).push({id:'ad1',v:300000,d:'2026-09-25',by:'Rafael Pereira',who:'Diego Martins',due:'2026-10-25',st:'aberto',used:0});
   const al=cxNew('evt',cm.id,'Alimentação'),rc=cxNew('evt',cm.id,'Recepção');
@@ -514,6 +514,8 @@ for(const k of ['nav','mnOpen','mnTab','evOpen','evTab']){const base=A[k];if(bas
   cxAdd(al,'out',520,'2026-09-30','Coffee break · sinal ao buffet','Alimentação','Juliana Reis',{file:'sinal-buffet.pdf'});
   cxAdd(rc,'out',140,'2026-09-30','Cordões e porta-crachás','Material','Juliana Reis');}
  const rj=EVTS.find(e=>e.t==='Retiro de Jovens 2026');if(rj){const p=cxNew('evt',rj.id,'Caixa principal',{main:true});cxVerbaAdd(p,3000,'2026-09-05','Rafael Pereira','aprovada','Orçamento do retiro');cxAdd(p,'out',1500,'2026-09-12','Sinal da chácara','Hospedagem','Isabela Rocha',{file:'contrato-chacara.pdf',pay:'bolso',st:'conferir'});}
+ /* culto com caixa: despesa com comprovante para o Financeiro conferir (23/12/2026) */
+ const cu=EVTS.find(e=>e.kind==='culto'&&e.t==='Culto de Celebração'&&e.d==='2026-09-27');if(cu){const p=cxNew('evt',cu.id,'Caixa principal',{main:true});cxAdd(p,'in',300,'2026-09-25','Repasse da igreja · Santa Ceia','Repasse da igreja','Rafael Pereira');cxAdd(p,'out',142.8,'2026-09-27','Pão e suco da Santa Ceia','Material','Juliana Reis',{file:'nota-santa-ceia.pdf',pay:'cx',st:'conferir'});}
  const cmi=EVTS.find(e=>e.t==='Conferência Missões');if(cmi)cxNew('evt',cmi.id,'Caixa principal',{main:true});
  ['Jovens e Adolescentes','Eventos'].forEach(n=>{const id=mi(n);if(id)cxNew('min',id,'Caixa principal',{main:true});});
  /* exemplos fictícios: caixas de dono excluído ou inativado, que aguardam o Financeiro fechar */
