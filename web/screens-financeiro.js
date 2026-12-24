@@ -402,8 +402,9 @@ function tUndo(v){const [k,id]=v.split('|'),t=(k==='p'?PAGAR:RECEB).find(x=>x.id
  ls.forEach(l=>{LANCS.splice(LANCS.indexOf(l),1);const i=APROVS.findIndex(a=>a.lid===l.id);if(i>=0)APROVS.splice(i,1);});t.baixas.pop();tSync(t,k);fRe();toast('Voltou para em aberto');}
 
 /* ---------- Aprovações ---------- */
-function fApr(){const k=S.apTab==='c'?'c':S.apTab==='i'?'i':S.apTab==='d'?'d':'l';
+function fApr(){const k=S.apTab==='c'?'c':S.apTab==='i'?'i':S.apTab==='d'?'d':S.apTab==='p'?'p':'l';
  if(k==='d')return fAprD(fqAprTabs(k));
+ if(k==='p')return fAprP(fqAprTabs(k));
  if(k==='c')return fHead('Aprovações','Lançamentos, importações e conciliações aguardando o Admin','')+fqAprTabs(k)+fqConcRender();
  return fAprL(fqAprTabs(k),k);}
 /* o que cada aba de Aprovações mostra: Lançamentos (manuais, verbas e encerramentos) e Importações (arquivos) */
@@ -448,6 +449,27 @@ function fAprD(tabs){const all=apList('d').map(a=>({a,...apDcxOf(a)})).filter(x=
   <div style="display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;font:400 13px/1.4 var(--font-text);color:var(--ink-muted)">${meta('Caixa',esc(cxOwnerName(c))+(c.main?'':' · '+esc(c.name)))}${meta('Tipo do dono',dono)}${meta('Lançado por',esc(e.by))}${meta('Em',dBR(e.d))}${meta('Categoria',esc(e.cat))}${meta('Pagou com',bolso?'o bolso do dono (vira reembolso)':'dinheiro do caixa')}</div>
   <footer><button class="btn ghostd sm" data-a="apDxNo" data-v="${a.id}">Recusar</button><button class="btn sec sm" data-a="apDxPend" data-v="${a.id}">Devolver</button><button class="btn pri sm" data-a="apDxOk" data-v="${a.id}">${ic('check',14,2.4)}Aceitar</button></footer></article>`;}).join('')}</div>`
  :`<section class="card cm-done rise" style="--d:2"><span class="cm-ok">${ic('check',30,2.6)}</span><h2>${all.length?'Nada neste filtro':'Tudo conferido'}</h2><p>${all.length?'Escolha outro tipo de dono para ver o resto da fila.':'Quando o dono de um caixa lançar uma despesa com comprovante, ela aparece aqui para você conferir.'}</p></section>`);}
+/* Aprovações › Prestações (24/12/2026): prestação de contas dos adiantamentos de obra e de evento. Só leitura; a baixa é dada no detalhe do caixa.
+   Situação: Em aberto, Vencida (passou do prazo) ou Baixada. Padrão: Em aberto + Vencida, com opção de ver as Baixadas; o contador da aba conta só as Vencidas.
+   As linhas vêm dos adiantamentos dos caixas; apPrHist são duas prestações antigas de obra (dado de demonstração, uma vencida e uma baixada). */
+const apPrHist=[{n:'Instalar o portão eletrônico do estacionamento',who:'Bruno Carvalho',v:150000,used:90000,due:'2026-09-19',st:'aberto'},{n:'Pintar o salão principal',who:'Bruno Carvalho',v:200000,used:170000,due:'2026-09-10',st:'prestado'}];
+function apPrest(){apDcxSync();const R=[],row=(c,who,v,used,due,st)=>({k:c.ownerType+'|'+c.ownerId,n:cxOwnerName(c),who,v,used,sal:Math.max(0,v-used),sit:st==='prestado'?'Baixada':due&&due<NOWD?'Vencida':'Em aberto'});
+ CAIXAS.filter(c=>c.main).forEach(c=>{const L=c.advs||[],usedC=L.filter(y=>y.st==='prestado').reduce((a,y)=>a+y.used,0);L.forEach(y=>R.push(row(c,y.who,y.v,y.st==='prestado'?y.used:Math.min(y.v,Math.max(0,cxGastoCx(c)-usedC)),y.due,y.st)));});
+ apPrHist.forEach(h=>{const c=CAIXAS.find(x=>x.main&&x.ownerType==='zel'&&cxOwnerName(x)===h.n);if(c)R.push(row(c,h.who,h.v,h.used,h.due,h.st));});
+ return R;}
+const apPrVenc=()=>apPrest().filter(x=>x.sit==='Vencida').length;
+function fAprP(tabs){const all=apPrest(),pf=S.apPf==='b'?'b':'p',nB=all.filter(x=>x.sit==='Baixada').length,ord={'Vencida':0,'Em aberto':1,'Baixada':2},
+ L=all.filter(x=>pf==='b'?x.sit==='Baixada':x.sit!=='Baixada').sort((p,q)=>(ord[p.sit]-ord[q.sit])||p.n.localeCompare(q.n)),chip=(v,l,c)=>`<button class="chipf ${pf===v?'on':''}" data-a="apPf" data-v="${v}">${l}<small>${c}</small></button>`,
+ meta=(k,v)=>`<span><span class="soft">${k}</span> <b style="font-weight:600;color:var(--ink)">${v}</b></span>`,tone={'Vencida':'erro','Em aberto':'','Baixada':'existe'};
+ return fHead('Aprovações','Prestação de contas dos adiantamentos de obra e de evento','')+tabs
+ +`<p class="fi-note rise" style="--d:1">${ic('info',15)}<span>Aqui ficam os adiantamentos de obra e de evento com a prestação de contas. <b>Só leitura:</b> a baixa é dada no detalhe do caixa. O número da aba conta só as <b>vencidas</b> (passaram do prazo).</span></p>`
+ +`<div class="fq-tb rise" style="--d:2"><span class="fl" style="margin:0">Situação</span><div class="chips">${chip('p','Em aberto e vencidas',all.length-nB)}${chip('b','Baixadas',nB)}</div></div>`
+ +(L.length?`<div class="fi-aps rise" style="--d:2">${L.map(x=>`<article class="card fi-ap"><div class="fi-aph"><span class="htile" style="--s:42px;background:var(--brand-soft);color:var(--brand-text)">${ic('wallet',19,2)}</span>
+   <span class="dkt"><span class="fi-apt">Prestação do adiantamento</span><b>${esc(x.n)}</b><span><span class="im-st ${tone[x.sit]}">${x.sit}</span></span></span>
+   <span class="fi-apv"><b>${R$(x.v/100)}</b></span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;font:400 13px/1.4 var(--font-text);color:var(--ink-muted)">${meta('Responsável',esc(x.who))}${meta('Adiantamento',R$(x.v/100))}${meta('Comprovado',R$(x.used/100))}${meta('Saldo',R$(x.sal/100))}</div>
+  <footer><button class="btn sec sm" data-a="apAdv" data-v="${esc(x.k)}">Abrir o caixa</button></footer></article>`).join('')}</div>`
+ :`<section class="card cm-done rise" style="--d:2"><span class="cm-ok">${ic('check',30,2.6)}</span><h2>${pf==='b'?'Nenhuma prestação baixada':'Nenhuma prestação em aberto'}</h2><p>${pf==='b'?'Quando um adiantamento receber a baixa no caixa, ele aparece aqui.':'Quando um adiantamento de obra ou de evento for lançado, ele aparece aqui até a baixa.'}</p></section>`);}
 function apDcxDo(id,how,why){const a=APROVS.find(x=>x.id===id),o=a&&apDcxOf(a);if(!o||!o.e)return;fqLcDo(o.c,o.e,how,why);}
 function apDcxWhy(id,how){const a=APROVS.find(x=>x.id===id),o=a&&apDcxOf(a);if(!o||!o.e)return;const ret=how==='pend';
  openDlg(`${dlgHead(ret?'Devolver ao dono?':'Recusar a despesa?',`“${esc(o.e.desc)}” · ${R$(a.v)}. ${ret?esc(o.e.by.split(' ')[0])+' recebe o motivo e ajusta o lançamento.':'A despesa sai do caixa e '+esc(o.e.by.split(' ')[0])+' recebe o motivo.'}`)}<form id="dxF" class="fgrid one" novalidate><label class="fld"><span class="fl">Motivo</span><textarea class="ta" name="why" rows="3" maxlength="200" placeholder="${ret?'Ex.: falta a nota fiscal com o CNPJ':'Ex.: gasto fora do que foi autorizado para a obra'}"></textarea><span class="hint"><span id="dxN">0</span>/200</span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Voltar</button><button type="submit" class="btn ${ret?'pri':'dang'}" disabled>${ret?'Devolver':'Recusar'}</button></div></form>`,'sm');
@@ -1122,7 +1144,7 @@ function fqConcRender(){
  ${blk('Vinculadas automaticamente',aut.length,'O Alva vinculou sozinho (ou você confirmou). Não precisa de aprovação; dá para desfazer.',aut.map(x=>fqCrow(x.c,`${esc(x.mq)} · ${HOW[x.how]||''}`,`<button type="button" class="btn sec sm" data-a="ccUndo" data-v="${x.id}">Desfazer</button>`)).join(''),'Nada vinculado ainda.')}
  ${ign.length?blk('Ignoradas',ign.length,'Ficam guardadas com o motivo. Não contam como pendência.',ign.map(c=>fqCrow(c,`<b>${esc(c.kind)}</b> · motivo: ${esc(c.why2||'—')}`,`<button type="button" class="btn sec sm" data-a="ccUnIgn" data-v="${c.key}">Desfazer</button>`)).join(''),''):''}
  </div>`;}
-const fqAprTabs=k=>`<div class="utabs rise" style="--d:2" role="tablist">${[['l','Lançamentos',apList('l').length],['i','Importações',apList('i').length],['d','Despesas de caixa',apList('d').length],['c','Conciliação',fqConcN()]].map(t=>`<button role="tab" class="${k===t[0]?'on':''}" aria-selected="${k===t[0]}" data-a="apTab" data-v="${t[0]}">${t[1]}${t[2]?`<span class="cnt">${t[2]}</span>`:''}</button>`).join('')}</div>`;
+const fqAprTabs=k=>`<div class="utabs rise" style="--d:2" role="tablist">${[['l','Lançamentos',apList('l').length],['i','Importações',apList('i').length],['d','Despesas de caixa',apList('d').length],['c','Conciliação',fqConcN()],['p','Prestações',apPrVenc()]].map(t=>`<button role="tab" class="${k===t[0]?'on':''}" aria-selected="${k===t[0]}" data-a="apTab" data-v="${t[0]}">${t[1]}${t[2]?`<span class="cnt">${t[2]}</span>`:''}</button>`).join('')}</div>`;
 
 const fqPg=I=>I.type==='maq'||I.type==='pag';
 /* ---- Contas financeiras › Maquininhas, Totens e PDVs: o cadastro é do Administrador da igreja (Administração › Equipamentos); o Financeiro só vê e faz o vínculo com o centro de custo e a conciliação (23/12/2026) ---- */
@@ -1483,7 +1505,7 @@ const FIA={
   openDlg(`${dlgHead('Escolher o culto','Em qual culto esta oferta foi dada?')}<form id="ccF" class="fgrid one" novalidate><div class="pick">${FQCULTOS.map((u,i)=>`<label class="pk"><input type="radio" name="u" value="${esc(u)}" ${i===0?'checked':''}><span><b>${esc(u)}</b></span></label>`).join('')}</div><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Classificar como oferta</button></div></form>`,'sm');
   const f=$('#ccF');f.addEventListener('submit',e=>{e.preventDefault();c.st='ok';c.culto=(f.querySelector('[name=u]:checked')||{}).value;closeDlg();fRe();toast('Classificada como oferta do culto',()=>{c.st='no';delete c.culto;fRe();});});},
  ccAvulsa:v=>{const c=FQCS.find(x=>x.id===v);if(!c)return;c.st='ok';c.culto='Oferta avulsa (sem culto)';fRe();toast('Classificada como oferta avulsa',()=>{c.st='no';delete c.culto;fRe();});},
- apTab:v=>{S.apTab=v==='c'?'c':v==='i'?'i':v==='d'?'d':'l';fRe();},apDn:v=>{S.apDn=v;fRe();},
+ apTab:v=>{S.apTab=v==='c'?'c':v==='i'?'i':v==='d'?'d':v==='p'?'p':'l';fRe();},apDn:v=>{S.apDn=v;fRe();},apPf:v=>{S.apPf=v==='b'?'b':'p';fRe();},
  apDxOk:v=>{const el=document.getElementById(v);if(el)el.classList.add('fi-gone');setTimeout(()=>apDcxDo(v,'ok',''),el?350:0);},apDxPend:v=>apDcxWhy(v,'pend'),apDxNo:v=>apDcxWhy(v,'no'),
  ccOk:v=>{const c=FQCS.find(x=>x.id===v);if(!c)return;c.st='ok';fRe();toast('Vínculo confirmado · cobrança ligada à receita',()=>{delete c.st;fRe();});},
  ccNo:v=>{const c=FQCS.find(x=>x.id===v);if(!c)return;c.st='no';fRe();toast('Foi para as exceções',()=>{delete c.st;fRe();});},
