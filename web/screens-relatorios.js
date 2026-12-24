@@ -432,7 +432,7 @@ rpDef('usuarios','Usuários e visitantes','Contas do painel e contas de visitant
    cols:[rpCol('m','Mês',r=>monthName(r.m),{raw:r=>r.m}),rpCol('s','Situação',r=>r.s)]}
  );
  arrange('financeiro',['lancamentos','pagar','receber','caixas','verbas','cxlanc','vendas','maq','aprov','entrada','fech','contas','plano','centros','contatos'],
-  {lancamentos:'Movimento',pagar:'Movimento',receber:'Movimento',caixas:'Caixas e vendas',verbas:'Caixas e vendas',cxlanc:'Caixas e vendas',vendas:'Caixas e vendas',maq:'Caixas e vendas',aprov:'Controle',entrada:'Controle',fech:'Controle',contas:'Cadastros',plano:'Cadastros',centros:'Cadastros',contatos:'Cadastros'});
+  {lancamentos:'Movimento',pagar:'Movimento',receber:'Movimento',caixas:'Caixas, vendas e obras',verbas:'Caixas, vendas e obras',cxlanc:'Caixas, vendas e obras',vendas:'Caixas, vendas e obras',maq:'Caixas, vendas e obras',aprov:'Controle',entrada:'Controle',fech:'Controle',contas:'Cadastros',plano:'Cadastros',centros:'Cadastros',contatos:'Cadastros'});
  F.lede='Lançamentos, contas a pagar e a receber, caixas e verbas, vendas e conciliação, maquininhas, aprovações, caixa de entrada, fechamentos e os cadastros do Financeiro. A DRE tem a sua página, e a exportação para o sistema do contador fica em Financeiro › Exportação contábil.';
 
  /* ----- Conteúdo: biblioteca × trilhas, e onde cada item foi usado em encontros ----- */

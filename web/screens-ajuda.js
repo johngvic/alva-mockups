@@ -56,7 +56,7 @@ const AJ=[
  {id:'rest',n:'Restaurante',ic:'chef',go:'rest-vis',lede:'Itens, vendas e caixa do restaurante.',f:[
   ['O Restaurante e a Cafeteria se misturam?','Não. Cada um tem menu, permissão, dados e relatórios próprios, porque quem opera cada um é diferente.','restaurante cafeteria separado permissão'],
   ['Como vejo o que foi vendido no dia?','No Caixa diário, que mostra as vendas válidas do dia. As vendas podem ser Concluídas, Canceladas ou Estornadas, com meio de pagamento (Pix, Cartão ou Dinheiro).','vendas dia caixa estorno pagamento'],
-  ['O valor das vendas entra no Financeiro?','Cartão e online aparecem em Contas a receber e a receita é do mês da venda. Dinheiro e Pix de balcão ficam a confirmar em Caixas e vendas e só viram receita quando o Financeiro diz que recebeu.','financeiro receita vendas']]},
+  ['O valor das vendas entra no Financeiro?','Cartão e online aparecem em Contas a receber e a receita é do mês da venda. Dinheiro e Pix de balcão ficam a confirmar em Caixas, vendas e obras e só viram receita quando o Financeiro diz que recebeu.','financeiro receita vendas']]},
  {id:'loja',n:'Loja',ic:'bag',go:'shop-vis',lede:'Venda de livros, camisetas e acessórios, no balcão e pelo app.',f:[
   ['Como faço uma venda rápida?','Digite o código do item, a quantidade e o valor e aperte Enter; a lista vai se montando. O valor vem do preço do item, mas pode ser alterado, e há um botão de desconto. Confirme a venda no fim.','venda rápida balcão desconto'],
   ['Como funcionam os pedidos feitos pelo app?','Em Loja › Pedidos do app, a equipe vê o quadro Separando, Pronto para retirar e Retirados. Ao marcar como pronto, o comprador é avisado no app. A retirada é na igreja.','pedidos app retirada separando'],
@@ -341,7 +341,7 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='ajF')e.preven
 const FLW_WHO={lider:['Líder ou equipe','var(--brand-text)','var(--brand-soft)','var(--brand)'],fin:['Financeiro','var(--st-ace)','var(--st-ace-bg)','var(--st-ace)'],alva:['O Alva','var(--st-int)','var(--st-int-bg)','var(--st-int)'],pessoa:['A pessoa','var(--st-sol)','var(--st-sol-bg)','var(--st-sol)'],ext:['Fora do Alva','var(--st-rec)','var(--st-rec-bg)','var(--st-rec)']};
 /* nós: ['s',quem,título,texto] passo · ['f',rótulo,[coluna,...]] ramificação (coluna = lista de nós; ['h',texto] é título) · ['h',texto] título de trecho · ['n',texto] observação · ['e',título,texto] fim · ['x',aba,texto] segue em outra aba */
 const FLW=[
- {id:'verba',n:'Verba (averbação)',go:['fprev','Abrir Caixas e vendas'],
+ {id:'verba',n:'Verba (averbação)',go:['fprev','Abrir Caixas, vendas e obras'],
   lede:'Verba é a autorização para gastar. Não é dinheiro, não entra no saldo da igreja nem no resultado. Só eventos, obras e campanhas têm verba; ministérios não.',
   rules:['A verba autoriza o gasto. Quem gasta é o caixa do projeto.','O ministério tem dinheiro real no seu caixa permanente e não precisa de verba.','A receita do próprio projeto (inscrições, vendas) também libera gasto quando o parâmetro do sistema está ligado: ligado em evento, desligado em obra.','A verba que sobra expira. Ela nunca vira dinheiro.'],
   nodes:[
@@ -356,7 +356,7 @@ const FLW=[
      [['s','fin','Dinheiro real que sobrou','Volta ao caixa do ministério do evento; sem ministério, vai para a igreja. O líder propõe e o Financeiro confirma.']]]],
    ['n','Campanha com destino prometido (por exemplo, uma oferta para uma finalidade) não pode ir livremente para o caixa geral da igreja.'],
    ['e','Caixa encerrado','Sai da lista principal e fica no filtro Encerradas.']]},
- {id:'caixas',n:'Caixas e fundos',go:['fprev','Abrir Caixas e vendas'],
+ {id:'caixas',n:'Caixas e fundos',go:['fprev','Abrir Caixas, vendas e obras'],
   lede:'Cada ministério, evento, obra ou campanha tem o seu caixa. Há dois tipos de fundo, e a diferença muda o que o Financeiro cobra de cada um.',
   rules:['Cada unidade tem um caixa principal e, se quiser, subcaixas.','O líder move dinheiro entre as subcaixas sem lançar nada no Financeiro.','O Financeiro enxerga o caixa principal e abre o detalhe só para conferir.'],
   nodes:[
@@ -364,7 +364,7 @@ const FLW=[
      [['h','Fundo permanente (ministério)'],['s','lider','É dinheiro real','Mostra quanto o ministério tem. O líder declara o saldo inicial e o Financeiro confirma.'],['s','lider','Gasta e lança','Cada despesa abate o saldo na hora.'],['s','fin','Confere todo mês','Prestação de contas mensal: o Financeiro confere notas e pendências.'],['e','Nunca é excluído','O caixa principal do ministério permanece e só movimenta.']],
      [['h','Fundo de projeto (evento, obra, campanha)'],['s','fin','Tem verba e dinheiro real','A verba autoriza o gasto. O dinheiro real vem de inscrições, vendas e ofertas.'],['s','lider','Gasta e lança','Igual ao permanente.'],['s','fin','Presta contas no fim','No evento, ao terminar. Na obra, a etapa Prestação de contas vem antes de encerrar.'],['e','É encerrado','A sobra de dinheiro volta ao ministério ou à igreja.']]]],
    ['x','verba','Como a verba nasce e o que acontece com a sobra: veja Verba (averbação).']]},
- {id:'despesa',n:'Despesa e reembolso',go:['fprev','Abrir Caixas e vendas'],
+ {id:'despesa',n:'Despesa e reembolso',go:['fprev','Abrir Caixas, vendas e obras'],
   lede:'Despesa é execução: não precisa de aprovação antes (a aprovação é a verba). O Financeiro confere depois.',
   rules:['Quem lança é o líder; o saldo do caixa abate na hora.','O caixa pode ficar negativo, com alerta.','Despesa paga pelo próprio Financeiro já nasce conferida.','Quem pagou do bolso é reembolsado por uma conta a pagar; o valor não conta duas vezes no caixa.'],
   nodes:[
@@ -415,7 +415,7 @@ const FLW=[
    ['s','alva','Entra na carteira Mercado Pago como a liberar','Aparece em Contas a receber, com a receita no mês da venda. Ainda não é saldo.'],
    ['x','carteira','Continua em Da carteira ao banco.'],
    ['n','Em definição: o aviso (webhook) do Mercado Pago para venda direta na maquininha será testado. Sem ele vale a consulta do job. Como o Totify avisa por webhook e não permite consultar depois, uma cobrança sem venda também revela um aviso perdido.']]},
- {id:'pixd',n:'Pix e dinheiro',go:['fprev','Abrir Caixas e vendas'],
+ {id:'pixd',n:'Pix e dinheiro',go:['fprev','Abrir Caixas, vendas e obras'],
   lede:'Dinheiro e Pix de balcão não viram receita sozinhos. A venda fica a confirmar até o Financeiro dizer que recebeu.',
   rules:['As vendas a confirmar aparecem somadas por dia e por área, com o detalhe de cada uma.','Se o valor recebido for diferente, informe o valor e o motivo.','A receita conta no mês da venda.','Não há depósito obrigatório: levar o dinheiro ao banco é uma transferência entre contas, não é receita.'],
   nodes:[
@@ -454,7 +454,7 @@ const FLW_AREAS=[['fin','Financeiro'],['zel','Zeladoria'],['evt','Eventos'],['in
 const FLW_AREA={adiantamento:'fin',fechamento:'fin',rateio:'fin',verba:'fin',caixas:'fin',despesa:'fin',link:'fin',maq:'fin',pixd:'fin',carteira:'fin'};
 FLW.forEach(f=>{f.area=FLW_AREA[f.id];});
 FLW.push(
- {id:'adiantamento',area:'fin',n:'Adiantamento',go:['fprev','Abrir Caixas e vendas'],
+ {id:'adiantamento',area:'fin',n:'Adiantamento',go:['fprev','Abrir Caixas, vendas e obras'],
   lede:'Adiantamento é dinheiro de verdade que a igreja entrega ao responsável de uma obra ou de um evento. Reserva a verba até ele prestar contas e não é receita nem despesa.',
   rules:['Verba é autorização. Adiantamento é dinheiro. Os dois são separados.','O adiantamento em aberto reduz o Limite restante: a verba fica reservada até a prestação de contas.','Dinheiro no caixa = adiantamento recebido + receitas − despesas pagas com o caixa. A verba nunca entra.','Não aparece na DRE. No plano de contas é um ativo (adiantamentos a prestar contas).','O prazo para prestar contas é um parâmetro do sistema. Vencido, o Financeiro não lança outro adiantamento.','Com adiantamento sem prestação de contas, o caixa não pode ser encerrado: a baixa vem antes.'],
   nodes:[
@@ -505,7 +505,7 @@ FLW.push(
    ['s','alva','Aprovada, aguardando o início','A verba nasce no caixa da obra. O caixa ainda não aceita lançamento.'],
    ['x','zobra','Continua em Execução e prestação de contas.'],
    ['n','O trabalho pode ser cancelado com motivo escrito em texto livre, mas só enquanto está em Pedido, Orçamento ou Aprovação.']]},
- {id:'zobra',area:'zel',n:'Execução e prestação de contas',go:['fprev','Abrir Caixas e vendas'],
+ {id:'zobra',area:'zel',n:'Execução e prestação de contas',go:['fprev','Abrir Caixas, vendas e obras'],
   lede:'Depois de aprovada, a obra começa quando a Zeladoria decidir. Ao terminar, o Financeiro faz a prestação de contas e só ele encerra.',
   rules:['A obra é um fundo de projeto: tem verba e dinheiro real.','Todo gasto lançado pela Zeladoria nasce A conferir.','Concluir fecha o caixa para lançamento novo, mas ele segue aberto para conferência.','Só o Financeiro encerra, e só sem pendência de conferência.'],
   nodes:[
