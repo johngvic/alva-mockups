@@ -1578,7 +1578,8 @@ function fMsg(){return fHead('Mensagens','O que o Financeiro já mandou à igrej
 
 /* ---------- Estornos: todo dinheiro a devolver num lugar só (Tiago, 08/12/2026) ----------
    Pago pelo provedor (app ou link): o Alva aciona o estorno sozinho. Pago no balcão (dinheiro, maquininha ou Pix): fica pendente
-   até o Financeiro devolver e registrar. O que falhou no provedor também se resolve por aqui. */
+   até o dono da venda marcar como devolvido (reembolso manual na própria venda; FND-M-43, CAF-API-41); o Financeiro só dá a baixa.
+   O que falhou no provedor: o sistema tenta de novo sozinho (job de estornos), sem ação da equipe. */
 const FES_ST={falha:['Falhou','var(--st-rec)','var(--st-rec-bg)'],pend:['Pendente','var(--st-sol)','var(--st-sol-bg)'],and:['Em andamento','var(--st-ace)','var(--st-ace-bg)'],ok:['Devolvido','var(--st-int)','var(--st-int-bg)']};
 const FES_FORMAS=['Dinheiro','Pix','Transferência bancária','Estorno na maquininha'];
 const FES_BALCAO={Dinheiro:'Dinheiro no balcão','Cartão':'Maquininha no balcão',Pix:'Pix no balcão',Misto:'Misto no balcão'};
@@ -1627,20 +1628,20 @@ function fesVenda(s,quem){const prov=!!s.app,st=!prov&&!s.totemNo&&(s.method==='
  if(st&&st.st!=='conferir')s.conta=st.acc||(s.method==='Dinheiro'?'Caixa físico':'Conta principal');
  const x=fesNovo({n:quem||s.buyer||'Cliente não identificado',o:FOOD_STORES[s.store].name,ot:prov?'Pedido cancelado':'Venda cancelada',v:s.total/100,prov,
  how:prov?`${s.method} pelo app`:FES_BALCAO[s.method]||'Pago no balcão',cc:{cafe:'cc3',rest:'cc4',shop:'cc5',social:'cc10'}[s.store]||'cc1',store:s.store});
- if(s.conta)x.conta=s.conta;return x;}
+ if(s.conta)x.conta=s.conta;s.fes=x.id;return x;}
 const fesSum=l=>l.reduce((a,x)=>a+x.v,0);
-const fesDet=x=>x.st==='falha'?x.why:x.st==='pend'?'Devolver e registrar':x.st==='and'?'Com o provedor':x.auto?`Pelo provedor em ${dBR(x.dv)}`:`${x.df} em ${dBR(x.dv)}${x.obs?' · '+x.obs:''}`;
+const fesDet=x=>x.st==='falha'?'O sistema tenta de novo sozinho':x.st==='pend'?'Devolver e registrar':x.st==='and'?'Com o provedor':x.auto?`Pelo provedor em ${dBR(x.dv)}`:`${x.df} em ${dBR(x.dv)}${x.obs?' · '+x.obs:''}`;
 const fesRow=x=>`<div class="trow fes"><span class="tn">${pav(x.n,TONES[x.n.length%6],'')}<span class="hn"><b>${esc(x.n)}</b><span>${[x.tel,x.email].filter(Boolean).map(esc).join(' · ')}</span></span></span>
   <span class="fes-o"><b>${esc(x.o)}</b><small>${x.ot} · ${x.how}</small></span>
   <span class="fes-v"><b>${R$(x.v)}</b><small>${dBR(x.st==='ok'?x.dv:x.d)}</small></span>
-  <span class="fes-s">${stpill(FES_ST[x.st][1],FES_ST[x.st][2],FES_ST[x.st][0])}<small>${esc(fesDet(x))}</small></span>
-  <span class="fes-a">${x.st==='pend'||x.st==='falha'?`<button class="btn sec sm" data-a="fesDev" data-v="${x.id}">Marcar como devolvido</button>`:''}${x.tel?`<button class="ibtn sm" data-a="fesWa" data-v="${x.id}" title="WhatsApp" aria-label="WhatsApp">${ic('message',15)}</button>`:''}${x.email?`<button class="ibtn sm" data-a="copy" data-v="${esc(x.email)}" title="Copiar e-mail" aria-label="Copiar e-mail">${ic('mail',15)}</button>`:''}</span></div>`;
+  <span class="fes-s">${stpill(FES_ST[x.st][1],FES_ST[x.st][2],FES_ST[x.st][0])}<small${x.why&&x.st==='falha'?` title="Última tentativa: ${esc(x.why)}"`:''}>${esc(fesDet(x))}</small></span>
+  <span class="fes-a">${x.st==='pend'?`<button class="btn sec sm" data-a="fesDev" data-v="${x.id}">Marcar como devolvido</button>`:''}${x.tel?`<button class="ibtn sm" data-a="fesWa" data-v="${x.id}" title="WhatsApp" aria-label="WhatsApp">${ic('message',15)}</button>`:''}${x.email?`<button class="ibtn sm" data-a="copy" data-v="${esc(x.email)}" title="Copiar e-mail" aria-label="Copiar e-mail">${ic('mail',15)}</button>`:''}</span></div>`;
 function fesPage(){
  const tab=S.fesTab,dev=tab==='ok',mes=MONTHS[+S.fesM.slice(5)-1],abertos=FESTORNOS.filter(x=>x.st!=='ok'),devMes=FESTORNOS.filter(x=>x.st==='ok'&&x.dv.slice(0,7)===S.fesM),by=s=>s==='ok'?devMes:abertos.filter(x=>x.st===s),origens=[...new Set(FESTORNOS.map(x=>x.o))],q=norm(S.fesQ),keys=Object.keys(FES_ST);
  const l=(dev?devMes:tab==='aberto'?abertos:by(tab)).filter(x=>(!S.fesOr||x.o===S.fesOr)&&(!q||norm([x.n,x.tel,x.email,x.o].join(' ')).includes(q))).sort((a,b)=>dev?b.dv.localeCompare(a.dv):keys.indexOf(a.st)-keys.indexOf(b.st)||b.d.localeCompare(a.d));
  const k4=(lab,s,sub,col)=>{const r=by(s);return `<div class="k4"><span class="kl">${lab}</span><span class="kv"${col&&r.length?` style="color:${col}"`:''}>${r.length}</span><span class="kd">${r.length?`${R$(fesSum(r))} · ${sub}`:'nenhum'}</span></div>`;};
  return fHead('Estornos','O dinheiro que a igreja precisa devolver, e o que já voltou')
- +`<section class="card kpis4 rise" style="--d:1">${k4('Pendentes','pend','devolver','var(--st-sol)')}${k4('Em andamento','and','no provedor')}${k4(`Devolvidos em ${mes}`,'ok','já com a pessoa','var(--st-int)')}${k4('Falharam','falha','devolver','var(--st-rec)')}</section>`
+ +`<section class="card kpis4 rise" style="--d:1">${k4('Pendentes','pend','devolver','var(--st-sol)')}${k4('Em andamento','and','no provedor')}${k4(`Devolvidos em ${mes}`,'ok','já com a pessoa','var(--st-int)')}${k4('Falharam','falha','o sistema tenta de novo','var(--st-rec)')}</section>`
  +sxSeg('fesTab',[['aberto','Em aberto',abertos.length],['pend','Pendentes',by('pend').length],['and','Em andamento',by('and').length],['falha','Falharam',by('falha').length],['ok','Devolvidos',devMes.length]],tab)
  +(dev?fMes():'')
  +`<section class="card mtab rise" style="--d:3"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="fesQ" placeholder="Buscar pessoa, contato ou origem" value="${esc(S.fesQ)}" autocomplete="off"></label><span class="selw fes-sel"><select id="fesOr" aria-label="Evento ou origem"><option value="">Todos os eventos e origens</option>${origens.map(o=>`<option value="${esc(o)}" ${S.fesOr===o?'selected':''}>${esc(o)}</option>`).join('')}</select>${ic('updown',14)}</span></div>

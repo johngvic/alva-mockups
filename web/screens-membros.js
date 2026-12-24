@@ -11,19 +11,19 @@ const monthLabel=k=>{const [y,m]=k.split('-');return MONTHS[+m-1][0].toUpperCase
 const mShort=k=>{const [y,m]=k.split('-');return MONTHS[+m-1].slice(0,3)+'/'+y.slice(2);};
 const TONES=['ceu','menta','damasco','rosado','lima','salvia'];
 let _mid=0;
-const M=(n,e,ph,int,st,min,o={})=>({id:'m'+(++_mid),n,e,ph,int,st,min,tone:o.tone||TONES[_mid%6],bap:o.bap!==false,tit:o.tit!==false,dup:o.dup||null,role:o.role||'Membro da equipe',since:o.since||'jan/2026',nasc:o.nasc||'1990-05-10',gen:o.gen||'Feminino',civil:o.civil||'Casado(a)',conv:o.conv||'Mais de 10 anos',def:false,pastor:false,second:false,bapOk:false,consOk:false,marOk:false,consRole:'',addr:o.addr||{cep:'04538-132',rua:'R. Tabapuã',num:'540',bairro:'Itaim Bibi',cid:'São Paulo',uf:'SP',comp:''},fam:o.fam||[],app:o.app||{st:'ativo',last:'há 3 dias'},attend:o.attend||[1,1,0,1,1,1,1,0,1,1],outra:!!o.outra});
+const M=(n,e,ph,int,st,min,o={})=>({id:'m'+(++_mid),n,e,ph,int,st,min,tone:o.tone||TONES[_mid%6],bap:o.bap!==false,tit:o.tit!==false,dup:o.dup||null,role:o.role||'Membro da equipe',since:o.since||'jan/2026',nasc:o.nasc||'1990-05-10',gen:o.gen||'Feminino',civil:o.civil||'Casado(a)',conv:o.conv||'Mais de 10 anos',def:false,pastor:false,second:false,bapOk:false,consOk:false,marOk:false,consRole:'',addr:o.addr||{cep:'04538-132',rua:'R. Tabapuã',num:'540',bairro:'Itaim Bibi',cid:'São Paulo',uf:'SP',comp:''},fam:o.fam||[],app:o.app||{st:'ativo',last:'há 3 dias'},attend:o.attend||[1,1,0,1,1,1,1,0,1,1],outra:!!o.outra,doc:o.doc||''});
 const MEMBERS=[
- M('Ana Clara Lima','anaclara@email.com','(11) 99241-3301','2026-09','integrado',['Louvor'],{tone:'ceu',dup:'m2',nasc:'1997-03-14',civil:'Solteiro(a)',conv:'Entre 5 e 10 anos',addr:{cep:'01310-100',rua:'Av. Paulista',num:'1200',bairro:'Bela Vista',cid:'São Paulo',uf:'SP',comp:''},app:{st:'ativo',last:'há 2 dias'}}),
+ M('Ana Clara Lima','anaclara@email.com','(11) 99241-3301','2026-09','integrado',['Louvor'],{tone:'ceu',doc:'12345678909',dup:'m2',nasc:'1997-03-14',civil:'Solteiro(a)',conv:'Entre 5 e 10 anos',addr:{cep:'01310-100',rua:'Av. Paulista',num:'1200',bairro:'Bela Vista',cid:'São Paulo',uf:'SP',comp:''},app:{st:'ativo',last:'há 2 dias'}}),
  M('Ana Clara Lima','anaclara@email.com','(11) 98800-1234','2026-07','solicitado',[],{tone:'ceu',dup:'m1',bap:false}),
  M('Carlos Eduardo Silva','carlos.edu@email.com','(11) 98754-2201','2026-09','aceita',[],{gen:'Masculino',bap:false,tone:'menta'}),
  M('Beatriz Martins Silva','beatriz.ms@email.com','(11) 98754-2202','2026-09','aceita',[],{tone:'rosado'}),
- M('Juliana Costa Ferreira','juliana.cf@email.com','(11) 97643-9912','2026-08','integrado',['Kids'],{tone:'lima',fam:[['m6','Filho']]}),
+ M('Juliana Costa Ferreira','juliana.cf@email.com','(11) 97643-9912','2026-08','integrado',['Kids'],{tone:'lima',doc:'98765432100',fam:[['m6','Filho']]}),
  M('Pedro Costa Ferreira','','','2026-08','integrado',[],{tit:false,gen:'Masculino',tone:'lima',civil:'Solteiro(a)',nasc:'2014-02-02',fam:[['m5','Mãe']],app:{st:'sem conta'}}),
  M('Marcos Souza Ramos','marcos.sramos@email.com','(11) 98123-4456','2026-08','integrado',['Jovens'],{gen:'Masculino',dup:'m8',tone:'salvia'}),
  M('Marcos Souza Ramos','ramos.antigo@email.com','(11) 98123-4456','2026-07','solicitado',[],{gen:'Masculino',dup:'m7',tone:'salvia'}),
  M('Patrícia Oliveira Nunes','patricia.on@email.com','(11) 97800-8823','2026-07','integrado',['Comunicação'],{tone:'damasco'}),
  M('Daniela Rocha','dani.rocha@email.com','(11) 99102-7781','2026-06','integrado',['Louvor'],{role:'Líder',tone:'rosado',since:'mar/2025'}),
- M('Felipe Andrade','felipe.and@email.com','(11) 98877-1020','2026-06','integrado',['Recepção'],{gen:'Masculino',tone:'ceu'}),
+ M('Felipe Andrade','felipe.and@email.com','(11) 98877-1020','2026-06','integrado',['Recepção'],{gen:'Masculino',tone:'ceu',doc:'11144477735'}),
  M('Marina Costa','marina.costa@email.com','(11) 99654-3321','2026-05','integrado',['Kids'],{role:'Líder',tone:'rosado',since:'ago/2024'}),
  M('Lucas Teixeira','lucas.tx@email.com','(11) 97231-5540','2026-09','solicitado',[],{gen:'Masculino',bap:false,tone:'menta'}),
  M('Juliana Prado','ju.prado@email.com','(11) 98012-4431','2026-05','integrado',['Eventos'],{tone:'lima'}),
@@ -184,16 +184,22 @@ function famStrip(m){
 }
 /* Dados: read-first sections, edit in place */
 const SECS={
- pess:{t:'Dados pessoais',f:[['n','Nome completo','text'],['e','E-mail','email'],['ph','Telefone','tel'],['nasc','Data de nascimento','date'],['gen','Gênero','seg',['Feminino','Masculino']],['civil','Estado civil','select',['Solteiro(a)','Casado(a)','Divorciado(a)','Viúvo(a)']]]},
+ pess:{t:'Dados pessoais',f:[['n','Nome completo','text'],['e','E-mail','email'],['ph','Telefone','tel'],['nasc','Data de nascimento','date'],['gen','Gênero','seg',['Feminino','Masculino']],['civil','Estado civil','select',['Solteiro(a)','Casado(a)','Divorciado(a)','Viúvo(a)']],['doc','Documento pessoal','doc']]},
  fe:{t:'Vida na igreja',f:[['bap','Batizado(a)','bool'],['conv','Tempo de conversão','select',['Menos de 1 ano','Entre 1 e 5 anos','Entre 5 e 10 anos','Mais de 10 anos']],['st','Status de integração','select',['solicitado','aceita','integrado','recusado']],['second','Segunda aliança de casamento','bool'],['pastor','Consagrado(a)','bool'],['def','Possui deficiência física','bool']]},
  end:{t:'Endereço',f:[['addr.pais','País','country'],['addr.uf','Estado, província ou região','sub'],['addr.cid','Cidade','text'],['addr.bairro','Bairro ou distrito','text'],['addr.rua','Rua','text'],['addr.num','Número','text'],['addr.comp','Complemento','text'],['addr.cep','Código postal','text']]},
  cuid:{t:'Cuidados',note:'Dado de saúde: só quem tem Editar ou Admin em Membros ou em Kids vê e edita.',f:[['alg','Alergia','bool'],['algn','Detalhe da alergia','text'],['atp','Atipicidade','bool'],['atpn','Detalhe da atipicidade','text'],['obs','Observações de cuidado','text']]},
 };
 const gv=(m,k)=>k.split('.').reduce((o,x)=>o&&o[x],m);
 const sv=(m,k,v)=>{const p=k.split('.');if(p.length>1)m[p[0]][p[1]]=v;else m[k]=v;};
-function showVal(f,v){if(f[2]==='country')return NX_COUNTRIES[v||'BR'].n;if(f[2]==='sub'){const m=byId(S.member),co=(m&&m.addr&&m.addr.pais)||'BR',s=NX_COUNTRIES[co].subs.find(x=>x[0]===v);return v?(co==='BR'?v:(s?s[1]:v)):'';}if(f[2]==='bool')return v?'Sim':'Não';if(f[0]==='st')return ST[v].l;if(f[2]==='date')return v?fmtDate(v):'';return v;}
+/* Documento pessoal (MEM-P-93, FND-M-40): rótulo, máscara e tipo vêm do país da igreja (ORG.co); o CPF é só o tipo do Brasil. Opcional; único na organização (MEM-P-95). Na tela sempre mascarado. */
+const DOCT={BR:{t:'CPF',ph:'000.000.000-00',len:[11],fmt:d=>d.replace(/^(\d{3})(\d{0,3})(\d{0,3})(\d{0,2}).*/,(x,a,b,c,e)=>a+(b?'.'+b:'')+(c?'.'+c:'')+(e?'-'+e:'')),mask:d=>'***.'+d.slice(3,6)+'.'+d.slice(6,9)+'-**'},AR:{t:'DNI',ph:'00.000.000',len:[7,8],fmt:d=>d.replace(/^(\d{1,2})(\d{0,3})(\d{0,3}).*/,(x,a,b,c)=>a+(b?'.'+b:'')+(c?'.'+c:'')),mask:d=>'**.'+d.slice(-6,-3)+'.***'},CL:{t:'RUT',ph:'00.000.000-0',len:[8,9],fmt:d=>d.replace(/^(\d{1,2})(\d{0,3})(\d{0,3})(\d{0,1}).*/,(x,a,b,c,e)=>a+(b?'.'+b:'')+(c?'.'+c:'')+(e?'-'+e:'')),mask:d=>'**.'+d.slice(-6,-3)+'.***-*'}};
+const docT=()=>DOCT[ORG.co]||DOCT.BR,docDigits=v=>String(v||'').replace(/\D/g,'');
+const docShow=m=>m&&m.doc?docT().t+' '+docT().mask(docDigits(m.doc)):'';
+const docDup=(m,v)=>{const d=docDigits(v);return !!d&&MEMBERS.some(x=>x.id!==m.id&&docDigits(x.doc)===d);};
+function showVal(f,v){if(f[2]==='doc')return docShow(byId(S.member));if(f[2]==='country')return NX_COUNTRIES[v||'BR'].n;if(f[2]==='sub'){const m=byId(S.member),co=(m&&m.addr&&m.addr.pais)||'BR',s=NX_COUNTRIES[co].subs.find(x=>x[0]===v);return v?(co==='BR'?v:(s?s[1]:v)):'';}if(f[2]==='bool')return v?'Sim':'Não';if(f[0]==='st')return ST[v].l;if(f[2]==='date')return v?fmtDate(v):'';return v;}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.name)return;
  if(t.name==='addr.pais'){const co=t.value,uf=t.form.elements[t.name.replace('pais','uf')];if(uf&&NX_COUNTRIES[co]){uf.innerHTML=nxSubOpts(co,'');const lb=uf.closest('.fld')&&uf.closest('.fld').querySelector('.ca-div');if(lb)lb.textContent=NX_COUNTRIES[co].div;}}});
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.name!=='doc'||!t.closest('form[data-sec]'))return;t.value=docT().fmt(docDigits(t.value));const f=t.closest('.fld');if(f)f.classList.remove('bad');});
 function tDados(m){return `<div class="dgrid">${Object.keys(SECS).map(k=>secCard(m,k)).join('')}</div>`;}
 function secCard(m,k){
  const s=SECS[k],ed=S.edit===k;
@@ -203,6 +209,7 @@ function secCard(m,k){
  </section>`;
 }
 function field(m,f){const v=gv(m,f[0]),id='f-'+f[0].replace('.','-');
+ if(f[2]==='doc'){const T=docT();return `<label class="fld" for="${id}"><span class="fl">Documento pessoal <small class="soft">· ${T.t} · opcional</small></span><input id="${id}" name="doc" type="text" inputmode="numeric" autocomplete="off" placeholder="${T.ph}" value="${esc(v?T.fmt(docDigits(v)):'')}"><span class="err"></span></label>`;}
  if(f[2]==='country'){const v=gv(m,f[0])||'BR';return `<label class="fld"><span class="fl">${f[1]}</span><span class="selw"><select name="${f[0]}">${Object.entries(NX_COUNTRIES).map(([k,x])=>`<option value="${k}" ${k===v?'selected':''}>${x.n}</option>`).join('')}</select>${ic('updown',14)}</span></label>`;}
  if(f[2]==='sub'){const co=gv(m,'addr.pais')||'BR';return `<label class="fld"><span class="fl ca-div">${NX_COUNTRIES[co].div}</span><span class="selw"><select name="${f[0]}">${nxSubOpts(co,gv(m,f[0]))}</select>${ic('updown',14)}</span></label>`;}
  if(f[2]==='bool')return `<div class="fld"><span class="fl">${f[1]}</span><div class="yn" role="radiogroup" aria-label="${f[1]}"><label><input type="radio" name="${f[0]}" value="1" ${v?'checked':''}><span>Sim</span></label><label><input type="radio" name="${f[0]}" value="0" ${!v?'checked':''}><span>Não</span></label></div></div>`;
@@ -240,8 +247,9 @@ function reTab(){const m=byId(S.member);$('#ptab').innerHTML=tabBody(m);$$('.pta
 function saveSec(e){e.preventDefault();const f=e.target,m=byId(S.member),k=f.dataset.sec,fd=new FormData(f),was=m.st;
  const nm=f.querySelector('[name=n]');if(nm&&!nm.value.trim()){nm.closest('.fld').classList.add('bad');nm.nextElementSibling.textContent='Informe o nome';nm.focus();return;}
  const em=f.querySelector('[name=e]');if(em&&em.value&&!/^\S+@\S+\.\S+$/.test(em.value)){em.closest('.fld').classList.add('bad');em.nextElementSibling.textContent='E-mail inválido';em.focus();return;}
+ const dc=f.querySelector('[name=doc]');if(dc&&dc.value.trim()){const T=docT(),dg=docDigits(dc.value),er=!T.len.includes(dg.length)?'Documento inválido para o tipo '+T.t:docDup(m,dg)?'Este documento já está cadastrado em outro membro da organização':'';if(er){dc.closest('.fld').classList.add('bad');dc.nextElementSibling.textContent=er;dc.focus();return;}}
  const b=f.querySelector('button[type=submit]');b.classList.add('busy');
- setTimeout(()=>{SECS[k].f.forEach(x=>{if(!fd.has(x[0]))return;let v=fd.get(x[0]);if(x[2]==='bool')v=v==='1';sv(m,x[0],v);});S.edit=null;const au=was!=='integrado'&&m.st==='integrado'?sxIntegrated(m):'';
+ setTimeout(()=>{SECS[k].f.forEach(x=>{if(!fd.has(x[0]))return;let v=fd.get(x[0]);if(x[2]==='bool')v=v==='1';if(x[2]==='doc')v=docDigits(v);sv(m,x[0],v);});S.edit=null;const au=was!=='integrado'&&m.st==='integrado'?sxIntegrated(m):'';
   if(k==='pess'||k==='fe'){render();}else reTab();toast(`${SECS[k].t} atualizados`+(au?'. '+au:''));
   const c=$('#sec-'+k);if(c)c.animate([{boxShadow:'0 0 0 2px var(--brand)'},{boxShadow:'var(--shadow-card)'}],{duration:900});},800);}
 

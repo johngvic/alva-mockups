@@ -8,7 +8,7 @@ Object.assign(S,{
  me:{nome:'Rafael Pereira',email:'rafael@alvaigreja.com.br',tel:'(11) 99123-4455',nasc:'',end:'',upd:'12/03/2026',gen:'Masculino',civil:'Casado(a)',
   pais:'Brasil',cep:'',rua:'',num:'',comp:'',bairro:'',cid:'',uf:'',
   since:'2019',integ:'Integrado',bap:'12/05/2019',conv:'Mais de 5 anos',casa:'Casa Jardins',casaLead:'Gabriela Nunes',disc:'Gabriel Souza',
-  fam:[{id:'f1',n:'Camila Pereira',rel:'Esposa',g:'sp',app:true,tone:'rosado'},{id:'f2',n:'Lucas Pereira',rel:'Filho',g:'kid',age:'3 anos',kids:true,tone:'ambar'},{id:'f3',n:'Helena Pereira',rel:'Filha',g:'kid',age:'7 meses',kids:true,tone:'lima'},{id:'f4',n:'Antônio Pereira',rel:'Pai',g:'par',app:false,tone:'salvia'},{id:'f5',n:'Marta Pereira',rel:'Mãe',g:'par',app:true,outra:true,tone:'menta'}],
+  fam:[{id:'f1',n:'Camila Pereira',rel:'Esposa',g:'sp',app:true,tone:'rosado'},{id:'f2',n:'Lucas Pereira',rel:'Filho',g:'kid',age:'3 anos',kids:true,tone:'ambar'},{id:'f3',n:'Helena Pereira',rel:'Filha',g:'kid',age:'7 meses',kids:true,tone:'lima'},{id:'f4',n:'Antônio Pereira',rel:'Pai',g:'par',app:false,tone:'salvia',tel:'(11) 98877-1020',mail:'',nasc:'14/03/1958'},{id:'f5',n:'Marta Pereira',rel:'Mãe',g:'par',app:true,outra:true,tone:'menta'}],
   hist:[['Cadastro criado','pelo app','12/03/2019'],['Integração aceita','por Pr. Rafael Pereira','02/04/2019'],['Batismo','Culto de Celebração','12/05/2019'],['Integrado(a) à comunidade','por Pr. Rafael Pereira','26/05/2019'],['Entrou na Casa Jardins','com Gabriela Nunes','08/09/2019'],['Começou a servir no Louvor','Vocal','03/2021'],['Família vinculada','Camila, Lucas e Helena','14/05/2023']]},meEdit:false,meTab:'dados',
  notifs:[{id:'n8',t:'Encontro de quinta muda de horário',s:'André Rocha · Líder da Casa Norte — Lapa: O encontro desta semana será às 20h, na casa do anfitrião.',when:'Hoje · 08h40',grp:'Hoje',tone:'ceu',i:'users',go:'encontros',unread:true},{id:'n0',t:'Convite acima do seu limite: Louvor · Vocal',s:'Dom, 25 out. Você já tem 3 escalas em outubro. Tudo bem recusar.',when:'Hoje · 09h05',grp:'Hoje',tone:'vinho',i:'alert',go:'escalas',unread:true},{id:'n1',t:'Você tem uma nova escala: Infantil · Monitor',s:'Dom, 18 out · 9h. Aceite até sexta.',when:'Hoje · 08h12',grp:'Hoje',tone:'lima',i:'calendar',go:'escalas',unread:true},
   {id:'n2',t:'Inscrições abertas: Conferência Anual 2026',s:'18 a 20 de outubro · gratuito',when:'Hoje · 07h30',grp:'Hoje',tone:'brasa',i:'ticket',go:'inscricoes',unread:true},
@@ -38,6 +38,9 @@ const sub=(title,lede,body,right)=>({sb:'var(--ink)',tabs:'mais',html:`${subHead
 /* 1. Meus dados */
 const ME_ADDR=m=>[m.rua&&(m.rua+(m.num?', '+m.num:'')),m.comp,m.bairro,m.cid&&(m.cid+(m.uf?' - '+m.uf:''))].filter(Boolean).join(' · ');
 const ME_DIV={Brasil:'Estado (sigla)',Argentina:'Província',Chile:'Região'};
+/* Documento pessoal (MEM-P-93/95, FND-M-40): tipo e máscara seguem o país da igreja (mock: Brasil → CPF); opcional; único na organização; sempre mascarado na tela. */
+const ME_DOC={Brasil:{t:'CPF',ph:'000.000.000-00',n:[11]},Argentina:{t:'DNI',ph:'00.000.000',n:[7,8]},Chile:{t:'RUT',ph:'00.000.000-0',n:[8,9]}},ME_DOC_CO='Brasil',ME_DOC_USED=['12345678909','98765432100'];
+const meDocShow=d=>{const x=String(d||'').replace(/\D/g,'');return x?ME_DOC[ME_DOC_CO].t+' ***.'+x.slice(3,6)+'.'+x.slice(6,9)+'-**':'';};
 const meAge=s=>{const m=String(s||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return null;let a=TODAY.y-+m[3];if(TODAY.m<+m[2]||(TODAY.m===+m[2]&&TODAY.d<+m[1]))a--;return a>=0?a:null;};
 const ME_MISS=m=>[['nasc','Data de nascimento'],['rua','Endereço'],['cep','Código postal']].filter(x=>!m[x[0]]);
 const FAMG=[['par','Pais'],['me','Você'],['kid','Filhos'],['oth','Outros familiares']];
@@ -45,12 +48,12 @@ const FAMG=[['par','Pais'],['me','Você'],['kid','Filhos'],['oth','Outros famili
 function meRow(l,v,ph,sub){const st=sub||String(v||'').length>24;return `<div class="kr${st?' kr-st':''}"><span>${l}</span><span${v?'':' class="kr-none"'}>${v?esc(v):(ph||'Não informado')}${v&&sub?`<small>${esc(sub)}</small>`:''}</span></div>`;}
 function meDados(m,member){const miss=ME_MISS(m);
  return `${miss.length?`<div class="panel" style="animation:none"><div class="ph"><span class="bang">!</span><div><b>Faltam ${miss.length} ${miss.length>1?'dados':'dado'}</b><p>${miss.map(x=>x[1].toLowerCase()).join(', ').replace(/, ([^,]*)$/,' e $1').replace(/^./,c=>c.toUpperCase())}. Com aniversário e endereço, sua Casa consegue te visitar e celebrar com você.</p></div></div><button class="btn primary md block" data-a="meEdit">Completar agora</button></div>`:''}
-  <div class="kv"><div class="kh"><span>Pessoais</span><span>você edita</span></div>${meRow('Nome completo',m.nome)}${meRow('E-mail',m.email)}${meRow('Telefone',m.tel)}${meRow('Nascimento',m.nasc)}${meAge(m.nasc)!=null?meRow('Idade','Você tem '+meAge(m.nasc)+' anos'):''}${meRow('Gênero',m.gen)}${meRow('Estado civil',m.civil)}</div>
+  <div class="kv"><div class="kh"><span>Pessoais</span><span>você edita</span></div>${meRow('Nome completo',m.nome)}${meRow('E-mail',m.email)}${meRow('Telefone',m.tel)}${meRow('Nascimento',m.nasc)}${meAge(m.nasc)!=null?meRow('Idade','Você tem '+meAge(m.nasc)+' anos'):''}${meRow('Gênero',m.gen)}${meRow('Estado civil',m.civil)}${meRow('Documento pessoal',meDocShow(m.doc))}</div>
   <div class="kv"><div class="kh"><span>Endereço</span><span>você edita</span></div>${meRow('País',m.pais||'Brasil')}${meRow('Rua e número',m.rua&&(m.rua+(m.num?', '+m.num:'')))}${meRow('Complemento',m.comp,'—')}${meRow('Bairro ou distrito',m.bairro)}${meRow('Cidade',m.cid)}${meRow((ME_DIV[m.pais||'Brasil']||'Estado').replace(' (sigla)',''),m.uf)}${meRow('Código postal',m.cep)}</div>
   <div class="kv"><div class="kh"><span>Na igreja</span><span>definido pela secretaria</span></div>${meRow('Igreja',S.church.name)}${meRow('Perfil',ROLES[S.role][0])}${member?meRow('Membro desde',m.since)+meRow('Integração',m.integ)+meRow('Batismo',m.bap)+meRow('Tempo de conversão',m.conv)+meRow('Casa de Apascentamento',m.casa,'',m.casaLead?'Liderada por '+m.casaLead:'')+meRow('Discipulado',m.disc,'',m.disc?'Seu discipulador':'')+meRow('Ministérios',MYMIN.length?MYMIN.length+(MYMIN.length>1?' ministérios':' ministério'):'','',MYMIN.map(x=>x.t).join(' · ')):''}</div>
   <button class="btn primary block" data-a="meEdit">Editar meus dados</button>
   ${member?`<button class="tlink" data-a="go" data-v="secretaria">Algo errado em “Na igreja”? Fale com a secretaria</button>`:''}`;}
-function famNode(p,me){const app=me?'':p.kids?'<span class="fn-tag kid">Kids</span>':p.rem?'<span class="fn-tag wait">Remoção em análise</span>':p.pend?'<span class="fn-tag wait">Em análise</span>':p.app?'<span class="fn-tag on">No app</span>':'<span class="fn-tag">Sem o app</span>';
+function famNode(p,me){const app=me?'':p.kids?'<span class="fn-tag kid">Kids</span>':p.rem?'<span class="fn-tag wait">Remoção em análise</span>':p.alt?'<span class="fn-tag wait">Alteração em análise</span>':p.pend?'<span class="fn-tag wait">Em análise</span>':p.app?'<span class="fn-tag on">No app</span>':'<span class="fn-tag">Sem o app</span>';
  return `<button class="fnode ${me?'me':''}" ${me?'disabled':`data-a="famOpen" data-v="${p.id}"`}>${pavM(me?p.nome:p.n,p.tone||'ceu')}<span class="grow stack" style="gap:3px;min-width:0"><span class="fn-n">${esc(me?p.nome:p.n)}</span><span class="fn-r">${me?'Você':esc(p.rel)+(p.age?' · '+esc(p.age):'')}</span>${!me&&p.outra?'<span class="fn-tag" style="align-self:flex-start;padding:4px 8px">Outra igreja</span>':''}</span>${app}${me?'':`<span class="chev">${ic('chevR',18,2)}</span>`}</button>`;}
 function meFamilia(m){const by=g=>m.fam.filter(p=>p.g===g),sp=by('sp');
  const grp=(lbl,inner)=>`<section class="fgen"><p class="eb2">${lbl}</p><div class="fgen-l">${inner}</div></section>`;
@@ -79,7 +82,8 @@ V.meusDados=()=>{const m=S.me,member=S.role!=='visitante';
   ${field({id:'mTel',label:'Telefone',type:'tel',val:m.tel,im:'tel',max:15})}
   ${field({id:'mNasc',label:'Data de nascimento',val:m.nasc,ph:'dd/mm/aaaa',im:'numeric',max:10})}
   ${opt('mGen','Gênero',['Feminino','Masculino'],m.gen)}
-  ${opt('mCivil','Estado civil',['Solteiro(a)','Casado(a)','Divorciado(a)','Viúvo(a)'],m.civil)}</section>
+  ${opt('mCivil','Estado civil',['Solteiro(a)','Casado(a)','Divorciado(a)','Viúvo(a)'],m.civil)}
+  ${field({id:'mDoc',label:'Documento pessoal',val:m.doc||'',ph:ME_DOC[ME_DOC_CO].ph,im:'numeric',max:14,hint:'Tipo: '+ME_DOC[ME_DOC_CO].t+' · opcional'})}</section>
   <section class="stack g4"><p class="eb2">Endereço</p>
   ${opt('mPais','País',['Brasil','Argentina','Chile'],m.pais||'Brasil')}
   ${field({id:'mCep',label:'Código postal',val:m.cep,ph:'00000-000',im:'numeric',max:9,hint:'No Brasil, preenchemos rua, bairro e cidade a partir do CEP.'})}
@@ -260,9 +264,16 @@ Object.assign(A,{
   meOpt:(v,el)=>{const [id,o]=v.split('|');$('#'+id).value=o;$$('button',el.parentElement).forEach(b=>{const on=b===el;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on);});
   if(id==='mPais'){const lb=$('#f-mUf label'),ip=$('#mUf');if(lb)lb.textContent=ME_DIV[o]||'Estado';if(ip){ip.maxLength=o==='Brasil'?2:40;ip.value='';}}},
   famOpen:v=>{const p=S.me.fam.find(x=>x.id===v);if(!p)return;sheet(`<div class="stack g5"><div class="row g4">${pavM(p.n,p.tone||'ceu','lg')}<div class="stack" style="gap:4px"><h3 class="t2">${esc(p.n)}</h3><span class="foot">${esc(p.rel)}${p.age?' · '+esc(p.age):''}</span></div></div>
-   <div class="kv">${meRow('Parentesco',p.rel)}${meRow('No app',p.kids?'Pelo seu cadastro (Kids)':p.rem?'Remoção em análise':p.pend?'Em análise':p.app?'Sim, tem conta própria':'Ainda não')}${p.kids?meRow('Check-in Kids','Você é responsável'):''}</div>
+   <div class="kv">${meRow('Parentesco',p.rel)}${meRow('No app',p.kids?'Pelo seu cadastro (Kids)':p.rem?'Remoção em análise':p.alt?'Alteração em análise':p.pend?'Em análise':p.app?'Sim, tem conta própria':'Ainda não')}${p.kids?meRow('Check-in Kids','Você é responsável'):''}</div>
    ${!p.app&&!p.kids&&!p.pend?`<button class="btn primary block" data-a="famInvite" data-v="${p.id}">Convidar para o app</button>`:''}
+   ${!p.app&&!p.pend&&!p.rem&&!p.alt?`<button class="btn outline block" data-a="famAlt" data-v="${p.id}">Pedir alteração</button><p class="foot" style="margin:0;text-align:center">Todo pedido é analisado pela equipe da igreja antes de mudar o cadastro.</p>`:''}
    ${p.rem?'':`<button class="btn outline block" data-a="famDel" data-v="${p.id}">Pedir remoção do vínculo</button>`}</div>`);},
+  famAlt:v=>{const p=S.me.fam.find(x=>x.id===v);if(!p)return;sheet(`<form class="stack g5" data-submit="famAltReq" data-v="${p.id}" novalidate><div class="stack g2"><h3 class="t2">Pedir alteração dos dados de ${esc(p.n.split(' ')[0])}</h3><p class="body">Mude só o que precisa. Todo pedido passa pela equipe da igreja, e o cadastro só muda depois que ela aprovar.</p></div>
+   ${field({id:'aNome',label:'Nome completo',val:p.n,ac:'off'})}
+   ${field({id:'aNasc',label:'Data de nascimento',val:p.nasc||'',ph:'dd/mm/aaaa',im:'numeric',max:10})}
+   ${field({id:'aTel',label:'Celular',type:'tel',val:p.tel||'',ph:'(11) 91234-5678',im:'tel',max:15})}
+   ${field({id:'aMail',label:'E-mail',type:'email',val:p.mail||'',ph:'nome@email.com',im:'email'})}
+   <div class="stack g3"><button class="btn primary block" type="submit">Enviar pedido</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></form>`);},
   famInvite:async(v,el)=>{await busy(el,800,null,'Convite enviado');closeSheet();toast('success','Convite enviado',S.me.fam.find(x=>x.id===v).n.split(' ')[0]+' recebe um link para baixar o app.');},
   famDel:v=>{const p=S.me.fam.find(x=>x.id===v);sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Pedir remoção do vínculo com ${esc(p.n.split(' ')[0])}?</h3><p class="body">O vínculo continua até o pedido ser analisado.</p></div><div class="stack g3"><button class="btn dangerfill block" data-a="famDelOk" data-v="${p.id}">Pedir remoção do vínculo</button><button class="btn outline block" data-a="closeSheet">Manter vínculo</button></div></div>`);},
   famDelOk:async(v,el)=>{await busy(el,700,null,'Pedido enviado');const p=S.me.fam.find(x=>x.id===v);p.rem=true;closeSheet();softRender();toast('success','Pedido enviado','Avisamos quando o pedido for analisado.');},
@@ -318,10 +329,18 @@ Object.assign(F,{
   if(!EMAIL_RE.test(e)){setErr('mEmail','Esse e-mail parece incompleto. Ex.: nome@email.com');ok=false;}
   if(t.replace(/\D/g,'').length<10){setErr('mTel','Use DDD + número.');ok=false;}
   if(d){const m=d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);const dt=m&&new Date(+m[3],+m[2]-1,+m[1]);if(!m||dt.getDate()!==+m[1]||dt>new Date(2026,8,29)||+m[3]<1900){setErr('mNasc','Data inválida. Use dd/mm/aaaa.');ok=false;}}
+  const doc=val('mDoc').replace(/\D/g,'');if(doc){const DT=ME_DOC[ME_DOC_CO];if(!DT.n.includes(doc.length)){setErr('mDoc','Documento inválido para o tipo '+DT.t+'.');ok=false;}else if(ME_DOC_USED.includes(doc)){setErr('mDoc','Este documento já está cadastrado em outro membro da organização.');ok=false;}}
   if(pais==='Brasil'&&cep&&cep.replace(/\D/g,'').length!==8){setErr('mCep','O CEP tem 8 números.');ok=false;}
   if(pais==='Brasil'&&uf&&!/^[A-Z]{2}$/.test(uf)){setErr('mUf','Use a sigla, ex.: SP');ok=false;}
   if(!ok){const x=$('.field.invalid');x&&x.scrollIntoView({block:'center',behavior:'smooth'});return;}
-  await busy($('button[type=submit]',f),900,null,'Salvo');Object.assign(S.me,{nome:n,email:e,tel:t,nasc:d,gen:val('mGen'),civil:val('mCivil'),pais,cep,rua:val('mRua'),num:val('mNum'),comp:val('mComp'),bairro:val('mBairro'),cid:val('mCid'),uf,upd:'29/09/2026'});S.me.end=ME_ADDR(S.me);S.user={first:n.split(' ')[0],name:n};S.meEdit=false;softRender();toast('success','Dados atualizados','');},
+  await busy($('button[type=submit]',f),900,null,'Salvo');Object.assign(S.me,{nome:n,email:e,tel:t,nasc:d,gen:val('mGen'),civil:val('mCivil'),doc,pais,cep,rua:val('mRua'),num:val('mNum'),comp:val('mComp'),bairro:val('mBairro'),cid:val('mCid'),uf,upd:'29/09/2026'});S.me.end=ME_ADDR(S.me);S.user={first:n.split(' ')[0],name:n};S.meEdit=false;softRender();toast('success','Dados atualizados','');},
+ async famAltReq(f){const p=S.me.fam.find(x=>x.id===f.dataset.v);if(!p)return;const n=val('aNome'),d=val('aNasc'),t=val('aTel'),e=val('aMail');let ok=true;
+  if(n.split(' ').filter(Boolean).length<2){setErr('aNome','Informe nome e sobrenome.');ok=false;}
+  if(d){const m=d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);const dt=m&&new Date(+m[3],+m[2]-1,+m[1]);if(!m||dt.getDate()!==+m[1]||dt>new Date(2026,8,29)){setErr('aNasc','Data inválida. Use dd/mm/aaaa.');ok=false;}}
+  if(t&&t.replace(/\D/g,'').length<10){setErr('aTel','Use DDD + número.');ok=false;}
+  if(e&&!EMAIL_RE.test(e)){setErr('aMail','Esse e-mail parece incompleto. Ex.: nome@email.com');ok=false;}
+  if(!ok)return;if(n===p.n&&d===(p.nasc||'')&&t===(p.tel||'')&&e===(p.mail||'')){setErr('aNome','Nenhum dado foi alterado. Mude ao menos um para pedir.');return;}
+  await busy($('button[type=submit]',f),900,null,'Enviado');p.alt=true;closeSheet();S.meTab='familia';softRender();toast('success','Pedido enviado','Avisamos quando o pedido for analisado.');},
  async famReq(f){const n=val('fNome'),r=val('fRel'),d=val('fNasc');let ok=true;
   if(n.split(' ').filter(Boolean).length<2){setErr('fNome','Informe nome e sobrenome.');ok=false;}
   if(d){const m=d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);const dt=m&&new Date(+m[3],+m[2]-1,+m[1]);if(!m||dt.getDate()!==+m[1]||dt>new Date(2026,8,29)){setErr('fNasc','Data inválida. Use dd/mm/aaaa.');ok=false;}}

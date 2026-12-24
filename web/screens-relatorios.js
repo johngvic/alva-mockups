@@ -65,7 +65,7 @@ function rpLogExp(D,T,kind,n,cols){const sens=cols.some(c=>c.s);sxLog('Exportou'
 function rpCsv(){
  const {D,T}=rpAct(),rows=rpFinal(D,T),cols=rpCols(D,T);
  const q=v=>{const s=String(v);return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
- const lines=[cols.map(c=>q(c.l)).join(';'),...rows.map(r=>cols.map(c=>q(c.raw&&typeof c.raw(r)==='number'?rpNum(c.raw(r)):c.v(r))).join(';'))];
+ const lines=[cols.map(c=>q(c.l)).join(';'),...rows.map(r=>cols.map(c=>q(c.f?c.f(r):c.raw&&typeof c.raw(r)==='number'?rpNum(c.raw(r)):c.v(r))).join(';'))];
  const name=`relatorio-${D.key}-${T.k}-${SX_TODAY}.csv`;
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}catch(e){}
  rpLogExp(D,T,'CSV',rows.length,cols);toast(`CSV gerado: ${rows.length} linhas e ${cols.length} colunas (${name})`);
@@ -74,7 +74,7 @@ function rpColsDlg(){
  const {D,T}=rpAct(),h=rpHidden(T,rpState(D.key,T.k));
  sxDlg('Colunas do relatório','Valem para a tela, o CSV e o PDF.',
   `<div class="rp-cl">${T.cols.map(c=>`<label class="chk3"><input type="checkbox" name="c" value="${c.k}" ${h.includes(c.k)?'':'checked'}><span>${esc(c.l)}</span></label>`).join('')}</div>
-   <p class="hint">Telefone, e-mail, endereço e nascimento começam desmarcados. Marque só o que o relatório precisa mostrar.</p>`,
+   <p class="hint">Telefone, e-mail, endereço, nascimento e documento pessoal começam desmarcados. Marque só o que o relatório precisa mostrar.</p>`,
   `<button type="button" class="btn sec" id="rpColsReset">Restaurar padrão</button>${sxOk('Aplicar')}`);
  const f=$('#sxF');
  $('#rpColsReset').onclick=()=>{rpState(D.key,T.k).hide=null;closeDlg();render();};
@@ -106,7 +106,7 @@ rpDef('membros','Membros','Lista de membros com situação, integração e minis
  {k:'membros',l:'Membros',rows:()=>MEMBERS.slice(),
   chip:{l:'Situação',by:r=>sxSitOf(r)||'nao',items:[...Object.keys(SX_SITS).map(k=>rpCh(k,SX_SITS[k][0],SX_SITS[k][1])),rpCh('nao','Não integrados','var(--st-ace)')]},
   fl:[{k:'min',l:'Ministério',opts:()=>MIN_ALL.map(m=>[m,m]),ok:(r,v)=>r.min.includes(v)},{k:'bap',l:'Batismo',opts:()=>[['s','Batizados'],['n','Não batizados']],ok:(r,v)=>v==='s'?r.bap:!r.bap},{k:'int',l:'Integração',opts:()=>[...new Set(MEMBERS.map(m=>m.int))].sort().reverse().map(k=>[k,monthLabel(k)]),ok:(r,v)=>r.int===v}],
-  cols:[rpCol('n','Nome',r=>r.n),rpCol('sit','Situação',r=>sxSitOf(r)?SX_SITS[sxSitOf(r)][0]:'Em integração'),rpCol('st','Integração',r=>ST[r.st].l),rpCol('int','Integrada em',r=>monthLabel(r.int)),rpCol('min','Ministérios',r=>r.min.join(', ')||'—'),rpCol('bap','Batizado',r=>rpYes(r.bap)),rpCol('tit','Titular',r=>rpYes(r.tit),{off:true}),rpCol('e','E-mail',r=>r.e||'—',{s:1,off:true}),rpCol('ph','Telefone',r=>r.ph||'—',{s:1,off:true}),rpCol('nasc','Nascimento',r=>rpD(r.nasc),{s:1,off:true})]},
+  cols:[rpCol('n','Nome',r=>r.n),rpCol('sit','Situação',r=>sxSitOf(r)?SX_SITS[sxSitOf(r)][0]:'Em integração'),rpCol('st','Integração',r=>ST[r.st].l),rpCol('int','Integrada em',r=>monthLabel(r.int)),rpCol('min','Ministérios',r=>r.min.join(', ')||'—'),rpCol('bap','Batizado',r=>rpYes(r.bap)),rpCol('tit','Titular',r=>rpYes(r.tit),{off:true}),rpCol('e','E-mail',r=>r.e||'—',{s:1,off:true}),rpCol('ph','Telefone',r=>r.ph||'—',{s:1,off:true}),rpCol('nasc','Nascimento',r=>rpD(r.nasc),{s:1,off:true}),rpCol('doc','Documento pessoal',r=>r.doc?docT().mask(docDigits(r.doc)):'—',{s:1,off:true,f:r=>r.doc?docT().fmt(docDigits(r.doc)):'—'})]},
  {k:'aniv',l:'Aniversariantes',rows:()=>MEMBERS.filter(m=>m.nasc&&['ativo','afastado'].includes(sxSitOf(m))),sort:{k:'dia',d:1},note:'Exportar PDF e CSV exige Editar ou Administrar neste módulo. Respeita a preferência de aniversário de cada pessoa, quando a fundação a definir.',
   fl:[{k:'mes',l:'Mês',def:()=>'9',opts:rpMonths,ok:(r,v)=>+r.nasc.slice(5,7)===+v}],
   cols:[rpCol('n','Nome',r=>r.n),rpCol('dia','Dia',r=>r.nasc.slice(8)+'/'+r.nasc.slice(5,7),{raw:r=>+r.nasc.slice(5,7)*100+ +r.nasc.slice(8)}),rpCol('idade','Faz',r=>(2026-+r.nasc.slice(0,4))+' anos',{n:1,raw:r=>2026-+r.nasc.slice(0,4)}),rpCol('min','Ministérios',r=>r.min.join(', ')||'—'),rpCol('ph','Telefone',r=>r.ph||'—',{s:1,off:true})]},
@@ -118,11 +118,11 @@ rpDef('membros','Membros','Lista de membros com situação, integração e minis
 const rpMtItens=m=>(typeof meetItems==='function'?meetItems(m):[]).map(i=>i.t).join('; ')||'—';
 /* Aba Encontros: as mesmas colunas, na mesma ordem, em Casas, Ministérios, Discipulado e Acompanhamento (Tiago, 07/11/2026) */
 const RPENC_L={done:'Realizado',sched:'Agendado',pend:'Chamada pendente',cancel:'Cancelado'},RPENC_C={done:rpOk,sched:rpInfo,pend:rpWarn,cancel:rpOff};
-const rpEncRow=(o)=>({d:o.d,who:o.who,resp:o.resp||'',st:o.st,mode:o.mode||'Presencial',subj:o.subj||'',it:rpMtItens(o.m),yes:o.yes||0,tot:o.tot||0});
+const rpEncRow=(o)=>({d:o.d,who:o.who,resp:o.resp||'',st:o.st,mode:o.mode||'Presencial',subj:o.subj||'',cont:o.cont||'',it:rpMtItens(o.m),yes:o.yes||0,tot:o.tot||0});
 const rpEncTab=(whoL,rows,note)=>({k:'encontros',l:'Encontros',note:note||'',rows:()=>rows().sort((a,b)=>a.d<b.d?1:-1),
   chip:{l:'Situação',by:r=>r.st,items:rs=>['done','sched','pend','cancel'].filter(k=>rs.some(r=>r.st===k)).map(k=>rpC(k,RPENC_L[k],RPENC_C[k]))},
   fl:[{k:'who',l:whoL,opts:()=>rpUniq(rows().map(r=>r.who)).map(x=>typeof x==='string'?[x,x]:x),ok:(r,v)=>r.who===v},{k:'resp',l:'Responsável',opts:()=>rpUniq(rows().map(r=>r.resp).filter(Boolean)).map(x=>typeof x==='string'?[x,x]:x),ok:(r,v)=>r.resp===v}],
-  cols:[rpCol('d','Data',r=>rpD(r.d),{raw:r=>r.d}),rpCol('who',whoL,r=>r.who),rpCol('resp','Responsável',r=>r.resp||'—'),rpCol('st','Situação',r=>RPENC_L[r.st]),rpCol('mode','Modalidade',r=>r.mode),...(['Discípulo','Pessoa'].includes(whoL)?[]:[rpCol('subj','O que foi tratado',r=>r.subj||'—')]),rpCol('it','Itens do encontro',r=>r.it),
+  cols:[rpCol('d','Data',r=>rpD(r.d),{raw:r=>r.d}),rpCol('who',whoL,r=>r.who),rpCol('resp','Responsável',r=>r.resp||'—'),rpCol('st','Situação',r=>RPENC_L[r.st]),rpCol('mode','Modalidade',r=>r.mode),...(['Discípulo','Pessoa'].includes(whoL)?[]:whoL==='Casa'?[rpCol('subj','O que foi tratado',r=>r.subj||'—')]:[rpCol('subj','Assunto',r=>r.subj||'—'),rpCol('cont','O que foi tratado',r=>r.cont||'—')]),rpCol('it','Itens do encontro',r=>r.it),
    rpCol('pr','Presentes',r=>r.tot?r.yes+' de '+r.tot:'—'),rpCol('pc','Presença',r=>r.tot?Math.round(r.yes/r.tot*100)+'%':'—',{raw:r=>r.tot?r.yes/r.tot:-1})]});
 rpDef('integracao','Integração','Pessoas em integração e as turmas, com a etapa de cada uma.',[
  {k:'pessoas',l:'Pessoas',rows:()=>INTEGS.flatMap(i=>i.ppl.map(p=>Object.assign({turma:i.n},p))),
@@ -180,7 +180,7 @@ rpDef('ministerios','Ministérios','Ministérios, líderes, times e membros por 
  {k:'membros',l:'Membros por ministério',rows:()=>MEMBERS.flatMap(m=>m.min.map(x=>({m,min:x}))),
   fl:[{k:'min',l:'Ministério',opts:()=>MIN_ALL.map(x=>[x,x]),ok:(r,v)=>r.min===v}],
   cols:[rpCol('min','Ministério',r=>r.min),rpCol('n','Membro',r=>r.m.n),rpCol('role','Função',r=>r.m.role),rpCol('since','Desde',r=>r.m.since),rpCol('ph','Telefone',r=>r.m.ph||'—',{s:1,off:true})]},
- rpEncTab('Ministério',()=>MINIS.flatMap(mi=>mnMeets(mi).map(m=>{const ps=m.pres||{},ks=Object.keys(ps);return rpEncRow({m,d:m.d,who:mi.n,resp:mi.lead,st:m.cancelled?'cancel':m.done?'done':'sched',mode:m.mode,subj:m.topic,yes:m.done?ks.filter(k=>ps[k]).length:0,tot:m.done?ks.length:0});})),'Encontros dos ministérios, realizados, agendados e cancelados. O que foi tratado não entra no relatório.')
+ rpEncTab('Ministério',()=>MINIS.flatMap(mi=>mnMeets(mi).map(m=>{const ps=m.pres||{},ks=Object.keys(ps);return rpEncRow({m,d:m.d,who:mi.n,resp:mi.lead,st:m.cancelled?'cancel':m.done?'done':'sched',mode:m.mode,subj:m.topic,cont:m.notes,yes:m.done?ks.filter(k=>ps[k]).length:0,tot:m.done?ks.length:0});})),'Encontros dos ministérios, realizados, agendados e cancelados. O que foi tratado entra aqui; só o Cuidado pastoral (Discipulado e Acompanhamento) nunca mostra.')
 ]);
 
 rpDef('kids','Kids','Salas, turmas e times do Ministério Infantil.',[
@@ -407,6 +407,11 @@ rpDef('usuarios','Usuários e visitantes','Contas do painel e contas de visitant
    chip:{l:'Situação',by:r=>cxLbl(r),items:rows=>[...new Set(rows.map(cxLbl))].map(x=>rpCh(x,x))},
    fl:[{k:'t',l:'Tipo',opts:()=>[['in','Receita'],['out','Despesa']],ok:(r,v)=>r.e.t===v},{k:'pay',l:'Pago com',opts:()=>[['bolso','Do bolso (reembolsar)'],['cx','Dinheiro do caixa']],ok:(r,v)=>r.e.pay===v}],
    cols:[rpCol('d','Data',r=>rpD(r.e.d),{raw:r=>r.e.d}),rpCol('c','Caixa',r=>cxOwnerName(r.c)+(r.c.main?'':' · '+r.c.name)),rpCol('t','Tipo',r=>r.e.t==='in'?'Receita':'Despesa'),rpCol('ds','Descrição',r=>r.e.desc),rpCol('cat','Categoria',r=>r.e.cat||'—'),rpCol('v','Valor',r=>cxMoney(r.e.v),{n:1,raw:r=>r.e.v/100}),rpCol('pg','Pago com',r=>r.e.t==='out'?(r.e.pay==='bolso'?'Do bolso':'Dinheiro do caixa'):'—'),rpCol('st','Situação',r=>cxLbl(r)),rpCol('by','Lançado por',r=>r.e.by||'—',{off:true})]},
+  {k:'prest',l:'Prestações',note:'Prestação de contas do adiantamento de obra ou de evento, uma linha por adiantamento. A baixa é dada no detalhe do caixa. Comprovado são as despesas pagas com o caixa e lançadas contra o adiantamento; Saldo é o adiantamento menos o comprovado.',
+   rows:()=>apPrest(),
+   chip:{l:'Situação',by:r=>r.sit,items:[rpC('Em aberto','Em aberto',rpWarn),rpC('Vencida','Vencidas',rpBad),rpC('Baixada','Baixadas',rpOk)]},
+   fl:[{k:'tipo',l:'Tipo',opts:()=>[['zel','Obra'],['evt','Evento']],ok:(r,v)=>r.k.split('|')[0]===v}],
+   cols:[rpCol('c','Caixa',r=>r.n),rpCol('who','Responsável',r=>r.who||'—'),rpCol('v','Adiantamento',r=>brl2(r.v/100),{n:1,raw:r=>r.v/100}),rpCol('u','Comprovado',r=>brl2(r.used/100),{n:1,raw:r=>r.used/100}),rpCol('s','Saldo',r=>brl2(r.sal/100),{n:1,raw:r=>r.sal/100}),rpCol('st','Situação',r=>r.sit)]},
   {k:'vendas',l:'Vendas e conciliação',note:'Vendas no cartão dos módulos de vendas (últimos 7 dias do exemplo), com a maquininha, a taxa e em que passo a conciliação está.',
    rows:()=>fqSales().slice().sort((a,b)=>(a.date+a.time)<(b.date+b.time)?1:-1),
    chip:{l:'Situação',by:r=>fqStat(r).st,items:[rpC('conferir','A conferir',rpWarn),rpC('maq','Conciliada com a maquininha',rpInfo),rpC('banco','Recebida no banco',rpOk)]},
@@ -431,8 +436,8 @@ rpDef('usuarios','Usuários e visitantes','Contas do painel e contas de visitant
    chip:{l:'Situação',by:r=>r.s,items:[rpC('Fechado','Fechados',rpWarn),rpC('Selado','Selados',rpOk)]},
    cols:[rpCol('m','Mês',r=>monthName(r.m),{raw:r=>r.m}),rpCol('s','Situação',r=>r.s)]}
  );
- arrange('financeiro',['lancamentos','pagar','receber','caixas','verbas','cxlanc','vendas','maq','aprov','entrada','fech','contas','plano','centros','contatos'],
-  {lancamentos:'Movimento',pagar:'Movimento',receber:'Movimento',caixas:'Caixas, vendas e obras',verbas:'Caixas, vendas e obras',cxlanc:'Caixas, vendas e obras',vendas:'Caixas, vendas e obras',maq:'Caixas, vendas e obras',aprov:'Controle',entrada:'Controle',fech:'Controle',contas:'Cadastros',plano:'Cadastros',centros:'Cadastros',contatos:'Cadastros'});
+ arrange('financeiro',['lancamentos','pagar','receber','caixas','verbas','cxlanc','prest','vendas','maq','aprov','entrada','fech','contas','plano','centros','contatos'],
+  {lancamentos:'Movimento',pagar:'Movimento',receber:'Movimento',caixas:'Caixas, vendas e obras',verbas:'Caixas, vendas e obras',cxlanc:'Caixas, vendas e obras',prest:'Caixas, vendas e obras',vendas:'Caixas, vendas e obras',maq:'Caixas, vendas e obras',aprov:'Controle',entrada:'Controle',fech:'Controle',contas:'Cadastros',plano:'Cadastros',centros:'Cadastros',contatos:'Cadastros'});
  F.lede='Lançamentos, contas a pagar e a receber, caixas e verbas, vendas e conciliação, maquininhas, aprovações, caixa de entrada, fechamentos e os cadastros do Financeiro. A DRE tem a sua página, e a exportação para o sistema do contador fica em Financeiro › Exportação contábil.';
 
  /* ----- Conteúdo: biblioteca × trilhas, e onde cada item foi usado em encontros ----- */
@@ -471,6 +476,24 @@ rpDef('zeladoria','Zeladoria','Pedidos de manutenção e melhorias: da avaliaç�
   fl:[{k:'tp',l:'Tipo',opts:()=>[['Material','Material'],['Mão de obra','Mão de obra']],ok:(r,v)=>r.tipo===v},{k:'js',l:'Situação do trabalho',opts:()=>Object.entries(ZSTL),ok:(r,v)=>r.j.st===v},{k:'j',l:'Trabalho',opts:()=>ZJ.map(j=>[j.id,j.n]),ok:(r,v)=>r.j.id===v}],
   cols:[rpCol('j','Trabalho',r=>r.j.n),rpCol('tp','Tipo',r=>r.tipo),rpCol('i','Item',r=>r.item),rpCol('f','Fornecedor',r=>r.forn||'—'),rpCol('sit','Situação do item',r=>r.sit==='gasto'?'Gasto':'Previsto'),rpCol('v','Valor',r=>brl2(r.v),{n:1,raw:r=>r.v}),rpCol('d','Data do gasto',r=>r.d?rpD(r.d):'—',{raw:r=>r.d}),rpCol('cat','Categoria',r=>r.cat||'—'),rpCol('st','Situação do trabalho',r=>ZSTL[r.j.st]||r.j.st)]}
 ]);
+
+/* Aba Caixas do dono (REP-P-88, FND-M-41 revista): o dono do caixa extrai o caixa dele pelo relatório do módulo dele (Ministérios, Agenda e eventos, Zeladoria), com as mesmas colunas da aba Caixas da ficha e sem permissão no Financeiro.
+   É outra visão, separada das abas de caixas do Financeiro (que mostram todos). Evento e obra trazem também a prestação de contas do adiantamento (FIN-P-93), só leitura. Doações (campanha) não tem aba. */
+function rpCxTab(gs,ownL,proj){
+ const own=()=>pcUnits().filter(u=>gs.includes(u.g)),pr=r=>apPrest().filter(x=>x.k===r.key),pv=(r,f)=>pr(r).reduce((a,x)=>a+f(x),0)/100,cash=r=>r.kind==='proj'&&r.cx?cxCash(r.cx)/100:r.in-r.out;
+ return {k:'caixas',l:'Caixas',rows:own,note:'Visão do dono do caixa: a mesma da aba Caixas da ficha, sem precisar de permissão no Financeiro, e separada das abas de caixas do Financeiro.'+(proj?' Adiantamento, Comprovado e Saldo são a prestação de contas do adiantamento, só leitura.':''),
+  chip:{l:'Situação',by:r=>r.closed?'enc':'ab',items:[rpC('ab','Abertos',rpOk),rpC('enc','Encerrados',rpOff)]},
+  fl:[{k:'own',l:ownL,opts:()=>rpUniq(own().map(u=>u.n)),ok:(r,v)=>r.n===v}],
+  cols:[rpCol('c','Caixa',r=>r.cx&&r.cx.name?r.cx.name:r.n),rpCol('o',ownL,r=>r.n),rpCol('f','Fundo',r=>r.kind==='perm'?'Permanente':'De projeto'),
+   rpCol('in','Entradas',r=>brl2(r.in),{n:1,raw:r=>r.in}),rpCol('out','Saídas',r=>brl2(r.out),{n:1,raw:r=>r.out}),rpCol('bal','No caixa',r=>brl2(cash(r)),{n:1,raw:cash}),
+   ...(proj?[rpCol('vb','Verba aprovada',r=>r.kind==='proj'?brl2(r.verba):'—',{n:1,raw:r=>r.verba}),rpCol('ad','Adiantamento em aberto',r=>r.kind==='proj'&&r.cx?brl2(cxAdvOpen(r.cx)/100):'—',{n:1,raw:r=>r.kind==='proj'&&r.cx?cxAdvOpen(r.cx)/100:0}),rpCol('dp','Limite restante',r=>r.kind==='proj'&&r.cx?brl2(cxLimit(r.cx)/100):'—',{n:1,raw:r=>r.kind==='proj'&&r.cx?cxLimit(r.cx)/100:0})]:[]),
+   rpCol('pc','A conferir',r=>r.cx?pcPend(r):0,{n:1}),
+   ...(proj?[rpCol('pa','Adiantamento',r=>pr(r).length?brl2(pv(r,x=>x.v)):'—',{n:1,raw:r=>pv(r,x=>x.v)}),rpCol('pco','Comprovado',r=>pr(r).length?brl2(pv(r,x=>x.used)):'—',{n:1,raw:r=>pv(r,x=>x.used)}),rpCol('psa','Saldo',r=>pr(r).length?brl2(pv(r,x=>x.sal)):'—',{n:1,raw:r=>pv(r,x=>x.sal)})]:[]),
+   rpCol('st','Situação',r=>r.closed?'Encerrado':'Aberto')]};
+}
+RP.ministerios.tabs.push(rpCxTab(['Ministérios'],'Ministério',false));
+RP.agenda.tabs.push(rpCxTab(['Eventos','Cultos'],'Evento ou culto',true));
+RP.zeladoria.tabs.push(rpCxTab(['Obras'],'Trabalho',true));
 
 /* menu Relatórios e roteamento */
 (()=>{const g=NAV.find(x=>x[0]==='Gestão')[1],i=g.findIndex(n=>n[0]==='admin');g.splice(i<0?g.length:i,0,['relatorios','clipboard','Relatórios',RP_ORDER.filter(k=>k!=='multi').map(k=>['rp-'+k,RP[k].l])]);})();

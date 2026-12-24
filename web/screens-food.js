@@ -35,6 +35,25 @@ const foodAmount=a=>a.reduce((n,s)=>n+s.total,0);
 const foodPeriod=s=>S.foodMode==='day'?s.date===S.foodDay:s.date.startsWith(S.foodMonth);
 /* itens vendidos no totem, saldo negativo, origem das vendas e divergências de exemplo */
 const foodOrigin=s=>s.app?'App':s.totemNo?'Totem':s.pdv?'PDV':'Balcão';
+/* Reembolso manual (CAF-API-41, SHP-API-54, FND-M-43): a venda cancelada paga no balcão (dinheiro, Pix ou cartão de maquininha solta) é marcada como devolvida por quem cancela
+   (o dono da venda), com data, forma e quem marcou. O Financeiro só dá a baixa do lançamento; não aprova nem segura. Pagamento pelo sistema (app, totem) é estornado sozinho pelo provedor. */
+const foodRefundable=s=>s.status==='cancelled'&&s.total>0&&!s.app&&!s.totemNo&&['Dinheiro','Pix','Cartão'].includes(s.method)&&!s.refund;
+const foodRefundCap=s=>s.refund?`<p class="fd-cap"><b>Devolvida ao cliente.</b> ${dBR(s.refund.d)} · ${esc(s.refund.method)} · marcado por ${esc(s.refund.by)}${s.refund.note?' · '+esc(s.refund.note):''}</p>`:foodRefundable(s)?'<p class="fd-cap"><b>Devolução a marcar.</b> Pago no balcão: devolva o valor ao cliente e marque aqui. O Financeiro só dá a baixa depois.</p>':'';
+const foodRefundBtn=s=>foodRefundable(s)?`<button class="btn sec" data-a="foodRefund" data-v="${s.id}" style="margin-right:auto">${ic('undo',14,2)}Marcar como devolvido</button>`:'';
+function foodRefundDlg(id){const s=FOOD_SALES.find(x=>x.id===id);if(!s||!foodRefundable(s))return;
+ openDlg(`${dlgHead('Marcar como devolvido',`${s.id} · ${foodMoney(s.total)} · ${FOOD_STORES[s.store].name}`)}
+  <p class="fi-note">${ic('info',14)}<span>Marque quando o valor já voltou ao cliente. Fica registrado quem marcou e quando, e o Financeiro dá a baixa do lançamento.</span></p>
+  <form id="foodRfF" class="fgrid" novalidate>
+   <label class="fld"><span class="fl">Data da devolução</span><input type="date" name="d" value="${FOOD_DATE}" max="${FOOD_DATE}"><span class="err"></span></label>
+   <label class="fld"><span class="fl">Forma da devolução</span>${selw('forma',['Dinheiro','Pix','Cartão'].map(f=>`<option ${f===s.method?'selected':''}>${f}</option>`).join(''))}</label>
+   <label class="fld wide"><span class="fl">Observação <small>opcional</small></span><input name="obs" maxlength="200" autocomplete="off" placeholder="Ex.: devolvido no balcão"></label>
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Marcar como devolvido</button></div></form>`,'sm');
+ const f=$('#foodRfF');f.addEventListener('submit',ev=>{ev.preventDefault();const d=f.d.value,fl=f.d.closest('.fld'),err=!d?'Informe a data':d>FOOD_DATE?'A data não pode ser futura':'';
+  if(err){fl.classList.add('bad');fl.querySelector('.err').textContent=err;return;}
+  s.refund={d,method:f.forma.value,note:f.obs.value.trim(),by:'Rafael Pereira'};
+  const x=typeof FESTORNOS!=='undefined'&&s.fes?FESTORNOS.find(z=>z.id===s.fes):null;if(x&&x.st!=='ok'){Object.assign(x,{st:'ok',dv:d,df:f.forma.value,obs:s.refund.note,auto:false});fesSaida(x);}
+  closeDlg();render();toast('Venda marcada como devolvida');});}
+Object.assign(A,{foodRefund:v=>foodRefundDlg(v)});
 function foodSeedItems(k,si){const st=FOOD_STORES[k];st.items.forEach((it,i)=>{if(i<4){it.totem=true;it.totemCode='TT-'+(si+1)+String(i+1).padStart(2,'0');}});if(st.items[2])st.items[2].stock=-2;}
 FOOD_SALES.forEach((s,i)=>{if(s.method!=='Dinheiro'&&i%2===0)s.totemNo='T-'+String(2000+i);});
 Object.keys(FOOD_STORES).forEach((k,si)=>foodSeedItems(k,si));
