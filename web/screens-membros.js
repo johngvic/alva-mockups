@@ -11,7 +11,7 @@ const monthLabel=k=>{const [y,m]=k.split('-');return MONTHS[+m-1][0].toUpperCase
 const mShort=k=>{const [y,m]=k.split('-');return MONTHS[+m-1].slice(0,3)+'/'+y.slice(2);};
 const TONES=['ceu','menta','damasco','rosado','lima','salvia'];
 let _mid=0;
-const M=(n,e,ph,int,st,min,o={})=>({id:'m'+(++_mid),n,e,ph,int,st,min,tone:o.tone||TONES[_mid%6],bap:o.bap!==false,tit:o.tit!==false,dup:o.dup||null,role:o.role||'Membro da equipe',since:o.since||'jan/2026',nasc:o.nasc||'1990-05-10',gen:o.gen||'Feminino',civil:o.civil||'Casado(a)',conv:o.conv||'Mais de 10 anos',def:false,pastor:false,second:false,bapOk:false,consOk:false,marOk:false,consRole:'',addr:o.addr||{cep:'04538-132',rua:'R. Tabapuã',num:'540',bairro:'Itaim Bibi',cid:'São Paulo',uf:'SP',comp:''},fam:o.fam||[],app:o.app||{st:'ativo',last:'há 3 dias'},attend:o.attend||[1,1,0,1,1,1,1,0,1,1]});
+const M=(n,e,ph,int,st,min,o={})=>({id:'m'+(++_mid),n,e,ph,int,st,min,tone:o.tone||TONES[_mid%6],bap:o.bap!==false,tit:o.tit!==false,dup:o.dup||null,role:o.role||'Membro da equipe',since:o.since||'jan/2026',nasc:o.nasc||'1990-05-10',gen:o.gen||'Feminino',civil:o.civil||'Casado(a)',conv:o.conv||'Mais de 10 anos',def:false,pastor:false,second:false,bapOk:false,consOk:false,marOk:false,consRole:'',addr:o.addr||{cep:'04538-132',rua:'R. Tabapuã',num:'540',bairro:'Itaim Bibi',cid:'São Paulo',uf:'SP',comp:''},fam:o.fam||[],app:o.app||{st:'ativo',last:'há 3 dias'},attend:o.attend||[1,1,0,1,1,1,1,0,1,1],outra:!!o.outra});
 const MEMBERS=[
  M('Ana Clara Lima','anaclara@email.com','(11) 99241-3301','2026-09','integrado',['Louvor'],{tone:'ceu',dup:'m2',nasc:'1997-03-14',civil:'Solteiro(a)',conv:'Entre 5 e 10 anos',addr:{cep:'01310-100',rua:'Av. Paulista',num:'1200',bairro:'Bela Vista',cid:'São Paulo',uf:'SP',comp:''},app:{st:'ativo',last:'há 2 dias'}}),
  M('Ana Clara Lima','anaclara@email.com','(11) 98800-1234','2026-07','solicitado',[],{tone:'ceu',dup:'m1',bap:false}),
@@ -34,7 +34,7 @@ const MEMBERS=[
  M('Otávio Lins','otavio.lins@email.com','(11) 98111-6677','2026-03','integrado',[],{gen:'Masculino',tone:'menta'}),
  M('Renata Campos','renata.c@email.com','(11) 97002-3345','2026-03','integrado',['Intercessão'],{tone:'damasco'}),
  M('Thiago Barros','thiago.b@email.com','(11) 99745-1102','2026-02','integrado',['Jovens'],{gen:'Masculino',tone:'ceu',fam:[['m22','Filha']]}),
- M('Sofia Barros','','','2026-02','integrado',[],{tit:false,bap:false,tone:'rosado',civil:'Solteiro(a)',nasc:'2012-07-21',fam:[['m21','Pai']],app:{st:'sem conta'}}),
+ M('Sofia Barros','','','2026-02','integrado',[],{outra:true,tit:false,bap:false,tone:'rosado',civil:'Solteiro(a)',nasc:'2012-07-21',fam:[['m21','Pai']],app:{st:'sem conta'}}),
  M('Gustavo Mendes','gustavo.m@email.com','(11) 98543-7788','2026-02','recusado',[],{gen:'Masculino',tone:'salvia',bap:false}),
  M('Helena Duarte','helena.d@email.com','(11) 99432-1009','2026-01','integrado',['Louvor'],{tone:'lima'}),
  M('Igor Santana','igor.s@email.com','(11) 97654-0032','2026-01','aceita',[],{gen:'Masculino',tone:'damasco'}),
@@ -168,7 +168,7 @@ function tGeral(m){
 }
 const FREL=r=>/c[ôo]njuge/i.test(r)?'sp':/pai|m[ãa]e/i.test(r)?'par':/filh/i.test(r)?'kid':/irm/i.test(r)?'sib':'oth';
 function famNode(m,p,rel,i,small,me){const k=me?'me':FREL(rel);return `<div class="gt-n ${k} ${me?'self':''}" style="--d:${i||0}">${me?'':`<button class="gt-x" data-a="unlink" data-v="${i}" aria-label="Desvincular ${esc(p.n)}" title="Desvincular">${ic('x',11,2.4)}</button>`}
- <button class="gt-c" ${me?'':`data-a="open" data-v="${p.id}"`}><span class="gt-av">${mav(p)}${p.app&&p.app.st==='ativo'?'<i class="gt-app" title="Usa o app"></i>':''}</span><b>${esc(small?p.n.split(' ')[0]:p.n.split(' ').slice(0,2).join(' '))}</b><small>${me?(p.tit?'Titular':'Dependente'):esc(rel)}${!small&&p.nasc?' · '+age(p.nasc)+' anos':''}</small></button></div>`;}
+ <button class="gt-c" ${me?'':`data-a="open" data-v="${p.id}"`}><span class="gt-av">${mav(p)}${p.app&&p.app.st==='ativo'?'<i class="gt-app" title="Usa o app"></i>':''}</span><b>${esc(small?p.n.split(' ')[0]:p.n.split(' ').slice(0,2).join(' '))}</b><small>${me?(p.tit?'Titular':'Dependente'):esc(rel)}${!small&&p.nasc?' · '+age(p.nasc)+' anos':''}</small>${!me&&!!p.outra!==!!m.outra?'<span class="tag">Outra igreja</span>':''}</button></div>`;}
 const famGhost=(rel,lab)=>`<button class="gt-n gt-gh" data-a="addFam" data-v="${rel}"><span class="gt-av"><span class="av">${ic('plus',14,2.2)}</span></span><b>${lab}</b></button>`;
 function famTree(m,small){const L={par:[],sp:[],kid:[],sib:[],oth:[]};m.fam.forEach((f,i)=>{const p=byId(f[0]);if(p)L[FREL(f[1])].push([p,f[1],i]);});
  const gens=(L.par.length?1:0)+1+(L.kid.length?1:0),nd=x=>famNode(m,x[0],x[1],x[2],small);
