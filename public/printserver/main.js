@@ -336,9 +336,9 @@ function blockedView() {
   if (S.blockWhy === 'closed') {
     const held = waiting().length + S.manual.length;
     return `<div class="center"><div class="box" style="align-items:center;text-align:center"><div class="badmark">${ic('lock')}</div><h2>Igreja encerrada</h2>
-    <p class="note">Esta igreja não está mais ativa neste Alva. O computador tentou enviar o que estava na fila e parou. Para continuar, reconfigure o computador ou troque de igreja.</p>
-    ${held ? `<div class="banner info">${ic('lock')}<span>${plural(held, 'item retido', 'itens retidos')} neste computador. Nada é enviado nem impresso até reconfigurar ou trocar de igreja.</span></div>` : ''}
-    <div class="tb"><button class="btn pri lg" data-a="reconfig">Reconfigurar este computador</button><button class="btn lg" data-a="reconfig">Trocar de igreja</button></div></div></div>`;
+    <p class="note">Esta igreja não está mais ativa neste Alva. O computador tentou enviar o que estava na fila e parou. Para continuar, limpe a fila ou troque de igreja.</p>
+    ${held ? `<div class="banner info">${ic('lock')}<span>${plural(held, 'item retido', 'itens retidos')} neste computador. Nada é enviado nem impresso até limpar a fila ou trocar de igreja.</span></div>` : ''}
+    <div class="tb">${held ? `<button class="btn bad lg" data-a="askClearQueue">Limpar fila</button>` : ''}<button class="btn pri lg" data-a="reconfig">Trocar de igreja</button></div></div></div>`;
   }
   const moved = S.blockWhy === 'moved', s = S.term && station(S.term.code), where = s && s.inst ? s.inst.machine : 'outro computador';
   return `<div class="center"><div class="box" style="align-items:center;text-align:center"><div class="badmark">${ic('lock')}</div><h2>${moved ? 'Print Agent vinculado a outro computador' : 'Computador desvinculado'}</h2>
@@ -673,7 +673,7 @@ function eraseSent(j) { Object.assign(j, { erased: true, sent: true, title: 'Imp
 /* Envio igual ao do PDV: um processo dentro do programa manda sozinho, sem ninguém logado; o que falha fica na lista e é tentado de novo. */
 const pendingText = n => plural(n, 'check-in aguardando envio', 'check-ins aguardando envio');
 const sendable = () => S.manual.filter(r => !r.rejected);
-/* Igreja encerrada (PRT-P-304): o computador tentou enviar uma vez, parou e fica sem enviar nada até reconfigurar ou trocar de igreja. */
+/* Igreja encerrada (PRT-P-304): o computador tentou enviar uma vez, parou e fica sem enviar nada até Limpar fila ou trocar de igreja. */
 const stopped = () => S.screen === 'blocked' && S.blockWhy === 'closed';
 function sendManual() {
   if (!S.online || !sendable().length || S.sending || stopped()) return;
@@ -885,6 +885,23 @@ const A = {
     S.manual = S.manual.filter(x => x.id !== v);
     logSync('Check-ins', 'wait', 'Check-in das ' + hhmm(r.at) + ' recusado e descartado: ' + r.rejCode + ' (só o registro local, sem nome nem conteúdo)');
     save(); closeModal(); toast('ok', 'Check-in descartado.'); rerender(); liveRefresh();
+  },
+  askClearQueue() {
+    const w = waiting().length, m = S.manual.length;
+    openModal(dlg('Limpar fila', `<p>Descartar o que está retido neste computador?</p><div class="kv">${w ? `<span>Etiquetas na fila</span><span>${w}</span>` : ''}${m ? `<span>Check-ins aguardando envio</span><span>${m}</span>` : ''}</div>
+      <div class="banner">${ic('warn')}<span><b>Com a igreja encerrada o servidor não aceita o aviso.</b> O descarte vale só neste computador: o conteúdo é apagado e não dá para desfazer. Confirme com o login de um operador.</span></div>
+      <div class="field"><label for="clem">E-mail do operador</label><input class="inp" id="clem" type="email" autocomplete="username" placeholder="voce@${esc(church().domain)}"></div>
+      <div class="field"><label for="clpw">Senha</label><input class="inp" id="clpw" type="password" autocomplete="current-password" placeholder="Qualquer senha, é um protótipo"></div>`,
+      `<button class="btn" data-a="closeModal">Voltar</button><button class="btn bad" data-a="clearQueue">Limpar fila</button>`), 480);
+  },
+  clearQueue() {
+    const em = ($('#clem').value || '').trim(), w = waiting(), m = S.manual.length;
+    if (!em) return toast('bad', 'Informe o e-mail do operador.');
+    if (em.includes('@') && em.split('@')[1].toLowerCase() !== church().domain) return toast('bad', 'Só usuários da ' + church().name + ' confirmam neste computador.');
+    const jobs = new Set(w.map(j => j.id)); S.jobs.filter(j => jobs.has(j.id) || j.manualId).forEach(j => { Object.assign(j, { erased: true, discarded: true, title: 'Fila descartada', data: {} }); delete j.eraseAfter; });
+    S.manual = [];
+    logSync('Fila', 'wait', 'Fila descartada por ' + nameOf(em) + ' (' + plural(w.length + m, 'item', 'itens') + '); o servidor foi avisado do descarte');
+    save(); closeModal(); toast('ok', 'Fila descartada. O servidor foi avisado.'); render();
   },
   showPending() { S.hfilter = 'pending'; S.hq = ''; A.go('history'); },
   sendNow() { syncTick(true); },
