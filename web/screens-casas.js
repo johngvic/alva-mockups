@@ -77,7 +77,7 @@ function casaDetail(){
  <header class="card prof rise" style="--d:1">
   <div class="pid">${hTile(c,64)}<div class="pn"><h1>${esc(c.n)}</h1>${(c.tags||[]).length?`<div class="ca-tgs">${c.tags.map(t=>`<em class="tag">${esc(t)}</em>`).join('')}</div>`:''}<p>${c.leaders.length>1?'Líderes: ':'Líder: '}${c.leaders.map(esc).join(' e ')} · ${c.ppl.length} participantes${c.max?' · '+c.max+' vagas'+(caFull(c)?' (lotada)':''):''}${c.min?` · Ministério de ${c.min}`:''}</p></div></div>
   <div class="pact">${rpBtn('casas','presenca')}${msgBtn('casa|'+c.n+'|'+c.ppl.length)}
-   <div style="position:relative"><button class="ibtn" data-a="hMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="hPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="hRules">${ic('sliders',17)}Regras da casa</button><hr><button class="pi danger" data-a="hDel">${ic('x',17)}Excluir casa</button></div></div></div>
+   <div style="position:relative"><button class="ibtn" data-a="hMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="hPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="hRules">${ic('sliders',17)}Regras da casa</button>${c.total||c.meets.length?'':`<hr><button class="pi danger" data-a="hDel">${ic('x',17)}Excluir casa</button>`}</div></div></div>
   <div class="ikpi hk">
    <div><b>${c.ppl.length}</b><span>Participantes</span></div><div><b>${c.total}</b><span>Encontros</span></div>
    <div><b>${r}%</b><span>Presença média <em class="${r>=pr?'up':'dn'}">${r>=pr?'↑':'↓'} ${Math.abs(r-pr)} p.p.</em></span></div><div><b>${lm?fmtD(lm.d):'—'}</b><span>Último encontro</span></div>
@@ -173,7 +173,7 @@ function hEnc(c){
   ${ms.map(m=>{const n=c.ppl.filter(p=>m.pres[p.id]).length,r=mRate(c,m);return `<div class="trow hm"><span class="hmd"><b>${m.done?`<button class="lnk record-title" data-a="hViewMeet" data-v="${m.id}">${fmtD(m.d)}</button>`:fmtD(m.d)}</b><span>${wd(m.d)}</span></span>
    <span class="hmx"><span>${m.desc?esc(m.desc):'<span class="soft">Sem descrição</span>'}</span>${m.mat?`<span class="mat">${ic('book',12)}${esc(m.mat)}</span>`:''}</span>
    <span class="hmp">${m.done?`<span class="tr"><i style="width:${r}%"></i></span><span><b>${n}</b>/${c.ppl.length}</span>`:'<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>Chamada pendente</span>'}</span>
-   <span class="hma"><button class="btn ${m.done?'sec':'pri'} sm" data-a="${m.done?'hViewMeet':'hCall'}" data-v="${m.id}">${m.done?'Ver encontro':'Chamada'}</button><button class="ibtn sm" data-a="hDelM" data-v="${m.id}" aria-label="Excluir encontro" title="Excluir encontro">${ic('x',14)}</button></span></div>`;}).join('')}
+   <span class="hma"><button class="btn ${m.done?'sec':'pri'} sm" data-a="${m.done?'hViewMeet':'hCall'}" data-v="${m.id}">${m.done?'Ver encontro':'Chamada'}</button>${m.done?'':`<button class="ibtn sm" data-a="nxHouseCancel" data-v="${m.id}" aria-label="Cancelar encontro" title="Cancelar encontro">${ic('x',14)}</button>`}</span></div>`;}).join('')}
  </section>`;
 }
 function hChamada(c){

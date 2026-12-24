@@ -24,7 +24,7 @@ function rCard(r){
  const cs=r.casas.map(hById).filter(Boolean),ppl=cs.reduce((a,c)=>a+c.ppl.length,0),avg=cs.length?Math.round(cs.reduce((a,c)=>a+cRate(c),0)/cs.length):0;
  return `<article class="card rc">
   <div class="rc1"><div><button class="lnk" data-a="rOpen" data-v="${r.id}"><b>${esc(r.n)}</b></button><span>${cs.length} ${cs.length===1?'casa':'casas'} · ${ppl} pessoas${cs.length?` · presença ${avg}%`:''}</span></div>
-   <div style="position:relative"><button class="ibtn sm" data-a="rMenu" data-v="${r.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button><hr><button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button></div></div></div>
+   <div style="position:relative"><button class="ibtn sm" data-a="rMenu" data-v="${r.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button>${r.casas.length?'':`<hr><button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button>`}</div></div></div>
   <div class="rtree">
    <div class="rsup">${pav(r.sup,r.tone,'')}<span><b>${esc(r.sup)}</b><small>Supervisor</small></span></div>
    ${cs.length?`<ul>${cs.map(c=>`<li><button class="rcasa" data-a="rGoCasa" data-v="${c.id}">${hTile(c,30)}<span class="rct"><b>${esc(c.n)}</b><small>${esc(c.leader)} · ${c.ppl.length} pessoas</small></span><span class="rpc">${cRate(c)}%</span></button></li>`).join('')}</ul>`:`<p class="who" style="margin:10px 0 0 44px">Nenhuma casa vinculada.</p>`}
@@ -61,7 +61,7 @@ function redeDetail(r){
  <header class="card prof rise" style="--d:1">
   <div class="pid">${rTile(r,64)}<div class="pn"><h1>${esc(r.n)}</h1><p>Supervisor: ${esc(r.sup)} · ${cs.length} ${cs.length===1?'casa':'casas'} · ${ppl} pessoas</p></div></div>
   <div class="pact">${msgBtn('rede|'+r.n+'|'+ppl)}
-   <div style="position:relative"><button class="ibtn" data-a="rMenu" data-v="${r.id}" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button><hr><button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button></div></div></div>
+   <div style="position:relative"><button class="ibtn" data-a="rMenu" data-v="${r.id}" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button>${r.casas.length?'':`<hr><button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button>`}</div></div></div>
   <div class="ikpi hk">
    <div><b>${cs.length}</b><span>Casas</span></div><div><b>${ppl}</b><span>Pessoas</span></div>
    <div><b>${cs.length?avg+'%':'—'}</b><span>Presença média das casas</span></div><div><b>${nx?fmtD(nx.d):'—'}</b><span>Próximo encontro do supervisor</span></div>

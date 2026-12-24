@@ -42,9 +42,9 @@ function nxHouseEncounters(c){
   const title=kind==='done'?'<button class="lnk record-title" data-a="hViewMeet" data-v="'+m.id+'">'+esc(m.desc||'Encontro realizado')+'</button>':kind==='canc'?esc(m.desc||'Encontro cancelado'):(m.desc?esc(m.desc):(m.mode==='Remoto'?'Encontro remoto':'Encontro presencial'));
   const meta=[wd(m.d),nxEncTime(m.start,m.end),m.mode,(m.mode==='Presencial'&&m.where?esc(m.where):''),kind==='sched'?(pend?'chamada pendente':nxEncWhen(m.d)):kind==='done'?'presença '+n+'/'+c.ppl.length:'cancelado',m.series&&kind==='sched'?'repete':'',m.mat?esc(m.mat):''].filter(Boolean).join(' · ');
   let act='';
-  if(kind==='sched'){ if(pend)act='<button class="btn pri sm" data-a="hCall" data-v="'+m.id+'">Chamada</button><button class="ibtn sm" data-a="hDelM" data-v="'+m.id+'" aria-label="Excluir encontro" title="Excluir encontro">'+ic('x',14)+'</button>';
+  if(kind==='sched'){ if(pend)act='<button class="btn pri sm" data-a="hCall" data-v="'+m.id+'">Chamada</button><button class="ibtn sm" data-a="nxHouseCancel" data-v="'+m.id+'" aria-label="Cancelar encontro" title="Cancelar encontro">'+ic('x',14)+'</button>';
    else act=(m.mode==='Remoto'&&m.url?'<button class="btn sec sm" data-a="copy" data-v="'+esc(m.url)+'">Copiar link</button>':'')+'<button class="ibtn sm" data-a="nxHouseSchedule" data-v="'+m.id+'" aria-label="Editar encontro" title="Editar encontro">'+ic('pen',14)+'</button><button class="btn pri sm" data-a="nxHouseRegister" data-v="'+m.id+'">Registrar</button><button class="ibtn sm" data-a="nxHouseCancel" data-v="'+m.id+'" aria-label="Cancelar encontro" title="Cancelar encontro">'+ic('x',14)+'</button>'; }
-  else if(kind==='done')act='<button class="ibtn sm" data-a="hDelM" data-v="'+m.id+'" aria-label="Excluir encontro" title="Excluir encontro">'+ic('x',14)+'</button>';
+  else if(kind==='done')act='';
   return '<li class="'+(kind==='canc'?'cancel':kind)+'">'+nxEncDate(m.d)+'<div class="eb2"><div class="et"><div><b>'+title+'</b><span class="who">'+meta+'</span></div><div class="ea">'+act+'</div></div></div></li>';};
  return '<section class="card pc"><div class="sh"><h2>Encontros</h2><div class="row2"><button class="btn sec sm" data-a="nxHouseRegNew">Registrar</button><button class="btn pri sm" data-a="nxHouseSchedule">Agendar</button></div></div>'
   +nxEncList('Agendados',sched.map(m=>item(m,'sched')))+nxEncList('Realizados',done.map(m=>item(m,'done')))+nxEncList('Cancelados',canc.map(m=>item(m,'canc')))+'</section>';
@@ -141,7 +141,7 @@ function seEncounters(k,o,leaders){
   const meta=[wd(m.d),nxEncTime(m.start),m.mode,m.mode==='Presencial'&&m.where?esc(m.where):'',kind==='sched'?nxEncWhen(m.d):kind==='done'?'presença '+n+'/'+leaders.length:'cancelado'].filter(Boolean).join(' · ');
   let act='';
   if(kind==='sched')act=(m.mode==='Remoto'&&m.url?'<button class="btn sec sm" data-a="copy" data-v="'+esc(m.url)+'">Copiar link</button>':'')+'<button class="ibtn sm" data-a="seSched" data-v="'+key+'" aria-label="Editar encontro" title="Editar encontro">'+ic('pen',14)+'</button><button class="btn pri sm" data-a="seCall" data-v="'+key+'">Registrar</button><button class="ibtn sm" data-a="seCancel" data-v="'+key+'" aria-label="Cancelar encontro" title="Cancelar encontro">'+ic('x',14)+'</button>';
-  else act='<button class="ibtn sm" data-a="seDel" data-v="'+key+'" aria-label="Excluir encontro" title="Excluir encontro">'+ic('x',14)+'</button>';
+  else act='';
   return '<li class="'+(kind==='canc'?'cancel':kind)+'">'+nxEncDate(m.d)+'<div class="eb2"><div class="et"><div><b>'+title+'</b><span class="who">'+meta+'</span></div><div class="ea">'+act+'</div></div></div></li>';};
  return '<section class="card pc"><div class="sh"><h2>Encontros</h2><div class="row2"><button class="btn sec sm" data-a="seReg" data-v="'+seKey(k,o)+'">Registrar</button><button class="btn pri sm" data-a="seSched" data-v="'+seKey(k,o)+'">Agendar</button></div></div>'
   +nxEncList('Agendados',sched.map(m=>item(m,'sched')))+nxEncList('Realizados',done.map(m=>item(m,'done')))+nxEncList('Cancelados',canc.map(m=>item(m,'canc')))+'</section>';
