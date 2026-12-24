@@ -166,9 +166,9 @@ function kdAjustarDlg(id){
   if(!T.length){toast('Escolha ao menos uma turma');return;}if(cap<n){toast(`O limite não pode ficar abaixo de ${n}`);return;}
   Object.assign(s,{turmas:T,cap,team:d.querySelector('#kdTeam').value});closeDlg();kdRe();toast(`${kdSalaN(s)} ajustada`);};
 }
-function kdNotaDlg(title,sub,label,done){
- const d=openDlg(dlgHead(title,sub)+`<form class="fgrid one" novalidate>${sxF('Nota','<input id="kdN" placeholder="Obrigatória" autocomplete="off">')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdNOk" disabled>${label}</button></div></form>`,'sm');
- const i=d.querySelector('#kdN'),b=d.querySelector('#kdNOk');i.oninput=()=>{b.disabled=!i.value.trim();};b.onclick=()=>{closeDlg();done(i.value.trim());};
+function kdNotaDlg(title,sub,label,done,why){
+ const d=openDlg(dlgHead(title,sub)+`<form class="fgrid one" novalidate>${why?'<label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="kdN" rows="3" maxlength="200" placeholder="Ex.: não conhecemos essa pessoa; fale com a coordenação"></textarea><span class="hint"><span id="kdWN">0</span>/200</span></label>':sxF('Nota','<input id="kdN" placeholder="Obrigatória" autocomplete="off">')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdNOk" disabled>${label}</button></div></form>`,'sm');
+ const i=d.querySelector('#kdN'),b=d.querySelector('#kdNOk');i.oninput=()=>{b.disabled=!i.value.trim();const c=d.querySelector('#kdWN');if(c)c.textContent=i.value.length;};b.onclick=()=>{closeDlg();done(i.value.trim());};
 }
 function kdEntregaManual(c){
  const k=kdKid(c.kid),G=k.guard.filter(g=>g.st==='ativo');
@@ -286,7 +286,7 @@ Object.assign(A,{
   const r=d.querySelector('#kdOR'),x=d.querySelector('#kdOT'),b=d.querySelector('#kdOOk'),chk=()=>{b.disabled=!(r.value.trim()&&x.value.trim());};r.oninput=chk;x.oninput=chk;
   b.onclick=()=>{k.inc.unshift({id:'ki'+(++kdInit().seq),r:r.value.trim(),t:x.value.trim(),by:'Você',d:NOWD});closeDlg();kdRe();toast('Ocorrência registrada');};},
  kdAprovar:v=>{const {k,g}=kdKG(v);g.st='ativo';kdRe();toast(`${g.n.split(' ')[0]} agora é responsável por ${k.n.split(' ')[0]} · os outros responsáveis foram avisados`);},
- kdRecusar:v=>{const {k,g}=kdKG(v);kdNotaDlg(`Recusar ${esc(g.n)}?`,`Pedido para ${esc(k.n)}.`,'Recusar',()=>{g.st='recusado';kdRe();toast('Pedido recusado');});},
+ kdRecusar:v=>{const {k,g}=kdKG(v);kdNotaDlg(`Recusar ${esc(g.n)}?`,`Pedido para ${esc(k.n)}.`,'Recusar',why=>{g.st='recusado';g.why=why;kdRe();toast('Pedido recusado');},true);},
  kdBloquear:v=>{const {k,g}=kdKG(v);kdNotaDlg(`Bloquear ${esc(g.n)}?`,`Só para ${esc(k.n)}. Não faz check-in, não retira e não vê o código dela.`,'Bloquear',()=>{g.st='bloqueado';kdRe();toast(`${g.n.split(' ')[0]} bloqueado para ${k.n.split(' ')[0]}`);});},
  kdDesbloquear:v=>{const {k,g}=kdKG(v);g.st='ativo';kdRe();toast(`${g.n.split(' ')[0]} desbloqueado`);},
  kdAddResp:v=>{const k=kdKid(v);const d=openDlg(dlgHead('Acrescentar responsável',`Para ${esc(k.n)}. Pela equipe, já entra ativo e fica registrado.`)+`<form class="fgrid one" novalidate>${sxF('Nome','<input id="kdRN" autocomplete="off">')}${sxF('Parentesco','<input id="kdRP" placeholder="Ex.: avó" autocomplete="off">')}${sxF('E-mail','<input id="kdRE" type="email" autocomplete="off">','Com conta neste e-mail, ele passa a ver a criança no app; sem conta, recebe um convite.')}<label class="kd-ck" style="margin:2px 0"><input type="checkbox" id="kdRPai"><span><b>É pai ou mãe</b><small>Pai e mãe podem indicar outros responsáveis.</small></span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdROk">Acrescentar</button></div></form>`,'sm');

@@ -89,10 +89,10 @@ function calc() {
   const d = S.disc.t === 'p' ? round2(base * Math.min(100, S.disc.v) / 100) : Math.min(base, S.disc.v);
   return { sub, vd, disc: d, total: round2(base - d), qty: S.cart.reduce((a, l) => a + l.qty, 0) };
 }
-/* o PDV baixa ativos, pausados e ainda não iniciados (vencidos e esgotados não precisam) */
+/* o PDV baixa ativos, inativos e ainda não iniciados (vencidos e esgotados não precisam) */
 const vouchersBaixados = lojaId => (VOUCHERS[lojaId] || []).filter(v => v.dias >= 0 && (v.limite == null || v.usos < v.limite)).map(v => Object.assign({}, v, { de: Date.now() + (v.inicio || 0) * 864e5, ate: Date.now() + v.dias * 864e5 }));
 /* motivo da recusa de um voucher baixado ('' = pode usar) */
-const vRecusa = v => !v.ativo ? 'Este cupom está pausado.' : v.de > Date.now() ? 'Este cupom só começa a valer em ' + dmy0(v.de) + '.' : v.ate < Date.now() ? 'Este cupom venceu em ' + dmy0(v.ate) + '.' : '';
+const vRecusa = v => !v.ativo ? 'Este cupom está inativo.' : v.de > Date.now() ? 'Este cupom só começa a valer em ' + dmy0(v.de) + '.' : v.ate < Date.now() ? 'Este cupom venceu em ' + dmy0(v.ate) + '.' : '';
 const dateFromDias = d => { const t = new Date(Date.now() + d * 864e5); return pad(t.getDate(), 2) + '/' + pad(t.getMonth() + 1, 2) + '/' + t.getFullYear(); };
 const fmtOff = off => { const a = Math.abs(off), s = off >= 0 ? '+' : '−'; return s + (a >= 60000 ? Math.floor(a / 60000) + ' min ' + Math.round((a % 60000) / 1000) + ' s' : (a / 1000).toFixed(1).replace('.', ',') + ' s'); };
 function clockCheck(manual) {
@@ -115,7 +115,7 @@ function validateVoucher(raw) {
   } else if (S.online) {
     const v = (VOUCHERS[lj] || []).find(x => x.code === code);
     if (!v) S.vErr = 'Cupom não encontrado nesta loja.';
-    else if (!v.ativo) S.vErr = 'Este cupom está pausado.';
+    else if (!v.ativo) S.vErr = 'Este cupom está inativo.';
     else if (v.inicio > 0) S.vErr = 'Este cupom só começa a valer em ' + dateFromDias(v.inicio) + '.';
     else if (v.dias < 0) S.vErr = 'Este cupom venceu em ' + dateFromDias(v.dias) + '.';
     else if (v.limite != null && v.usos >= v.limite) S.vErr = 'Este cupom já foi usado o máximo de vezes.';
@@ -360,7 +360,7 @@ function runSync() {
   let i = 0;
   const step = () => {
     if (S.screen !== 'sync') return;
-    const el = $('#st' + i); if (!el) { S.cache = { at: Date.now(), loja: S.lojaId }; S.catver++; { const vs = vouchersBaixados(S.lojaId); S.vouchers[S.lojaId] = vs; S.vAt = Date.now(); logSync('Cupons', true, 'Cupons baixados: ' + vs.length + ' (com os pausados e os que ainda não começaram)'); clockCheck(false); } { const mq = S.maqs.find(x => x.code === S.cfg.maq); S.tpl = S.protoTpl ? RECEIPT_ALT : RECEIPT_DEFAULT; S.tplAt = Date.now(); logSync('Configurações', true, 'Configurações baixadas: PDV ' + termCode() + ', maquininha ' + (mq ? mq.code + ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : 'nenhuma') + ', parâmetros do PDV e modelo do comprovante (' + (S.protoTpl ? 'alterado pela igreja' : 'padrão') + ')'); } logSync('Produtos', true, 'Catálogo v' + S.catver + ' baixado: ' + items().length + ' itens (com preço e estoque) e ' + (CATS[S.lojaId] || []).length + ' categorias'); save(); S.screen = S.afterSync || 'sale'; S.afterSync = 'sale'; render(); toast('ok', 'Produtos atualizados.'); return; }
+    const el = $('#st' + i); if (!el) { S.cache = { at: Date.now(), loja: S.lojaId }; S.catver++; { const vs = vouchersBaixados(S.lojaId); S.vouchers[S.lojaId] = vs; S.vAt = Date.now(); logSync('Cupons', true, 'Cupons baixados: ' + vs.length + ' (com os inativos e os que ainda não começaram)'); clockCheck(false); } { const mq = S.maqs.find(x => x.code === S.cfg.maq); S.tpl = S.protoTpl ? RECEIPT_ALT : RECEIPT_DEFAULT; S.tplAt = Date.now(); logSync('Configurações', true, 'Configurações baixadas: PDV ' + termCode() + ', maquininha ' + (mq ? mq.code + ' (' + (TIPOS_MAQ[mq.tipo] || mq.tipo).toLowerCase() + ')' : 'nenhuma') + ', parâmetros do PDV e modelo do comprovante (' + (S.protoTpl ? 'alterado pela igreja' : 'padrão') + ')'); } logSync('Produtos', true, 'Catálogo v' + S.catver + ' baixado: ' + items().length + ' itens (com preço e estoque) e ' + (CATS[S.lojaId] || []).length + ' categorias'); save(); S.screen = S.afterSync || 'sale'; S.afterSync = 'sale'; render(); toast('ok', 'Produtos atualizados.'); return; }
     $('i', el).style.width = '100%'; el.classList.add('done'); i++; syncTimer = setTimeout(step, 520);
   };
   syncTimer = setTimeout(step, 250);
@@ -642,8 +642,8 @@ function catsView() {
 }
 function vouchersView() {
   const q = (S.vq || '').toLowerCase(), all = (S.vouchers || {})[S.lojaId] || [], vs = all.filter(v => !q || (v.code + ' ' + v.nome).toLowerCase().includes(q));
-  const sit = v => !v.ativo ? '<span class="tg mut">Pausado</span>' : v.de > Date.now() ? '<span class="tg wait">Começa em ' + dmy0(v.de) + '</span>' : v.ate < Date.now() ? '<span class="tg bad">Vencido</span>' : '<span class="tg ok">Ativo</span>';
-  return `<div class="pg"><h1>Catálogo</h1>${ctabs('vouchers')}<p class="sub">${all.length} cupons de ${esc(loja().nome)}, baixados ${S.vAt ? 'em ' + dmy(S.vAt) : 'ainda não'}. Pausados e os que ainda não começaram aparecem aqui, e o caixa recusa na hora, dizendo o motivo. A pausa é no Alva Web.</p>
+  const sit = v => !v.ativo ? '<span class="tg mut">Inativo</span>' : v.de > Date.now() ? '<span class="tg wait">Começa em ' + dmy0(v.de) + '</span>' : v.ate < Date.now() ? '<span class="tg bad">Vencido</span>' : '<span class="tg ok">Ativo</span>';
+  return `<div class="pg"><h1>Catálogo</h1>${ctabs('vouchers')}<p class="sub">${all.length} cupons de ${esc(loja().nome)}, baixados ${S.vAt ? 'em ' + dmy(S.vAt) : 'ainda não'}. Inativos e os que ainda não começaram aparecem aqui, e o caixa recusa na hora, dizendo o motivo. Inativar e reativar é no Alva Web.</p>
    ${S.online ? '' : `<div class="banner">${ic('wifioff')}<span><b>Ajustes só com internet.</b> O PDV confere os cupons por esta lista.</span></div>`}
    <div class="tb"><label class="srch">${ic('search')}<input id="vq" placeholder="Buscar por código ou campanha" value="${esc(S.vq || '')}"></label><button class="btn" data-a="syncNow" ${S.online ? '' : 'disabled'}>${ic('refresh')}Atualizar agora</button><span class="grow"></span><button class="btn pri" data-a="newVou" ${S.online && S.protoAdmin ? '' : 'disabled'}>${ic('plus')}Novo cupom</button></div>
    <div class="panel"><table class="tbl"><thead><tr><th>Código</th><th>Campanha</th><th>Desconto</th><th>Vale até</th><th>Situação</th><th class="r">Usos</th></tr></thead><tbody>

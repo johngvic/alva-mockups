@@ -64,7 +64,7 @@ Object.assign(A,{
  evTk:id=>{const r=lsRow(id),l=tkOf(r.n);
   sheet(`<div class="stack g5"><h3 class="t2">Ingressos</h3><p class="callout">${esc(r.n)}</p>
   ${l.length?`<div class="vl">${l.map(t=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(t.n)}</span><span class="vs">R$ ${t.p} · ${t.s} de ${t.q} vendidos</span></span>${vsTag(t.s>=t.q?'off':'ok',t.s>=t.q?'Esgotado':'À venda')}</div>`).join('')}</div>`:vsEmpty('Sem ingressos','Os ingressos são criados na web.')}
-  <button class="btn outline md block" data-a="lsOpen" data-v="${id}">Voltar</button><p class="vs">Criar, pausar e excluir ingresso fica na web.</p></div>`);}
+  <button class="btn outline md block" data-a="lsOpen" data-v="${id}">Voltar</button><p class="vs">Criar, inativar e excluir ingresso fica na web.</p></div>`);}
 
 });
 }

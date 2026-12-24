@@ -409,9 +409,9 @@ const SPA={
  rvEdit:v=>rvForm({id:v}),
  rvCancel:v=>{const r=RESERVAS.find(x=>x.id===v),s=slById(r.s);if(r.ev){const e=eById(r.ev);toast(`Essa reserva é do evento ${e?e.t:''}. Para liberar a sala, mude o local no evento.`);return;}
   openDlg(`<div class="cdel"><span class="cdi">${ic('alert',20,2)}</span>${dlgHead('Cancelar esta reserva?',`${esc(s.n)} · ${wd(r.d)} ${+r.d.slice(8)}, ${hm(r.f)}–${hm(r.t)}. ${esc(r.who.split(' ')[0])} recebe um aviso.`)}</div>
-   <div class="fld"><span class="fl">Motivo</span><div class="sp-why">${['Remarcado pelo solicitante','Sala indisponível','Evento cancelado','Outro'].map((m,i)=>`<label><input type="radio" name="cw" value="${m}" ${i?'':'checked'}><span>${m}</span></label>`).join('')}</div></div>
-   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Voltar</button><button class="btn dang" id="cwOk">Cancelar reserva</button></div>`,'sm del');
-  $('#cwOk').addEventListener('click',e=>{const why=$('[name=cw]:checked').value;e.target.classList.add('busy');setTimeout(()=>{const ls=LOANS.filter(l=>l.rv===r.id);ls.forEach(l=>LOANS.splice(LOANS.indexOf(l),1));r.st='cancelada';r.reason=why;r.dc=NOWD;closeDlg();spRe();toast(ls.length?'Reserva cancelada · itens liberados no almoxarifado':'Reserva cancelada');},600);});},
+   <label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="cwW" rows="3" maxlength="200" placeholder="Ex.: sala em manutenção nesse horário"></textarea><span class="hint"><span id="cwN">0</span>/200</span></label>
+   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Voltar</button><button class="btn dang" id="cwOk" disabled>Cancelar reserva</button></div>`,'sm del');$('#cwW').addEventListener('input',e=>{$('#cwOk').disabled=!e.target.value.trim();$('#cwN').textContent=e.target.value.length;});
+  $('#cwOk').addEventListener('click',e=>{const why=$('#cwW').value.trim();if(!why)return;e.target.classList.add('busy');setTimeout(()=>{const ls=LOANS.filter(l=>l.rv===r.id);ls.forEach(l=>LOANS.splice(LOANS.indexOf(l),1));r.st='cancelada';r.reason=why;r.dc=NOWD;closeDlg();spRe();toast(ls.length?'Reserva cancelada · itens liberados no almoxarifado':'Reserva cancelada');},600);});},
  slNew:()=>{S.sala='new';S.slTab='dados';S.slCust=[];render();window.scrollTo({top:0});},
  slEdit:v=>{closePops();S.sala=v;S.slTab='dados';S.slCust=(slById(v).custom||[]).map(c=>({...c}));render();window.scrollTo({top:0});},
  slOpen:v=>A.slEdit(v),

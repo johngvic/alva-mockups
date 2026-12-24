@@ -325,8 +325,8 @@ function zelCats(){
  const U=ZCAT.map(c=>[c,zCatUse(c)]),tot=U.reduce((a,u)=>a+u[1].y,0);
  return `<header class="ph rise"><div><p class="eb">Zeladoria</p><h1>Categorias</h1><p class="lede">Como os gastos das obras se organizam: ar-condicionado, pintura, elétrica...</p></div><div class="pact"><button class="btn pri" data-a="zcNew">${ic('plus',15,2.2)}Nova categoria</button></div></header>
  <section class="card ax-kbar rise" style="--d:1"><div class="ax-kbh"><b>${ZCAT.length} categorias</b><span>${zR(tot)} gastos em 2026 · ${U.filter(u=>!u[1].n).length} sem lançamentos</span></div><div class="ax-kst">${U.map(u=>u[1].y?`<i style="flex:${u[1].y};--k:${u[0].c}" title="${esc(u[0].n)} · ${zR(u[1].y)}"></i>`:'').join('')}</div></section>
- <div class="ax-kg rise" style="--d:2">${U.map(([c,u])=>`<article class="card ax-kc" style="--k:${c.c}"><div class="ax-kch">${kTile(c,30)}<b class="ax-kn">${esc(c.n)}</b>
-  <span style="position:relative"><button class="ibtn sm" data-a="zcMenu" data-v="${c.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="zcPop-${c.id}" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="zcEdit" data-v="${c.id}">${ic('pen',16)}Editar</button><hr><button class="pi danger" data-a="zcDel" data-v="${c.id}">${ic('x',16)}Excluir</button></div></span></div>
+ <div class="ax-kg rise" style="--d:2">${U.map(([c,u])=>`<article class="card ax-kc" style="--k:${c.c}"><div class="ax-kch">${kTile(c,30)}<b class="ax-kn">${esc(c.n)}${c.off?' <span class="pill">Inativa</span>':''}</b>
+  <span style="position:relative"><button class="ibtn sm" data-a="zcMenu" data-v="${c.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="zcPop-${c.id}" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="zcEdit" data-v="${c.id}">${ic('pen',16)}Editar</button><hr><button class="pi" data-a="zcOff" data-v="${c.id}">${ic(c.off?'check':'x',16)}${c.off?'Reativar':'Inativar'}</button>${u.n||u.jobs.length?'':`<button class="pi danger" data-a="zcDel" data-v="${c.id}">${ic('x',16)}Excluir</button>`}</div></span></div>
   <div class="ax-km"><span>${u.n} lançamento${u.n===1?'':'s'} · ${u.jobs.length} trabalho${u.jobs.length===1?'':'s'}</span><b>${zR(u.y)} em 2026</b></div>
   </article>`).join('')}
   <button class="cm-badd" data-a="zcNew" style="min-height:96px"><span>${ic('plus',20,2)}</span><b>Nova categoria</b><small>Nome, cor e ícone</small></button></div>`;
@@ -411,6 +411,7 @@ const ZA={
  zcNew:()=>{zcSnap();KSTORE={list:ZCAT,re:zcRe,sample:'Troca do ar-condicionado',icons:ZICONS};kForm();},
  zcEdit:v=>{closePops();zcSnap();KSTORE={list:ZCAT,re:zcRe,sample:'Troca do ar-condicionado',icons:ZICONS};kForm(v);},
  zcMenu:v=>{const p=$('#zcPop-'+v);closePops(p);p.classList.toggle('open');},
+ zcOff:v=>{closePops();const c=ZCAT.find(x=>x.id===v);c.off=!c.off;zRe();toast(c.off?'Categoria inativada':'Categoria reativada');},
  zcDel:v=>{closePops();const c=ZCAT.find(x=>x.id===v),u=zCatUse(c);
   if(u.n||u.jobs.length){toast(`${c.n} está em ${u.n} lançamento${u.n===1?'':'s'} e ${u.jobs.length} trabalho${u.jobs.length===1?'':'s'} — troque a categoria antes`);return;}
   confirmDel({title:`Excluir ${esc(c.n)}?`,body:'Nenhum lançamento nem trabalho usa essa categoria.',onConfirm:()=>{const i=ZCAT.indexOf(c);ZCAT.splice(i,1);zCatSync();zRe();toast('Categoria excluída',()=>{ZCAT.splice(i,0,c);zCatSync();zRe();});}});},

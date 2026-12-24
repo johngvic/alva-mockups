@@ -96,9 +96,9 @@ function authAfter(){
 const AU={
  auInviteEmail:()=>{S.invitePrefill=true;render();},
  auNewTerms:()=>{const l=SX_TM_PL.filter(k=>SX_TM[k].req&&sxTmCur(k));if(!l.length){toast('Nenhum termo obrigatório do Alva publicado');return;}S.authUser=USERS[0];S.orgNext=undefined;l.forEach(k=>sxTmUndo(USERS[0].n,k));S.auth='accept-terms';render();},
- auTermsRefuse:()=>{const f=$('#acceptTermsF');f.querySelectorAll('[data-required]').forEach(x=>x.checked=false);f.querySelector('[type=submit]').disabled=true;$('#termsRefusal').hidden=false;},
+ auTermsRefuse:()=>confirmDel({title:'Recusar os documentos obrigatórios?',body:'Sem aceitar, o acesso continua bloqueado. O motivo fica registrado com a recusa.',label:'Recusar',why:'Ex.: quero ler com calma antes de aceitar',onConfirm:()=>{const f=$('#acceptTermsF');f.querySelectorAll('[data-required]').forEach(x=>x.checked=false);f.querySelector('[type=submit]').disabled=true;$('#termsRefusal').hidden=false;}}),
  auOrgTerm:()=>{const l=SX_TM_IG.filter(k=>SX_TM[k].req&&sxTmCur(k));if(!l.length){toast('Nenhum termo obrigatório da igreja');return;}S.authUser=USERS[0];S.orgNext=undefined;l.forEach(k=>sxTmUndo(USERS[0].n,k));S.auth='accept-org';render();},
- auOrgRefuse:()=>{const f=$('#orgTermF');f.querySelectorAll('[data-required]').forEach(x=>x.checked=false);f.querySelector('[type=submit]').disabled=true;$('#orgRefusal').hidden=false;},
+ auOrgRefuse:()=>confirmDel({title:'Recusar os documentos obrigatórios?',body:'Sem aceitar, o acesso continua bloqueado. O motivo fica registrado com a recusa.',label:'Recusar',why:'Ex.: quero ler com calma antes de aceitar',onConfirm:()=>{const f=$('#orgTermF');f.querySelectorAll('[data-required]').forEach(x=>x.checked=false);f.querySelector('[type=submit]').disabled=true;$('#orgRefusal').hidden=false;}}),
  uResendInvite:()=>toast('Convite reenviado · demonstração, nenhum e-mail enviado'),
  auScenario:v=>{S.authPreview=v;S.authErr=v==='error'?1:0;S.authOrg='';S.authUser=USERS[0];S.platformRole=v==='platform'?'SuperAdmin':null;S.scope='';S.plat=false;S.platFrom=false;if(v==='single'){authLanding([0]);return;}if(v==='platform'){S.auth=null;S.plat=true;S.scope='plat';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});return;}S.auth='login';render();},
  auPlatformRole:v=>{S.platformRole=v;render();},

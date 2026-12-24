@@ -1,7 +1,7 @@
 /* ================= Vouchers dos módulos de venda =================
    Submenu "Vouchers" em Loja, Cafeteria, Restaurante e Mercado Social (em Eventos o voucher segue como aba da inscrição).
    O voucher é de um módulo só (código único por módulo), de alcance geral nas vendas: sem voucher por pessoa.
-   Quem tem Admin do módulo cria, edita e pausa; o PDV baixa os ativos e aplica na venda mesmo sem internet.
+   Quem tem Admin do módulo cria, edita e inativa; o PDV baixa os ativos e aplica na venda mesmo sem internet.
    No código real é o kernel Vouchers; aqui são dados de exemplo. */
 const VCH={cafe:[],rest:[],shop:[],social:[]};
 const VCH_ROW=(k,id,code,name,type,value,from,to,limit,uses,disc,paused)=>VCH[k].push({id:k+'-v'+id,code,name,type,value,from,to,limit,uses,disc,paused:!!paused});
@@ -9,7 +9,7 @@ VCH_ROW('shop',1,'BEMVINDO10','Boas-vindas · 10%','p',10,'2026-08-01','2026-12-
 VCH_ROW('shop',2,'LIVRO5','Campanha do livro · R$ 5','v',500,'2026-09-01','2026-10-09',null,31,15500);
 VCH_ROW('shop',3,'VOLUNTARIO20','Voluntários · 20%','p',20,'2026-07-01','2027-01-31',null,4,9900);
 VCH_ROW('shop',4,'NATAL15','Natal · 15%','p',15,'2025-12-01','2026-09-27',null,60,64200);
-VCH_ROW('shop',5,'PAUSADO30','Promoção pausada · 30%','p',30,'2026-09-01','2026-12-31',null,0,0,true);
+VCH_ROW('shop',5,'INATIVO30','Promoção inativa · 30%','p',30,'2026-09-01','2026-12-31',null,0,0,true);
 VCH_ROW('shop',6,'UNICO50','Cortesia · R$ 50 (1 uso)','v',5000,'2026-09-10','2026-10-30',1,1,5000);
 VCH_ROW('social',1,'SOCIAL5','Mercado · R$ 5','v',500,'2026-09-01','2026-10-20',null,8,4000);
 VCH_ROW('social',2,'CESTA10','Cesta básica · 10%','p',10,'2026-09-15','2026-12-15',200,41,23800);
@@ -17,7 +17,7 @@ VCH_ROW('cafe',1,'CAFE2','Segunda do café · R$ 2','v',200,'2026-09-01','2026-1
 VCH_ROW('cafe',2,'EQUIPE15','Equipe · 15%','p',15,'2026-06-01','2027-06-01',null,9,6100);
 VCH_ROW('rest',1,'ALMOCO10','Almoço da família · 10%','p',10,'2026-09-01','2026-11-30',null,18,13200);
 VCH_ROW('rest',2,'VOLUNTARIO','Voluntários do culto · 25%','p',25,'2026-07-01','2027-01-31',null,14,25100);
-const vchStatus=v=>v.paused?['Pausado','off']:(v.to&&v.to<FOOD_DATE)?['Vencido','bad']:(v.limit!=null&&v.uses>=v.limit)?['Esgotado','warn']:v.from>FOOD_DATE?['Agendado','info']:['Ativo','ok'];
+const vchStatus=v=>v.paused?['Inativo','off']:(v.to&&v.to<FOOD_DATE)?['Vencido','bad']:(v.limit!=null&&v.uses>=v.limit)?['Esgotado','warn']:v.from>FOOD_DATE?['Agendado','info']:['Ativo','ok'];
 /* desconto por quantidade: entra sozinho, sem código, e não soma com outro voucher (vale o maior) */
 const vchFaixasTxt=F=>F.map(f=>`a partir de ${f.min}: ${f.pct}%`).join(' · ');
 const vchQtdPct=(F,n)=>F.reduce((p,f)=>n>=f.min?Math.max(p,f.pct):p,0);
@@ -26,20 +26,20 @@ const vchNote={shop:'Códigos de desconto para o caixa, o PDV e o pedido pelo ap
 Object.assign(S,{vchSt:'all'});
 function vchPage(k){
  const all=VCH[k],q=norm(S.foodQuery),st=S.vchSt,in7=v=>!v.paused&&v.to&&v.to>=FOOD_DATE&&v.to<=new Date(new Date(FOOD_DATE+'T12:00').getTime()+7*864e5).toISOString().slice(0,10);
- const list=all.filter(v=>(st==='all'||(st==='ativo'&&vchStatus(v)[0]==='Ativo')||(st==='pausado'&&v.paused)||(st==='vencido'&&['Vencido','Esgotado'].includes(vchStatus(v)[0])))&&(!q||norm(v.code+' '+v.name).includes(q)));
+ const list=all.filter(v=>(st==='all'||(st==='ativo'&&vchStatus(v)[0]==='Ativo')||(st==='inativo'&&v.paused)||(st==='vencido'&&['Vencido','Esgotado'].includes(vchStatus(v)[0])))&&(!q||norm(v.code+' '+v.name).includes(q)));
  const ativos=all.filter(v=>vchStatus(v)[0]==='Ativo');
- const cnt=x=>all.filter(v=>x==='all'||(x==='ativo'&&vchStatus(v)[0]==='Ativo')||(x==='pausado'&&v.paused)||(x==='vencido'&&['Vencido','Esgotado'].includes(vchStatus(v)[0]))).length;
+ const cnt=x=>all.filter(v=>x==='all'||(x==='ativo'&&vchStatus(v)[0]==='Ativo')||(x==='inativo'&&v.paused)||(x==='vencido'&&['Vencido','Esgotado'].includes(vchStatus(v)[0]))).length;
  return foodHead(k,'Cupons',vchNote[k],`<button class="btn pri" data-a="vchNew" data-v="${k}">${ic('plus',15,2.2)}Novo cupom</button>`)+
   foodKpis([['Ativos',ativos.length,'valem agora'],['Usos',all.reduce((n,v)=>n+v.uses,0),'desde o início'],['Desconto concedido',foodMoney(all.reduce((n,v)=>n+v.disc,0)),'em todas as campanhas'],['Vencem em 7 dias',all.filter(in7).length,'confira a validade',all.some(in7)?'var(--st-sol)':'']])+
-  `<section class="card mtab rise" style="--d:2"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="foodSearch" value="${esc(S.foodQuery)}" placeholder="Buscar por código ou campanha" autocomplete="off"></label>${foodChips('vchSt',st,[['all','Todos',cnt('all')],['ativo','Ativos',cnt('ativo')],['pausado','Pausados',cnt('pausado')],['vencido','Vencidos e esgotados',cnt('vencido')]])}</div>
-  ${list.length?`<div class="trow fd-vc thead"><span>Código</span><span>Campanha</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Situação</span><span></span></div>${list.map(v=>{const [sl,sk]=vchStatus(v);return `<div class="trow fd-vc" data-a="vchEdit" data-v="${k}|${v.id}"><span class="vc-code">${esc(v.code)}</span><span class="dkt"><b>${esc(v.name)}</b></span><span>${vchValue(v)}</span><span>${v.to?'até '+dBR(v.to).slice(0,5)+(in7(v)?' · '+foodPill('em breve','warn'):''):'sem data final'}</span><span>${v.uses}${v.limit!=null?' de '+v.limit:''}</span><span>${foodPill(sl,sk)}</span><span class="vc-act"><button class="btn sec sm" data-a="vchToggle" data-v="${k}|${v.id}">${v.paused?'Ativar':'Pausar'}</button></span></div>`;}).join('')}`:foodEmpty('Nenhum cupom corresponde ao filtro.')}</section>`;
+  `<section class="card mtab rise" style="--d:2"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="foodSearch" value="${esc(S.foodQuery)}" placeholder="Buscar por código ou campanha" autocomplete="off"></label>${foodChips('vchSt',st,[['all','Todos',cnt('all')],['ativo','Ativos',cnt('ativo')],['inativo','Inativos',cnt('inativo')],['vencido','Vencidos e esgotados',cnt('vencido')]])}</div>
+  ${list.length?`<div class="trow fd-vc thead"><span>Código</span><span>Campanha</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Situação</span><span></span></div>${list.map(v=>{const [sl,sk]=vchStatus(v);return `<div class="trow fd-vc" data-a="vchEdit" data-v="${k}|${v.id}"><span class="vc-code">${esc(v.code)}</span><span class="dkt"><b>${esc(v.name)}</b></span><span>${vchValue(v)}</span><span>${v.to?'até '+dBR(v.to).slice(0,5)+(in7(v)?' · '+foodPill('em breve','warn'):''):'sem data final'}</span><span>${v.uses}${v.limit!=null?' de '+v.limit:''}</span><span>${foodPill(sl,sk)}</span><span class="vc-act"><button class="btn sec sm" data-a="vchToggle" data-v="${k}|${v.id}">${v.paused?'Reativar':'Inativar'}</button></span></div>`;}).join('')}`:foodEmpty('Nenhum cupom corresponde ao filtro.')}</section>`;
 }
 function vchForm(k,id,esc_){
  /* esc_ = escopo fora dos módulos de venda (turma, evento): { list, sub, done, codigo (abre o formulário com código) } */
  const list=esc_?esc_.list:VCH[k],temCod=!esc_||!!esc_.codigo;
  const v=id?list.find(x=>x.id===id):{code:'',name:'',type:esc_?'q':'p',value:'',from:FOOD_DATE,to:'',limit:null};
  let type=v.type;const val0=id&&type!=='q'?(v.type==='p'?v.value:v.value/100):'',F=(v.faixas||[{min:2,pct:10},{min:4,pct:15}]).map(f=>({...f}));
- openDlg(`${dlgHead(id?'Editar cupom':'Novo cupom',esc_?esc_.sub:'O código vale só neste módulo. Para tirar de circulação, pause.')}<form class="fgrid" id="vchF" novalidate style="grid-template-columns:1fr 1fr">
+ openDlg(`${dlgHead(id?'Editar cupom':'Novo cupom',esc_?esc_.sub:'O código vale só neste módulo. Para tirar de circulação, inative.')}<form class="fgrid" id="vchF" novalidate style="grid-template-columns:1fr 1fr">
   ${!id&&temCod&&esc_?`<div class="fld wide"><span class="fl">Tipo</span><div class="chips">${[['c','Com código'],['q','Por quantidade']].map(([t,l])=>`<button type="button" class="chipf ${(type==='q')===(t==='q')?'on':''}" data-vk="${t}">${l}</button>`).join('')}</div></div>`:''}
   <label class="fld wide" data-só="c"><span class="fl">Código</span><input name="code" class="mono" value="${esc(v.code)}" maxlength="20" placeholder="Ex.: PASCOA10" autocomplete="off" style="text-transform:uppercase" ${id?'readonly':''}><span class="err"></span></label>
   <label class="fld wide"><span class="fl">Campanha</span><input name="name" value="${esc(v.name)}" maxlength="40" placeholder="Ex.: Páscoa · 10%" autocomplete="off"><span class="err"></span></label>
@@ -74,7 +74,7 @@ function vchForm(k,id,esc_){
   closeDlg();if(esc_&&esc_.done)esc_.done();else render();toast(id?'Cupom salvo':q?'Desconto por quantidade criado':'Cupom '+code+' criado');};
 }
 Object.assign(A,{foodOrg:v=>{S.foodOrg=v;render();},vchNew:k=>vchForm(k),vchEdit:v=>{const [k,id]=v.split('|');vchForm(k,id);},
- vchToggle:v=>{const [k,id]=v.split('|'),x=VCH[k].find(y=>y.id===id);x.paused=!x.paused;render();toast(x.paused?x.code+' pausado: sai de circulação':x.code+' ativado');},
+ vchToggle:v=>{const [k,id]=v.split('|'),x=VCH[k].find(y=>y.id===id);x.paused=!x.paused;render();toast(x.paused?x.code+' inativado: sai de circulação':x.code+' reativado');},
  vchSt:v=>{S.vchSt=v;render();}});
 /* menu e páginas: o item Vouchers entra logo depois de Categorias nos quatro módulos */
 ['cafe','rest','shop','social'].forEach(k=>{const grp=NAV.find(g=>g[1].some(i=>i[0]===k));if(!grp)return;const m=grp[1].find(i=>i[0]===k);

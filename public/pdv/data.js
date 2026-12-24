@@ -99,15 +99,15 @@ const MAQS = [
   { code: 'MQ-NOVA-01', nome: 'Moderninha nova (recém-cadastrada)', tipo: 'nuvem', adq: 'Mercado Pago', terminal: 'NEWLAND_N950__000111222', centro: null, igrejaId: 'sede', ativo: true, usedBy: [] },
   { code: 'MQ-NORTE-01', nome: 'Moderninha da Norte', tipo: 'nuvem', adq: 'Mercado Pago', terminal: 'NEWLAND_N950__222333444', centro: 'norte', igrejaId: 'norte', ativo: true, usedBy: [] }
 ];
-/* Vouchers por loja (cadastro no Alva). O PDV baixa os ativos, os pausados e os ainda não iniciados; o caixa recusa estes dois na hora.
-   dias = dias até vencer (negativo = já venceu); inicio = dias até começar a valer; ativo false = pausado; limite null = sem limite de usos */
+/* Vouchers por loja (cadastro no Alva). O PDV baixa os ativos, os inativos e os ainda não iniciados; o caixa recusa estes dois na hora.
+   dias = dias até vencer (negativo = já venceu); inicio = dias até começar a valer; ativo false = inativo; limite null = sem limite de usos */
 const VOUCHERS = {
   sede: [
     { code: 'BEMVINDO10', nome: 'Boas-vindas · 10%', tipo: 'p', valor: 10, dias: 40, ativo: true, limite: null, usos: 12 },
     { code: 'LIVRO5', nome: 'Campanha do livro · R$ 5', tipo: 'v', valor: 5, dias: 9, ativo: true, limite: null, usos: 31 },
     { code: 'VOLUNTARIO20', nome: 'Voluntários · 20%', tipo: 'p', valor: 20, dias: 120, ativo: true, limite: null, usos: 4 },
     { code: 'NATAL15', nome: 'Natal · 15%', tipo: 'p', valor: 15, dias: -3, ativo: true, limite: null, usos: 60 },
-    { code: 'PAUSADO30', nome: 'Promoção pausada · 30%', tipo: 'p', valor: 30, dias: 60, ativo: false, limite: null, usos: 0 },
+    { code: 'INATIVO30', nome: 'Promoção inativa · 30%', tipo: 'p', valor: 30, dias: 60, ativo: false, limite: null, usos: 0 },
     { code: 'VERAO10', nome: 'Férias de verão · 10%', tipo: 'p', valor: 10, inicio: 15, dias: 60, ativo: true, limite: null, usos: 0 },
     { code: 'UNICO50', nome: 'Cortesia · R$ 50 (1 uso)', tipo: 'v', valor: 50, dias: 30, ativo: true, limite: 1, usos: 1 }
   ],

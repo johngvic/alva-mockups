@@ -23,7 +23,7 @@ const ljCount=()=>S.cart.reduce((a,x)=>a+x.q,0);
 const ljSub=()=>S.cart.reduce((a,x)=>a+ljIt(x.id).price*x.q,0);
 /* voucher no pedido: aplica sozinho quando o código existe e está valendo; o app está sempre online */
 const ljVchOf=()=>{const c=(S.lj.vch||'').trim().toUpperCase();return c?VCHM.shop.find(v=>v.code===c)||null:null;};
-const ljVchMsg=()=>{const c=(S.lj.vch||'').trim().toUpperCase();if(!c)return '';const v=ljVchOf();if(!v)return S.lj.vfinal?'Cupom não encontrado.':'';const s=vmStat(v)[0];return s==='Ativo'?v.name+' aplicado.':({Pausado:'Este cupom está pausado.',Vencido:'Este cupom venceu.',Esgotado:'Este cupom já foi usado o máximo de vezes.',Agendado:'Este cupom ainda não começou a valer.'})[s];};
+const ljVchMsg=()=>{const c=(S.lj.vch||'').trim().toUpperCase();if(!c)return '';const v=ljVchOf();if(!v)return S.lj.vfinal?'Cupom não encontrado.':'';const s=vmStat(v)[0];return s==='Ativo'?v.name+' aplicado.':({Inativo:'Este cupom está inativo.',Vencido:'Este cupom venceu.',Esgotado:'Este cupom já foi usado o máximo de vezes.',Agendado:'Este cupom ainda não começou a valer.'})[s];};
 const ljDisc=()=>{const v=ljVchOf();if(!v||vmStat(v)[0]!=='Ativo')return 0;const s=ljSub();return v.type==='p'?Math.round(s*v.value/100):Math.min(s,v.value);};
 const ljTotal=()=>ljSub()-ljDisc();
 const ljVchUse=()=>{const v=ljVchOf();if(v&&ljDisc())v.uses++;S.lj.vch='';S.lj.vfinal=false;};

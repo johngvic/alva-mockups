@@ -1,5 +1,5 @@
 /* ================= App administrativo › Vouchers da Loja, Cafeteria e Restaurante =================
-   Aba "Vouchers" em cada módulo de venda: consultar, criar e pausar. Quem tem Admin do módulo cria e pausa
+   Aba "Vouchers" em cada módulo de venda: consultar, criar e inativar. Quem tem Admin do módulo cria e inativa
    (decisão de Tiago, 09/11/2026: dá para criar pelo celular, por exemplo num saldão). Quem só vende (Editar) consulta.
    O Mercado Social também está no app administrativo, como a Loja (sem app do usuário). Os dados espelham o web (dados de exemplo). */
 const VM_TODAY='2026-09-29';
@@ -10,7 +10,7 @@ VM_ROW('shop',1,'BEMVINDO10','Boas-vindas · 10%','p',10,'2026-08-01','2026-12-3
 VM_ROW('shop',2,'LIVRO5','Campanha do livro · R$ 5','v',500,'2026-09-01','2026-10-09',null,31);
 VM_ROW('shop',3,'VOLUNTARIO20','Voluntários · 20%','p',20,'2026-07-01','2027-01-31',null,4);
 VM_ROW('shop',4,'NATAL15','Natal · 15%','p',15,'2025-12-01','2026-09-27',null,60);
-VM_ROW('shop',5,'PAUSADO30','Promoção pausada · 30%','p',30,'2026-09-01','2026-12-31',null,0,true);
+VM_ROW('shop',5,'INATIVO30','Promoção inativa · 30%','p',30,'2026-09-01','2026-12-31',null,0,true);
 VM_ROW('shop',6,'UNICO50','Cortesia · R$ 50 (1 uso)','v',5000,'2026-09-10','2026-10-30',1,1);
 VM_ROW('social',1,'SOCIAL5','Mercado · R$ 5','v',500,'2026-09-01','2026-10-20',null,8);
 VM_ROW('social',2,'CESTA10','Cesta básica · 10%','p',10,'2026-09-15','2026-12-15',200,41);
@@ -18,22 +18,22 @@ VM_ROW('cafe',1,'CAFE2','Segunda do café · R$ 2','v',200,'2026-09-01','2026-12
 VM_ROW('cafe',2,'EQUIPE15','Equipe · 15%','p',15,'2026-06-01','2027-06-01',null,9);
 VM_ROW('rest',1,'ALMOCO10','Almoço da família · 10%','p',10,'2026-09-01','2026-11-30',null,18);
 VM_ROW('rest',2,'VOLUNTARIO','Voluntários do culto · 25%','p',25,'2026-07-01','2027-01-31',null,14);
-const vmStat=v=>v.paused?['Pausado','off']:(v.to&&v.to<VM_TODAY)?['Vencido','danger']:(v.limit!=null&&v.uses>=v.limit)?['Esgotado','warning']:v.from>VM_TODAY?['Agendado','info']:['Ativo','ok'];
+const vmStat=v=>v.paused?['Inativo','off']:(v.to&&v.to<VM_TODAY)?['Vencido','danger']:(v.limit!=null&&v.uses>=v.limit)?['Esgotado','warning']:v.from>VM_TODAY?['Agendado','info']:['Ativo','ok'];
 const vmVal=v=>v.type==='p'?v.value+'%':vsMoney(v.value);
 const vmAdmin=k=>lvlOf(k)>=3&&S.subs!=='suspensa';
 const vmDate=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
-const vmFilter=(k)=>{const q=norm2(S.vs.vq||''),st=S.vs.vst||'all';return VCHM[k].filter(v=>{const s=vmStat(v)[0];return (st==='all'||(st==='ativo'&&s==='Ativo')||(st==='pausado'&&v.paused)||(st==='vencido'&&(s==='Vencido'||s==='Esgotado')))&&(!q||norm2(v.code+' '+v.name).includes(q));});};
+const vmFilter=(k)=>{const q=norm2(S.vs.vq||''),st=S.vs.vst||'all';return VCHM[k].filter(v=>{const s=vmStat(v)[0];return (st==='all'||(st==='ativo'&&s==='Ativo')||(st==='inativo'&&v.paused)||(st==='vencido'&&(s==='Vencido'||s==='Esgotado')))&&(!q||norm2(v.code+' '+v.name).includes(q));});};
 const vmRows=k=>{const l=vmFilter(k);return l.length?`<div class="vl">${l.map(v=>{const s=vmStat(v);return `<button class="vr tap ${v.paused?'dim':''}" data-a="vsVch" data-v="${k}|${v.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(v.code)}</span><span class="vs">${esc(v.name)} · ${vmVal(v)}</span></span>${vsTag(s[1],s[0])}</button>`;}).join('')}</div>`:vsEmpty('Nenhum cupom','Nada corresponde ao filtro.');};
-function vsVouchers(k){const all=VCHM[k],n=x=>all.filter(v=>{const s=vmStat(v)[0];return x==='all'||(x==='ativo'&&s==='Ativo')||(x==='pausado'&&v.paused)||(x==='vencido'&&(s==='Vencido'||s==='Esgotado'));}).length;
+function vsVouchers(k){const all=VCHM[k],n=x=>all.filter(v=>{const s=vmStat(v)[0];return x==='all'||(x==='ativo'&&s==='Ativo')||(x==='inativo'&&v.paused)||(x==='vencido'&&(s==='Vencido'||s==='Esgotado'));}).length;
  return `${vsHead(all.length+' cupons',vmAdmin(k)?`<button class="btn primary sm" data-a="vsVchNew">${ic('plus',16,2.2)}Novo cupom</button>`:'')}
  <p class="callout">Códigos de desconto do caixa${k==='shop'?', do PDV e do pedido pelo app':' e do PDV'}. Um cupom por venda, antes do desconto manual.</p>
- ${vsSearch('vsVq','Buscar código ou campanha',S.vs.vq||'')}${vsChips('vsVst',S.vs.vst||'all',[['all','Todos',n('all')],['ativo','Ativos',n('ativo')],['pausado','Pausados',n('pausado')],['vencido','Vencidos',n('vencido')]])}
- <div id="vsVw">${vmRows(k)}</div>${vmAdmin(k)?'':'<p class="callout">Criar e pausar cupom é com o Admin do módulo.</p>'}`;}
+ ${vsSearch('vsVq','Buscar código ou campanha',S.vs.vq||'')}${vsChips('vsVst',S.vs.vst||'all',[['all','Todos',n('all')],['ativo','Ativos',n('ativo')],['inativo','Inativos',n('inativo')],['vencido','Vencidos',n('vencido')]])}
+ <div id="vsVw">${vmRows(k)}</div>${vmAdmin(k)?'':'<p class="callout">Criar e inativar cupom é com o Admin do módulo.</p>'}`;}
 function vsVchSheet(v){const [k,id]=v.split('|'),x=VCHM[k].find(y=>y.id===id),s=vmStat(x);
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${esc(x.code)}</h3><p class="callout">${esc(x.name)}</p></div>
   <div class="vk"><div><b>${vmVal(x)}</b><span>Desconto</span></div><div><b>${x.uses}${x.limit!=null?'/'+x.limit:''}</b><span>Usos</span></div><div>${vsTag(s[1],s[0])}<span style="margin-top:8px">Situação</span></div></div>
   <div class="vl"><div class="vr"><span class="vs" style="min-width:104px">Vale de</span><span class="grow" style="text-align:right">${vmDate(x.from)}</span></div><div class="vr"><span class="vs" style="min-width:104px">Vale até</span><span class="grow" style="text-align:right">${x.to?vmDate(x.to):'sem data final'}</span></div></div>
-  ${vmAdmin(k)?`<button class="btn ${x.paused?'primary':'outline'} md block" data-a="vsVchTog" data-v="${v}">${x.paused?'Ativar cupom':'Pausar cupom'}</button>`:'<p class="callout">Você só pode consultar este cupom.</p>'}<p class="vs">Editar a campanha e a validade é na web.</p></div>`);}
+  ${vmAdmin(k)?`<button class="btn ${x.paused?'primary':'outline'} md block" data-a="vsVchTog" data-v="${v}">${x.paused?'Reativar cupom':'Inativar cupom'}</button>`:'<p class="callout">Você só pode consultar este cupom.</p>'}<p class="vs">Editar a campanha e a validade é na web.</p></div>`);}
 function vsVchForm(){const k=vsK();S.vs.vtp='p';
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Novo cupom</h3><p class="callout">Vale só ${k==='shop'?'na Loja':k==='social'?'no Mercado Social':k==='cafe'?'na Cafeteria':'no Restaurante'}. Já vale no PDV depois da próxima sincronização.</p></div>
   ${field({id:'vcC',label:'Código',val:'',ph:'Ex.: SALDAO20'})}${field({id:'vcN',label:'Campanha',val:'',ph:'Ex.: Saldão · 20%'})}
@@ -50,7 +50,7 @@ function vsVchForm(){const k=vsK();S.vs.vtp='p';
 Object.assign(A,{vsVch:v=>vsVchSheet(v),vsVchNew:()=>vsVchForm(),
  vsVst:v=>{S.vs.vst=v;softRender();},
  vsVtp:v=>{S.vs.vtp=v;$$('.sheet .vchips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));},
- vsVchTog:v=>{const [k,id]=v.split('|'),x=VCHM[k].find(y=>y.id===id);x.paused=!x.paused;vsDone(x.paused?'Cupom pausado':'Cupom ativado',x.code);}});
+ vsVchTog:v=>{const [k,id]=v.split('|'),x=VCHM[k].find(y=>y.id===id);x.paused=!x.paused;vsDone(x.paused?'Cupom inativado':'Cupom reativado',x.code);}});
 phone.addEventListener('input',e=>{if(e.target.id!=='vsVq')return;S.vs.vq=e.target.value;const w=$('#vsVw');if(w)w.innerHTML=vmRows(vsK());});
 
 /* dados de exemplo das vendas feitas no PDV: origem, pagamento dividido, voucher e divergência */
@@ -63,7 +63,7 @@ phone.addEventListener('input',e=>{if(e.target.id!=='vsVq')return;S.vs.vq=e.targ
 const vsBy=(v,p)=>v.reduce((n,s)=>n+(s.pays?s.pays.filter(x=>x.method===p).reduce((a,x)=>a+x.amount,0):(s.method===p?s.total:0)),0);
 
 /* ================= Vouchers de EVENTOS no app administrativo =================
-   Na página do evento (Agenda › Eventos): consultar, criar e pausar. O Admin da Agenda cria e pausa (como nos módulos de venda). */
+   Na página do evento (Agenda › Eventos): consultar, criar e inativar. O Admin da Agenda cria e inativa (como nos módulos de venda). */
 const EVV={ev1:[],ev2:[],ev3:[]};
 const EVV_ROW=(e,n,code,type,value,from,to,limit,uses,mode,email,paused)=>EVV[e].push({id:e+'-v'+n,code,type,value,from,to,limit,uses,mode:mode||'liberado',email:email||'',paused:!!paused});
 EVV_ROW('ev1',1,'ANUAL10','p',10,'2026-08-01','2026-10-10',null,12);
@@ -76,12 +76,12 @@ const evVchAdmin=()=>lvlOf('agenda')>=3&&S.subs!=='suspensa';
 function evVchSheet(id){const r=agOf(id),l=EVV[id]||(EVV[id]=[]),adm=evVchAdmin();
  sheet(`<div class="stack g5"><div class="row between" style="align-items:center;gap:12px"><div class="stack g2" style="min-width:0"><h3 class="t2">Cupons</h3><p class="callout">${esc(r.n)}</p></div>${adm?`<button class="btn primary sm" data-a="evVchNew" data-v="${id}">${ic('plus',16,2.2)}Novo</button>`:''}</div>
   ${l.length?`<div class="vl">${l.map(v=>{const s=vmStat(v);return `<button class="vr tap ${v.paused?'dim':''}" data-a="evVchOpen" data-v="${id}|${v.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(v.code)}</span><span class="vs">${vmVal(v)} · ${v.mode==='especifico'?esc(v.email):'qualquer pessoa'}</span></span>${vsTag(s[1],s[0])}</button>`;}).join('')}</div>`:vsEmpty('Nenhum cupom','Crie códigos de desconto ou bolsas para este evento.')}
-  ${adm?'':'<p class="callout">Criar e pausar cupom é com o Admin da Agenda.</p>'}</div>`);}
+  ${adm?'':'<p class="callout">Criar e inativar cupom é com o Admin da Agenda.</p>'}</div>`);}
 function evVchOpen(v){const [e,id]=v.split('|'),x=EVV[e].find(y=>y.id===id),s=vmStat(x);
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${esc(x.code)}</h3><p class="callout">${x.mode==='especifico'?'Só para '+esc(x.email):'Qualquer pessoa que tiver o código'}</p></div>
   <div class="vk"><div><b>${vmVal(x)}</b><span>Desconto</span></div><div><b>${x.uses}${x.limit!=null?'/'+x.limit:''}</b><span>Usos</span></div><div>${vsTag(s[1],s[0])}<span style="margin-top:8px">Situação</span></div></div>
   <div class="vl"><div class="vr"><span class="vs" style="min-width:104px">Vale de</span><span class="grow" style="text-align:right">${vmDate(x.from)}</span></div><div class="vr"><span class="vs" style="min-width:104px">Vale até</span><span class="grow" style="text-align:right">${x.to?vmDate(x.to):'sem data final'}</span></div></div>
-  ${evVchAdmin()?`<button class="btn ${x.paused?'primary':'outline'} md block" data-a="evVchTog" data-v="${v}">${x.paused?'Ativar cupom':'Pausar cupom'}</button>`:'<p class="callout">Você só pode consultar este cupom.</p>'}<p class="vs">Editar e excluir cupom é na web.</p></div>`);}
+  ${evVchAdmin()?`<button class="btn ${x.paused?'primary':'outline'} md block" data-a="evVchTog" data-v="${v}">${x.paused?'Reativar cupom':'Inativar cupom'}</button>`:'<p class="callout">Você só pode consultar este cupom.</p>'}<p class="vs">Editar e excluir cupom é na web.</p></div>`);}
 function evVchForm(e){S.vs.vtp='p';S.vs.vwho='liberado';const r=agOf(e);
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Novo cupom</h3><p class="callout">Desconto no ${esc(r.n)}.</p></div>
   ${field({id:'ecC',label:'Código',val:'',ph:'Ex.: RETIRO10'})}
@@ -99,5 +99,5 @@ function evVchForm(e){S.vs.vtp='p';S.vs.vwho='liberado';const r=agOf(e);
    if(who==='especifico'&&!/^\S+@\S+\.\S+$/.test(em)){setErr('ecE','E-mail inválido.');bad=true;}if(bad)return;
    EVV[e].unshift({id:e+'-v'+Date.now(),code,type:tp,value:tp==='p'?Math.round(raw):Math.round(raw*100),from,to:until||'',limit:lim,uses:0,mode:who,email:who==='especifico'?em:'',paused:false});closeSheet();softRender();toast('success','Cupom criado',code);}));}
 Object.assign(A,{evVch:id=>evVchSheet(id),evVchOpen:v=>evVchOpen(v),evVchNew:id=>evVchForm(id),
- evVchTog:v=>{const [e,id]=v.split('|'),x=EVV[e].find(y=>y.id===id);x.paused=!x.paused;closeSheet();softRender();toast('success',x.paused?'Cupom pausado':'Cupom ativado',x.code);},
+ evVchTog:v=>{const [e,id]=v.split('|'),x=EVV[e].find(y=>y.id===id);x.paused=!x.paused;closeSheet();softRender();toast('success',x.paused?'Cupom inativado':'Cupom reativado',x.code);},
  evVwho:v=>{S.vs.vwho=v;$$('.sheet .vchips').forEach(c=>{if(c.querySelector('[data-a="evVwho"]'))$$('button',c).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));});const em=$('#ecEw'),lw=$('#ecLw');if(em)em.hidden=v!=='especifico';if(lw)lw.style.display=v==='especifico'?'none':'';}});

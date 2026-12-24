@@ -34,10 +34,10 @@ evDet=function(e){
  const tkCard=`<section class="card pc"><div class="sh"><h2>Ingressos</h2><button class="btn sec sm" data-a="tkNew">${ic('plus',14,2.2)}Novo ingresso</button></div>
   <p class="who" style="margin:-6px 0 12px">${tks.length?'Os tipos que a pessoa escolhe ao se inscrever.':'Hoje a inscrição é uma só. Crie tipos de ingresso se precisar separar, por exemplo, participante e equipe.'}</p>
   ${tks.length?`<div class="tg-list">${tks.map(t=>{const sold=tkSold(e,t),inc=tkInclTxt(e,t),pr=tkPrice(e,t),ad=tkOffers(e,t);return `<div class="tg-r ${t.off?'off':''}" tabindex="0" data-a="tkEdit" data-v="${t.id}">
-   <span class="tg-main"><span class="tg-t"><b>${esc(t.n)}</b>${t.off?'<span class="stp" style="--c:var(--ink-muted);--b:var(--surface-2)"><i></i>Vendas pausadas</span>':tkFull(e,t)?'<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>Esgotado</span>':''}</span>${t.desc?`<small>${esc(t.desc)}</small>`:''}
+   <span class="tg-main"><span class="tg-t"><b>${esc(t.n)}</b>${t.off?'<span class="stp" style="--c:var(--ink-muted);--b:var(--surface-2)"><i></i>Ingresso inativo</span>':tkFull(e,t)?'<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>Esgotado</span>':''}</span>${t.desc?`<small>${esc(t.desc)}</small>`:''}
     ${inc.length||(t.per||[]).length||ad.length?`<span class="tg-chips">${inc.map(x=>`<i>${ic('check',10,3)}${esc(x)}</i>`).join('')}${ad.map(i=>`<i class="add">${ic('plus',10,3)}${esc(itLabel(i))} · ${brl(itPx(e,i,t))}</i>`).join('')}${(t.per||[]).length?`<i class="per">${ic('calendar',10,2.4)}${esc(t.per.join(' + '))}</i>`:''}</span>`:''}</span>
    <span class="tg-pr"><b class="mono">${brl(pr)}</b><small>${sold}${t.cap?'/'+t.cap:''} ${sold===1?'inscrito':'inscritos'}</small>${t.cap?`<span class="tr"><i style="width:${Math.min(100,sold/t.cap*100)}%"></i></span>`:''}</span>
-   <span class="hact"><div style="position:relative"><button class="ibtn sm" data-a="tkMenu" data-v="${t.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="tgPop-${t.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="tkEdit" data-v="${t.id}">${ic('pen',16)}Editar</button><button class="pi" data-a="tkPause" data-v="${t.id}">${ic(t.off?'check':'pause',16)}${t.off?'Retomar vendas':'Pausar vendas'}</button><hr><button class="pi danger" data-a="tkDel" data-v="${t.id}">${ic('x',16)}Excluir ingresso</button></div></div></span></div>`;}).join('')}</div>`:`<button class="btn sec" data-a="tkNew">${ic('plus',14,2.2)}Criar tipos de ingresso</button>`}
+   <span class="hact"><div style="position:relative"><button class="ibtn sm" data-a="tkMenu" data-v="${t.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="tgPop-${t.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="tkEdit" data-v="${t.id}">${ic('pen',16)}Editar</button><button class="pi" data-a="tkPause" data-v="${t.id}">${ic(t.off?'check':'pause',16)}${t.off?'Reativar ingresso':'Inativar ingresso'}</button><hr><button class="pi danger" data-a="tkDel" data-v="${t.id}">${ic('x',16)}Excluir ingresso</button></div></div></span></div>`;}).join('')}</div>`:`<button class="btn sec" data-a="tkNew">${ic('plus',14,2.2)}Criar tipos de ingresso</button>`}
   ${e.paid&&!act.length?`<div class="rgwarn" style="margin-top:12px">${ic('alert',14,2)}Nenhum ingresso à venda. Retome ou crie um ingresso.</div>`:''}</section>`;
  const insc=`<section class="card pc"><div class="sh"><h2>Inscrição</h2></div>
    <div class="yn" style="max-width:280px" id="payG"><label><input type="radio" name="pay" value="0" ${!e.paid?'checked':''}><span>Gratuita</span></label><label><input type="radio" name="pay" value="1" ${e.paid?'checked':''}><span>Paga</span></label></div>
@@ -181,9 +181,9 @@ Object.assign(A,{
  tkNew:()=>tkDlg(),
  tkEdit:(v,b,x)=>{if(x&&x.target.closest('.hact'))return;closePops();tkDlg(v);},
  tkMenu:v=>{const p=$('#tgPop-'+v);closePops(p);p.classList.toggle('open');},
- tkPause:v=>{closePops();const e=eById(S.evt),t=e.tickets.find(x=>x.id===v);t.off=!t.off;evSync(e);rerEv();toast(t.off?`Vendas de ${t.n} pausadas`:`Vendas de ${t.n} retomadas`,()=>{t.off=!t.off;evSync(e);rerEv();});},
+ tkPause:v=>{closePops();const e=eById(S.evt),t=e.tickets.find(x=>x.id===v);t.off=!t.off;evSync(e);rerEv();toast(t.off?`${t.n} inativado`:`${t.n} reativado`,()=>{t.off=!t.off;evSync(e);rerEv();});},
  tkDel:v=>{closePops();const e=eById(S.evt),i=e.tickets.findIndex(x=>x.id===v),t=e.tickets[i],sold=tkSold(e,t);
-  if(sold){toast(`${sold} ${sold===1?'pessoa já está inscrita':'pessoas já estão inscritas'} em ${t.n}. Pause as vendas em vez de excluir.`);return;}
+  if(sold){toast(`${sold} ${sold===1?'pessoa já está inscrita':'pessoas já estão inscritas'} em ${t.n}. Inative o ingresso em vez de excluir.`);return;}
   if(e.paid&&e.tickets.length<2){toast('Um evento pago precisa de pelo menos um ingresso');return;}
   confirmDel({title:`Excluir o ingresso ${t.n}?`,body:'Ele deixa de ser oferecido na inscrição.',label:'Excluir ingresso',onConfirm:()=>{e.tickets.splice(i,1);evSync(e);rerEv();toast('Ingresso excluído',()=>{e.tickets.splice(i,0,t);evSync(e);rerEv();});}});},
  evItemDel:v=>{const e=eById(S.evt),it=itById(e,v);if(!it)return;
@@ -195,7 +195,7 @@ Object.assign(A,{
   const tks=e.tickets.length?e.tickets:[{id:'',n:'Inscrição',desc:'',price:0,incl:[],off:false}],adds=e.items.filter(i=>!i.off),mny=evMoney(e);
   if(e.paid&&!tks.filter(t=>!t.off).length){toast('Nenhum ingresso à venda. Crie ou retome um ingresso primeiro.');return;}
   const st={tk:{},buy:{},cat:'all',q:'',m:'Pix',dt:'value',dv:0,vc:''};
-  const prods=()=>[...tks.map(t=>({k:'t',id:t.id,n:t.n,price:tkPrice(e,t),off:!!t.off,sub:t.off?'Vendas pausadas':[tkFull(e,t)?'Esgotado · a equipe pode vender':'',t.desc,tkInclTxt(e,t).length?'Inclui '+tkInclTxt(e,t).join(', '):''].filter(Boolean).join(' · '),ic:'ticket'})),...adds.map(i=>({k:'i',id:i.id,n:i.n,price:+i.price||0,off:false,sub:i.p||'Evento inteiro',ic:'gift'}))];
+  const prods=()=>[...tks.map(t=>({k:'t',id:t.id,n:t.n,price:tkPrice(e,t),off:!!t.off,sub:t.off?'Ingresso inativo':[tkFull(e,t)?'Esgotado · a equipe pode vender':'',t.desc,tkInclTxt(e,t).length?'Inclui '+tkInclTxt(e,t).join(', '):''].filter(Boolean).join(' · '),ic:'ticket'})),...adds.map(i=>({k:'i',id:i.id,n:i.n,price:+i.price||0,off:false,sub:i.p||'Evento inteiro',ic:'gift'}))];
   const qty=p=>(p.k==='t'?st.tk:st.buy)[p.id]||0;
   const email=()=>($('#rgE').value||'').trim().toLowerCase();
   const calc=()=>{const ps=prods(),tl=ps.filter(p=>p.k==='t'&&qty(p)),il=ps.filter(p=>p.k==='i'&&qty(p)),nT=tl.reduce((a,p)=>a+qty(p),0),nI=il.reduce((a,p)=>a+qty(p),0),tkTot=tl.reduce((a,p)=>a+p.price*qty(p),0),itTot=il.reduce((a,p)=>a+p.price*qty(p),0),

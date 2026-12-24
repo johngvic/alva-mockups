@@ -326,7 +326,7 @@ function lsForm(id){const c=lsCfg(),r=id?lsRow(id):null;if(c.form)return rfForm(
   closeSheet();softRender();toast('success',r?'Salvo':'Criado',n);}));}
 Object.assign(A,{
  lsF:v=>{S.ls.f=v;softRender();},lsOpen:id=>lsSheet(id),lsNew:()=>{const c=lsCfg();if(c.newFlow)c.newFlow();else lsForm();},lsEdit:id=>lsForm(id),
- lsAct:v=>{const [id,to]=v.split('|'),r=lsRow(id),c=lsCfg();r.st=to;closeSheet();softRender();toast('success',c.ST[to][1],r.n);},
+ lsAct:v=>{const [id,to]=v.split('|'),r=lsRow(id),c=lsCfg();if(to==='rv'&&(c.acts||[]).some(a=>a[1]==='rv'&&a[0]==='Revogar acesso')){reasonSheet({title:'Revogar o acesso?',callout:esc(r.n)+'. A pessoa perde o acesso à plataforma; o nome continua nas fichas.',ph:'Ex.: a pessoa deixou a equipe da plataforma',btn:'Revogar acesso',who:'a equipe',done:'Revogado',run:async why=>{r.st=to;r.why=why;await closeSheet();softRender();toast('success',c.ST[to][1],r.n);}});return;}r.st=to;closeSheet();softRender();toast('success',c.ST[to][1],r.n);},
  lsDel:id=>{const r=lsRow(id),c=lsCfg();vsConfirm('Excluir “'+esc(r.n)+'”?',c.delBody||'Isso remove o registro da lista e não pode ser desfeito.','Excluir',()=>{c.rows.splice(c.rows.indexOf(r),1);closeSheet();softRender();toast('success','Excluído',r.n);});}
 });
 phone.addEventListener('input',e=>{if(e.target.id!=='lsQ')return;S.ls.q=e.target.value;const l=$('#lsList');if(l)l.innerHTML=lsRows(lsCfg());});

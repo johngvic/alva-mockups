@@ -1,13 +1,15 @@
 /* ================= Pessoas › Integração ================= */
 /* generic destructive confirmation */
-function confirmDel({title,body,label='Excluir',typed,onConfirm}){
+function confirmDel({title,body,label='Excluir',typed,why,onConfirm}){
  openDlg(`<div class="cdel"><span class="cdi">${ic('alert',20,2)}</span>${dlgHead(title,body)}</div>
   ${typed?`<label class="fld"><span class="fl">Para confirmar, digite <b>${esc(typed)}</b></span><input id="cdq" autocomplete="off"><span class="err"></span></label>`:''}
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn dang" id="cdok" ${typed?'disabled':''}>${label}</button></div>`,'sm del');
+  ${why?`<label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="cdw" rows="3" maxlength="200" placeholder="${esc(why===true?'Escreva o motivo':why)}"></textarea><span class="hint"><span id="cdwN">0</span>/200</span></label>`:''}
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn dang" id="cdok" ${typed||why?'disabled':''}>${label}</button></div>`,'sm del');
  const ok=$('#cdok');
  if(typed)$('#cdq').addEventListener('input',e=>{ok.disabled=norm(e.target.value.trim())!==norm(typed);});
- ok.addEventListener('click',()=>{ok.classList.add('busy');setTimeout(()=>{closeDlg();onConfirm();},650);});
- setTimeout(()=>(typed?$('#cdq'):$('.dlg .btn.sec'))?.focus(),80);
+ if(why)$('#cdw').addEventListener('input',e=>{ok.disabled=!e.target.value.trim();$('#cdwN').textContent=e.target.value.length;});
+ ok.addEventListener('click',()=>{const w=why?$('#cdw').value.trim():'';ok.classList.add('busy');setTimeout(()=>{closeDlg();onConfirm(w);},650);});
+ setTimeout(()=>(typed?$('#cdq'):why?$('#cdw'):$('.dlg .btn.sec'))?.focus(),80);
 }
 
 const POOL=['Aline Rocha','Bruna Tavares','Caio Almeida','Davi Monteiro','Érica Lopes','Fábio Nogueira','Gabriela Sá','Heitor Cunha','Isabela Freitas','João Vitor Reis','Karina Melo','Leonardo Paiva','Mariana Dias','Nathan Borges','Olívia Prado','Paula Serra','Rodrigo Leal','Sabrina Costa','Tiago Moraes','Úrsula Neves','Vinícius Lara','Yasmin Castro','Wesley Porto','Alice Fontes','Bernardo Vaz','Cecília Ramos','Diego Antunes','Elaine Moura','Felipe Brito','Giovana Lemos','Hugo Marins','Ingrid Sales','Júlia Arruda','Kevin Rocha','Luana Pires'];
