@@ -192,8 +192,9 @@ Object.assign(A,SEA);
 /* ---- Itens do menu da organização (Organização, Igrejas, Redes, Assinatura; S.active org-*): organização no topo, redes dentro, igrejas dentro das redes ---- */
 /* ---- Ficha da rede de igrejas (espelha a ficha da rede de casas, screens-redes.js); encontros da rede seguem na tela própria, pelo botão do cartão ---- */
 Object.assign(S,{netId:null,netTab:'geral'});
-const nxChurchRow=g=>{const L=NL(),netOf=h=>NETS.find(n=>n.id===h.rede),us=USERS.filter(u=>u.igs.includes(g.id)),n=netOf(g);return '<div class="gi g2'+(g.off?' off':'')+'"><button class="gi-open" data-a="chpOpen" data-v="'+g.id+'"><span class="dot" style="width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;flex:none">'+ic('church',16)+'</span><span class="dkt"><b>'+esc(g.n)+(g.main?' <span class="pill" title="Igreja principal: criada com a organização; não se inativa nem se exclui.">Principal</span>':'')+(g.off?' <span class="pill">Inativa</span>':'')+'</b><span>'+(n?esc(n.n):'Sem '+L.lo)+' · '+us.length+' usuários · perfil no app '+chpPct(g.id)+'%</span></span><span class="stack sm">'+us.slice(0,4).map(u=>uAv(u)).join('')+'</span><span class="gi-go">'+ic('chevR',16)+'</span></button>'
+const nxChurchRow=g=>{const L=NL(),netOf=h=>NETS.find(n=>n.id===h.rede),us=USERS.filter(u=>u.igs.includes(g.id)),n=netOf(g);return '<div class="gi g2'+(g.off?' off':'')+'"><button class="gi-open" data-a="chpOpen" data-v="'+g.id+'"><span class="dot" style="width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;flex:none">'+ic('church',16)+'</span><span class="dkt"><b>'+esc(g.n)+(g.main?' <span class="pill" title="Igreja principal: criada com a organização; não se inativa nem se exclui.">Principal</span>':'')+(g.off?' <span class="pill">Inativa · somente leitura</span>':'')+'</b><span>'+(n?esc(n.n):'Sem '+L.lo)+' · '+us.length+' usuários · perfil no app '+chpPct(g.id)+'%</span></span><span class="stack sm">'+us.slice(0,4).map(u=>uAv(u)).join('')+'</span><span class="gi-go">'+ic('chevR',16)+'</span></button>'
   +(NETS.length?'<button class="ibtn sm" data-a="gMove" data-v="'+g.id+'" aria-label="Agrupar ou mover" title="Agrupar ou mover para '+L.um+' '+L.lo+'">'+ic('arrowR',14)+'</button>':'')
+  +(g.off?'<button class="btn sec sm" data-a="roEnter" data-v="'+g.id+'">Entrar</button>':'')
   +(g.main?'':'<button class="ibtn sm" data-a="'+(g.off?'gOn':'gOff')+'" data-v="'+g.id+'" aria-label="'+(g.off?'Reativar':'Inativar')+' igreja" title="'+(g.off?'Reativar':'Inativar')+' igreja">'+ic(g.off?'check':'x',14)+'</button>')+'</div>';};
 const nxNetMenu=(n,big)=>{const L=NL();return '<div style="position:relative"><button class="ibtn'+(big?'':' sm')+'" data-a="nMenu" data-v="'+n.id+'" aria-label="'+(big?'Mais ações':'Ações')+'">'+ic('dots',big?17:15)+'</button><div class="pop" id="nPop-'+n.id+'" style="right:0;top:calc(100% + '+(big?6:4)+'px)"><button class="pi" data-a="netRen" data-v="'+n.id+'">'+ic('pen',16)+'Renomear '+L.lo+'</button><button class="pi" data-a="netSup" data-v="'+n.id+'">'+ic('users',16)+'Trocar supervisor</button><button class="pi" data-a="gAdd" data-v="'+n.id+'">'+ic('plus',16)+'Adicionar igreja</button><hr><button class="pi danger" data-a="nDel" data-v="'+n.id+'">'+ic('x',16)+'Excluir '+L.lo+'</button></div></div>';};
 const nxNetTile=(n,s)=>'<span class="htile" style="--s:'+s+'px;background:var(--tone-'+n.tone+');color:var(--tone-'+n.tone+'-ink)">'+ic('church',Math.round(s*.47),1.9)+'</span>';
@@ -281,7 +282,7 @@ Object.assign(A,{
   openDlg(dlgHead('Agrupar ou mover igreja',esc(g.n))+'<form class="fgrid one" id="gmF" novalidate><label class="fld"><span class="fl">'+L.s+'</span><span class="selw"><select name="r">'+opts.map(o=>'<option value="'+o[0]+'">'+esc(o[1])+'</option>').join('')+'</select>'+ic('updown',14)+'</span><span class="hint">Só muda o agrupamento. Membros, usuários e dados da igreja continuam os mesmos.</span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>','sm');
   $('#gmF').onsubmit=e=>{e.preventDefault();const to=e.target.elements.r.value,old=g.rede;g.rede=to;closeDlg();admRe();toast(to?g.n+' agora está em '+NETS.find(n=>n.id===to).n:g.n+' ficou sem '+L.lo,()=>{g.rede=old;admRe();});};},
  gOff:v=>{closePops();afcIgreja(IGREJAS.find(x=>x.id===v));},
- gOn:v=>{closePops();const g=IGREJAS.find(x=>x.id===v);g.off=false;admRe();toast(g.n+' reativada · os membros continuam inativos');},
+ gOn:v=>{closePops();const g=IGREJAS.find(x=>x.id===v);g.off=false;g.refunds=g.canc=null;admRe();toast(g.n+' reativada · os membros continuam inativos');},
  gAdd:v=>{closePops();gnwStart(v);}
 });
 /* dados de demonstração dos encontros do supervisor */
@@ -422,7 +423,7 @@ function afcIgDom(n){
    {t:'Pendências abertas da equipe',s:'Fechadas'},
    {t:'Devocionais em andamento e agendados',s:'Encerrados e sem lembrete diário; as leituras ficam guardadas'}]},
   {tone:'cancel',t:'Pedidos em aberto',txt:'Cancelados ou recusados',n:'',items:[
-   {t:'Integração',s:'A integração atual encerra, os pedidos são recusados e a fila é esvaziada, sem aviso'},
+   {t:'Integração',s:'As integrações em andamento são canceladas e a fila é esvaziada, sem aviso. Quem está em integração faz o cadastro de novo'},
    {t:'Vínculo e remoção de familiar'},
    {t:'Entrada em casas'},
    {t:'Servir em ministérios'},
@@ -436,17 +437,39 @@ function afcIgDom(n){
 }
 function afcIgreja(g){
  const d=afcIgDados();
- afcTela({title:`Inativar a igreja ${g.n}?`,sub:'Nada fica ativo nela: o que está em andamento é encerrado agora.',
+ afcTela({title:`Inativar a igreja ${g.n}?`,sub:'Tudo é cancelado, sem opção. Depois ela passa a ser somente leitura.',
   blocks:[
+   {tone:'info',t:'Antes de confirmar, resolva o que for seu',txt:'Depois não se altera mais nada. Quer transferir membros? Faça antes, com a igreja ativa'},
+   {tone:'cancel',t:'Eventos ativos e cultos: serão cancelados',txt:'Inscrições canceladas, inscritos avisados e o pago devolvido',n:d.ev.length+d.cultos,items:d.ev.map(afcEvItem),note:(d.cultos?afcPl(d.cultos,'data de culto futura é cancelada','datas de culto futuras são canceladas')+'. ':'')+'Pedidos de cerimônia são encerrados, salas liberadas e certificados desses eventos, revogados.'},
    {tone:'off',t:'Membros inativados',txt:'Todos os membros desta igreja. Reativar a igreja não os reativa',n:d.membros},
-   {tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Todos, com inscrições canceladas e inscritos avisados',n:d.ev.length+d.cultos,items:d.ev.map(afcEvItem),note:(d.cultos?afcPl(d.cultos,'data de culto também é cancelada','datas de culto também são canceladas')+'. ':'')+'Pedidos de cerimônia são encerrados, salas liberadas e certificados desses eventos, revogados.'},
    {tone:'cancel',t:'Turmas de Ensino canceladas',txt:'Devolução integral a quem pagou; fila de espera encerrada',n:d.tur.length,items:d.tur.map(x=>({t:x.t.n,s:afcPl(x.al,'aluno','alunos'),v:x.v?R$(x.v):'',go:()=>A.ensGoTurma(x.t.id)}))},
    {tone:'money',t:'Dinheiro a devolver',txt:'Pelo meio de pagamento; o que foi pago no balcão fica pendente no Financeiro',n:R$(d.devolver),items:[{t:'Inscrições em eventos',v:R$(d.evPago)},{t:'Matrículas do Ensino',v:R$(d.tuPago)},{t:'Pedidos pagos da Loja não retirados',s:'5 pedidos · Ana Prado, Caio Nunes e mais 3',v:R$(d.loja)}]},
-   ...(d.cxTot>0?[{tone:'info',t:'Há dinheiro em caixa: resolva',txt:'O sistema não move dinheiro entre igrejas',n:cxMoney(d.cxTot),items:d.cx.map(x=>({t:x.n,s:`Há ${cxMoney(x.c)} neste caixa, resolva`})),note:'Os caixas abertos ficam aguardando fechamento no Financeiro.'}]:[]),
+   ...(d.cxTot>0?[{tone:'info',t:'Caixas com dinheiro: você precisa resolver',txt:'O sistema não move dinheiro entre igrejas',n:cxMoney(d.cxTot),items:d.cx.map(x=>({t:x.n,s:`Há ${cxMoney(x.c)} neste caixa`})),note:'Os caixas abertos ficam aguardando fechamento no Financeiro.'}]:[]),
    ...afcIgDom(true),
    {tone:'access',t:'Perdem o acesso',txt:'Usuários desta igreja: sessões, aparelhos, convites, papéis e acessos. Quem tem acesso de organização mantém a conta',n:d.usuarios},
-   {tone:'keep',t:'Fica guardado',txt:'Só como histórico; nada é apagado',n:'',items:[{t:'Cadastros, relatórios e lançamentos já feitos'},{t:'Turmas encerradas, certificados e documentos emitidos'},{t:'Casos pastorais e disciplina, só o registro'},{t:'Doações já pagas',s:'Não são devolvidas'}]}],
-  lost:['Membros, ministérios, casas, redes e mandatos continuam inativos ao reativar','Eventos, cultos, turmas, obras e pedidos cancelados não voltam','Dinheiro devolvido não é recobrado','Os participantes das casas são desvinculados e não voltam','Cada acesso precisa ser dado de novo'],
+   {tone:'keep',t:'Fica guardado',txt:'Nada é apagado; o administrador da organização consulta tudo em somente leitura',n:'',items:[{t:'Cadastros, relatórios, caixas e lançamentos já feitos'},{t:'Turmas encerradas, certificados e documentos emitidos'},{t:'Casos pastorais e disciplina, só o registro'},{t:'Doações já pagas',s:'Não são devolvidas'}]}],
+  lost:['Membros, ministérios, casas, redes e mandatos continuam inativos ao reativar','Quem está em integração fica fora e faz o cadastro de novo','Eventos, cultos, turmas, obras e pedidos cancelados não voltam','Dinheiro devolvido não é recobrado','Os participantes das casas são desvinculados e não voltam','Cada acesso precisa ser dado de novo'],
   ok:()=>d.devolver?`Inativar e devolver ${R$(d.devolver)}`:'Inativar igreja',
-  onOk:()=>{g.off=true;admRe();toast(`${g.n} inativada`);}});
+  onOk:()=>{const pg=d.ev.flatMap(e=>fesPagos(e).map(p=>({...p,o:e.t}))),falhou=pg.find(p=>p.prov);
+   g.off=true;g.cx=d.cx;g.cxTot=d.cxTot;g.canc=d.ev.length+d.cultos;
+   g.refunds=[...(falhou?[{n:falhou.n,o:falhou.o,v:falhou.v,st:'Falhou'}]:[]),...pg.filter(p=>!p.prov).slice(0,5).map(p=>({n:p.n,o:p.o,v:p.v,st:'Pendente'})),{n:'Ana Prado',o:'Loja · pedido não retirado, pago no balcão',v:62,st:'Pendente'}];
+   admRe();toast(`${g.n} inativada: agora é somente leitura`);}});
 }
+
+/* ===== Igreja inativada em somente leitura (TEN-WEB-02.07): o administrador da organização entra, vê tudo e não escreve nada ===== */
+const roChurch=()=>IGREJAS.find(x=>x.id===S.ro.id);
+const roBar=()=>`<div class="platbar" role="status">${ic('lock',15)}<span><b>Igreja inativa: somente leitura</b> · ${esc(S.ro.n)}</span><button class="btn sec sm" data-a="roExit">${ic('chevL',14,2)}Sair da igreja</button></div>`;
+const roRow=(t,s)=>`<div class="afc-pk ro-row"><span class="afc-it"><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`;
+const roCard=(t,sub,body)=>`<section class="card pc rise"><div class="sh"><div><h2>${t}</h2><p class="who" style="margin:4px 0 0">${sub}</p></div></div><div class="ro-list">${body}</div></section>`;
+function roHome(){
+ const g=roChurch(),ref=g.refunds||[],cx=g.cx||[],left=MEMBERS.filter(m=>m.st==='integrado').length;
+ return `<header class="ph rise"><div><p class="eb">Igreja inativa</p><h1>${esc(g.n)}</h1><p class="lede">Tudo pode ser consultado pelo menu. Nada se cria, edita, exclui ou transfere.</p></div></header>
+ <section class="card kpis4 rise" style="--d:1"><div class="k4"><span class="kl">Membros inativos</span><span class="kv">${left}</span><span class="kd">só consulta</span></div><div class="k4"><span class="kl">Eventos e cultos cancelados</span><span class="kv">${g.canc||0}</span><span class="kd">na inativação</span></div><div class="k4"><span class="kl">Devoluções em aberto</span><span class="kv">${ref.length}</span><span class="kd">pendentes ou que falharam</span></div><div class="k4"><span class="kl">Em caixa</span><span class="kv">${cxMoney(g.cxTot||0)}</span><span class="kd">não muda de igreja</span></div></section>`
+  +roCard('Membros inativos','Para transferir quem ficou, reative a igreja.',`<button class="btn sec" data-a="nav" data-v="membros">Ver membros</button>`)
+  +roCard('Devoluções pendentes ou que falharam','Para marcar como devolvido, reative a igreja.',ref.map(r=>roRow(r.n,r.o+' · '+R$(r.v)+' · '+r.st)).join('')||'<p class="who" style="margin:0">Nada em aberto.</p>')
+  +roCard('Caixas com saldo','Só consulta: o sistema não move dinheiro entre igrejas.',cx.map(x=>roRow(x.n,cxMoney(x.c))).join('')||'<p class="who" style="margin:0">Nenhum caixa com saldo.</p>');
+}
+Object.assign(A,{
+ roEnter:v=>{closePops();const g=IGREJAS.find(x=>x.id===v);S.ro={id:g.id,n:g.n,back:{plat:S.plat,scope:S.scope,platFrom:S.platFrom,active:S.active}};S.plat=false;S.platFrom=false;S.chp=null;S.netId=null;S.seK=null;S.member=null;S.active='hoje';S.animated=false;render();window.scrollTo({top:0});},
+ roExit:()=>{const b=S.ro.back;closeDlg(true);S.ro=null;S.plat=b.plat;S.scope=b.scope;S.platFrom=b.platFrom;S.active=b.active;S.member=null;S.animated=false;render();window.scrollTo({top:0});}
+});

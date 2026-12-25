@@ -172,3 +172,15 @@ function afcTela(o){
  paint();
 }
 const afcPl=(n,um,varios)=>`${n} ${n===1?um:varios}`;
+
+/* ===== Igreja inativada: somente leitura (TEN-WEB-02.07). Some com os botões que escrevem e barra clique e envio ===== */
+const RO_WRITE=/^(\+\s*)?(novo|nova|adicionar|criar|editar|excluir|inativar|reativar|salvar|cancelar|lançar|registrar|aprovar|recusar|enviar|publicar|gerar(?! (pdf|csv|relatório))|agendar|importar|convidar|remover|vincular|desvincular|alterar|trocar|marcar|pagar|receber|encerrar|transferir|confirmar|duplicar|renovar|reenviar|revogar|suspender|devolver|definir|configurar|gerenciar|mover|agrupar|ocultar|ativar|liberar|atribuir|escalar|inscrever|matricular|estornar|conferir|conciliar|emprestar|reservar|solicitar|resolver|ignorar|mesclar|iniciar|concluir|fechar caixa|abrir caixa|dar baixa|ajustar|distribuir|vender|retirar|anexar|felicitar|lembrar|ações|mais ações|entregar|pausar|desativar|habilitar|desabilitar|emitir|assinar|restaurar)(?![\wÀ-ú])/i;
+const RO_ACT=/^(del|add|edit|new)[A-Z]|(Del|Add|Edit|New|Save|Off|On)$/;
+const RO_SEL='button,.btn,[role="switch"],input[type="submit"]';
+function roBlocked(el){const a=el.dataset.a||'';if(/^(closeDlg|closeTop|roExit)$/.test(a))return false;if(RO_ACT.test(a))return true;
+ return el.matches(RO_SEL)&&[el.textContent,el.getAttribute('aria-label'),el.getAttribute('title')].some(t=>!!t&&RO_WRITE.test(t.trim()));}
+function roApply(){if(!S.ro)return;$$('#main,.dlgw').forEach(r=>{$$(RO_SEL,r).forEach(b=>{if(roBlocked(b))b.classList.add('ro-hide');});$$('input[type="checkbox"],input[type="radio"]',r).forEach(i=>{i.disabled=true;});$$('[draggable="true"]',r).forEach(x=>{x.draggable=false;});});}
+const roStop=e=>{e.preventDefault();e.stopPropagation();toast('Igreja inativa: somente leitura');};
+document.addEventListener('click',e=>{if(!S.ro||!e.target.closest)return;const b=e.target.closest(RO_SEL+',[data-a]');if(b&&!b.closest('#side,#topbar')&&roBlocked(b))roStop(e);},true);
+document.addEventListener('submit',e=>{if(S.ro)roStop(e);},true);
+new MutationObserver(()=>{if(S.ro)requestAnimationFrame(roApply);}).observe(document.body,{childList:true,subtree:true});

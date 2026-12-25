@@ -88,6 +88,13 @@ function members(){
   <div id="mrows">${rows()}</div>
  </section>`;
 }
+/* Igreja inativada (somente leitura): os membros estão inativos; só a transferência escreve */
+function roMembers(){
+ const n=MEMBERS.filter(m=>m.st==='integrado').length;
+ const line=m=>`<div class="afc-pk ro-row"><button class="lnk afc-it" data-a="open" data-v="${m.id}"><b>${esc(m.n)}</b><small>${esc(m.e)}</small></button><span class="pill">${m.st==='integrado'?'Inativo':m.st==='recusado'?ST.recusado.l:'Integração cancelada'}</span></div>`;
+ return `<header class="ph rise"><div><p class="eb">Pessoas</p><h1>Membros</h1><p class="lede">${n} inativos nesta igreja. Para transferir, reative a igreja.</p></div></header>
+ <section class="card pc rise" style="--d:1"><div class="ro-list">${MEMBERS.map(line).join('')}</div></section>`;
+}
 function rows(){
  const list=sorted(filtered());
  const th=(k,l)=>`<button class="th ${S.sort.k===k?'on':''}" data-a="sort" data-v="${k}">${l}${S.sort.k===k?`<span class="sd ${S.sort.d<0?'dn':''}">${ic('chevR',12,2.4)}</span>`:''}</button>`;
@@ -325,4 +332,3 @@ function dupDlg(ps){const [a,c]=ps[S.dupI];
    <dl>${rowsC.map(r=>{const same=val(a,r[1])===val(c,r[1]);return `<div class="${same?'':'diff'}"><dt>${r[0]}</dt><dd>${esc(val(m,r[1]))}</dd></div>`;}).join('')}</dl></label>`).join('')}</div>
   <p class="who" style="margin:12px 0 0">Os campos marcados são diferentes. Ignorar tira o par desta lista e mantém os dois cadastros como estão.</p>
   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="notDup">Ignorar</button></div>`,'lg');}
-

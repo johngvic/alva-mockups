@@ -802,7 +802,7 @@ const CPA={
  netRen:v=>{closePops();const n=NETS.find(x=>x.id===v);openDlg(`${dlgHead('Renomear rede','O nome aparece no seletor de igrejas e no painel.')}<form class="fgrid one" id="nrF" novalidate><label class="fld"><span class="fl">Nome da rede</span><input name="v" value="${esc(n.n)}" maxlength="40" autocomplete="off"><span class="err"></span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit" disabled>Salvar</button></div></form>`,'sm');
   const f=$('#nrF'),i=f.querySelector('input'),sb=f.querySelector('[type=submit]');setTimeout(()=>i.select(),80);i.addEventListener('input',()=>{i.closest('.fld').classList.remove('bad');sb.disabled=i.value.trim()===n.n;});
   f.addEventListener('submit',e=>{e.preventDefault();const x=i.value.trim();if(!x){i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent='Dê um nome para a rede';i.focus();return;}if(NETS.some(o=>o!==n&&norm(o.n)===norm(x))){i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent='Já existe uma rede com esse nome';i.focus();return;}const old=n.n;busy(sb,500,'Salvo',()=>{n.n=x;closeDlg();chpRe();toast(`Rede renomeada para ${x}`,()=>{n.n=old;chpRe();});});});},
- chpOpen:v=>{if(S.platformRole==='SuperOperator'||S.platformRole==='SuperAdmin'){chpJustify(v);return;}chpDoOpen(v);},
+ chpOpen:v=>{if((IGREJAS.find(x=>x.id===v)||{}).off){A.roEnter(v);return;}if(S.platformRole==='SuperOperator'||S.platformRole==='SuperAdmin'){chpJustify(v);return;}chpDoOpen(v);},
  chpBack:()=>{S.chp=null;S.chpEd=null;render();window.scrollTo({top:0});},
  chpTab:v=>{S.chpTab=v;S.chpEd=null;S.chpPv=null;chpRe();},
  chpGo:v=>{const [t,k]=v.split('|');S.chpTab=t;S.chpEd=k;S.chpPv=null;render();const s=$('#chs-'+k);if(s){const y=s.getBoundingClientRect().top+window.scrollY-90;window.scrollTo({top:y,behavior:'smooth'});}},
@@ -859,12 +859,13 @@ function afcOrg(o){
  if(o.id==='o1'){const d=afcIgDados();L=[{n:'Alva Sede — Centro',m:d.membros,u:d.usuarios,ev:d.ev.length,v:d.devolver,c:d.cxTot/100},{n:'Alva Zona Norte',m:148,u:9,ev:3,v:2180,c:540},{n:'Alva Campinas',m:96,u:6,ev:1,v:720,c:210}];}
  else L=Array.from({length:o.ch},(_,i)=>({n:i?`Congregação ${i+1}`:'Igreja sede',m:180-i*22,u:11-Math.min(i,6),ev:3-Math.min(i,2),v:1450-i*190,c:600-i*85}));
  const tot=k=>L.reduce((a,x)=>a+x[k],0);
- afcTela({title:`Inativar a organização ${o.n}?`,sub:`${afcPl(L.length,'igreja será inativada','igrejas serão inativadas')}. Ninguém da organização consegue entrar depois.`,
+ afcTela({title:`Inativar a organização ${o.n}?`,sub:`${afcPl(L.length,'igreja será inativada','igrejas serão inativadas')}. Tudo é cancelado, sem opção. Ninguém da organização consegue entrar depois.`,
   blocks:[
+   {tone:'info',t:'Antes de confirmar, resolva o que for seu',txt:'Depois não se altera mais nada. Membro que vai para outra igreja: transfira antes, com a igreja ativa'},
    {tone:'off',t:'Igrejas inativadas',txt:'Cada uma com os mesmos efeitos de inativar uma igreja',n:L.length,items:L.map(x=>({t:x.n,s:`${afcPl(x.ev,'evento futuro','eventos futuros')} · ${x.m} membros`,v:R$(x.v)}))},
    {tone:'off',t:'Redes de igrejas inativadas',txt:'As redes da organização',n:o.id==='o1'?NETS.length:''},
    {tone:'off',t:'Membros inativados',txt:'Em todas as igrejas. Reativar a organização não os reativa',n:tot('m')},
-   {tone:'cancel',t:'Eventos, cultos e turmas futuros cancelados',txt:'Em cada igreja, sem opção de manter',n:tot('ev'),items:[{t:'Eventos futuros com inscrição',v:String(tot('ev'))},{t:'Turmas de Ensino não encerradas'},{t:'Pedidos de cerimônia, salas e certificados desses eventos',s:'Encerrados, liberadas e revogados'},{t:'Inscritos, alunos e compradores avisados'}]},
+   {tone:'cancel',t:'Eventos, cultos e turmas futuros cancelados',txt:'Em cada igreja, todos',n:tot('ev'),items:[{t:'Eventos futuros com inscrição',v:String(tot('ev'))},{t:'Turmas de Ensino não encerradas'},{t:'Pedidos de cerimônia, salas e certificados desses eventos',s:'Encerrados, liberadas e revogados'},{t:'Inscritos, alunos e compradores avisados'}]},
    {tone:'money',t:'Dinheiro a devolver aos compradores',txt:'Inscrições, matrículas e pedidos pagos',n:R$(tot('v')),items:L.map(x=>({t:x.n,v:R$(x.v)}))},
    {tone:'info',t:'Há dinheiro em caixa: resolva',txt:'O sistema não move dinheiro entre igrejas nem da organização',n:R$(tot('c')),items:L.map(x=>({t:x.n,s:`Há ${R$(x.c)} nos caixas, resolva`})),note:'Os caixas abertos ficam aguardando fechamento no Financeiro.'},
    ...afcIgDom(false),
