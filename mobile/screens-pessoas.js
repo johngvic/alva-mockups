@@ -207,9 +207,9 @@ function cuDiscMk(i,n,disc,rit,days,base,paused){
  const stOf=()=>r.paused?'pa':cuDays(r.lastISO)>CU_RIT[r.rit]?'at':'em';
  Object.defineProperties(r,{
   st:{get:stOf,set(){},enumerable:true},
-  s:{get(){return 'Discipulado por '+r.disc+' · '+(r.paused?'pausado':'último contato '+cuAgo(cuDays(r.lastISO)));},enumerable:true},
+  s:{get(){return (r.disc?'Discipulado por '+r.disc:'Sem discipulador')+' · '+(r.paused?'pausado':'último contato '+cuAgo(cuDays(r.lastISO)));},enumerable:true},
   d:{get(){const dias=cuDays(r.lastISO),resto=CU_RIT[r.rit]-dias;
-   return [['Discipulador',r.disc],['Ritmo',r.rit],['Último contato',cuAgo(dias)],r.paused?['Situação','Pausado']:resto>=0?['Próximo contato','em até '+resto+(resto===1?' dia':' dias')]:['Atraso','há '+(-resto)+(-resto===1?' dia':' dias')],['Na base',r.base+(r.base===1?' pessoa':' pessoas')],...mtgNextRow(r),['Telefone',r.tel]];},enumerable:true}});
+   return [['Discipulador',r.disc||'Sem discipulador'],['Ritmo',r.rit],['Último contato',cuAgo(dias)],r.paused?['Situação','Pausado']:resto>=0?['Próximo contato','em até '+resto+(resto===1?' dia':' dias')]:['Atraso','há '+(-resto)+(-resto===1?' dia':' dias')],['Na base',r.base+(r.base===1?' pessoa':' pessoas')],...mtgNextRow(r),['Telefone',r.tel]];},enumerable:true}});
  return r;}
 const CU_DISC=[cuDiscMk(0,'Gabriel Souza','Rafael Pereira','Quinzenal',5,0),cuDiscMk(1,'Isabela Rocha','Ana Costa','Semanal',9,2),cuDiscMk(2,'Fernanda Lima','Marcos Lima','Quinzenal',30,1,true),cuDiscMk(3,'Henrique Dias','Rafael Pereira','Quinzenal',20,0),cuDiscMk(4,'Larissa Melo','Juliana Reis','Semanal',3,3)];
 {const o={at:0,em:1,pa:2};Object.defineProperty(LSD.cuidado['Discipulado'],'rows',{configurable:true,enumerable:true,get:()=>CU_DISC.slice().sort((a,b)=>o[a.st]-o[b.st]||cuDays(b.lastISO)-cuDays(a.lastISO))});}

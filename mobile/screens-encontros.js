@@ -14,7 +14,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t&&t.dataset&&t.datase
 const mtgNeed=k=>k==='disc'||k==='caso';/* conteúdo tratado obrigatório */
 const mtgList=r=>r.mtgs||(r.mtgs=[]);
 const mtgMk=o=>Object.assign({id:'mt'+(++_mtgId),st:'ag',date:'',time:'19:00',mode:'Presencial',where:'',desc:'',content:'',att:null,inv:null,resp:null,why:''},o);
-const mtgPpl=(k,r,m)=>k==='rede'?m.inv.slice():k==='casa'?r.ppl.map(p=>p.n):k==='disc'?[r.n,r.disc]:[r.who,r.resp||'Responsável'];
+const mtgPpl=(k,r,m)=>k==='rede'?m.inv.slice():k==='casa'?r.ppl.map(p=>p.n):k==='disc'?[r.n,r.disc].filter(Boolean):[r.who,r.resp||'Responsável'];
 const mtgNext=r=>mtgList(r).filter(m=>m.st==='ag'&&m.date>=cuToday()).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
 const mtgDone=r=>mtgList(r).filter(m=>m.st==='re');
 const mtgLast=r=>{const l=mtgDone(r).map(m=>m.date).sort();return l.length?l[l.length-1]:'';};
@@ -141,8 +141,8 @@ const cmCasasOf=r=>r.casas.map(id=>CM_CASAS.find(c=>c.id===id)).filter(Boolean);
 function cmRedeLeaders(r){return [...new Set(cmCasasOf(r).flatMap(c=>c.leaders))];}
 function cmRedePpl(r){return [...new Set(cmCasasOf(r).flatMap(c=>c.ppl.map(p=>p.n)))];}
 CM_REDES.forEach(r=>{Object.defineProperties(r,{
- s:{get(){const c=cmCasasOf(r);return 'Supervisão de '+r.sup+' · '+c.length+(c.length===1?' casa':' casas')+' · '+cmRedePpl(r).length+' pessoas';},enumerable:true},
- d:{get(){return [['Supervisor',r.sup],['Telefone',r.tel],['Casas',cmCasasOf(r).map(c=>c.n).join(', ')||'Nenhuma'],['Pessoas',String(cmRedePpl(r).length)],...mtgNextRow(r)];},enumerable:true}});});
+ s:{get(){const c=cmCasasOf(r);return (r.sup?'Supervisão de '+r.sup:'Sem supervisor')+' · '+c.length+(c.length===1?' casa':' casas')+' · '+cmRedePpl(r).length+' pessoas';},enumerable:true},
+ d:{get(){return [['Supervisor',r.sup||'Sem supervisor'],['Telefone',r.tel],['Casas',cmCasasOf(r).map(c=>c.n).join(', ')||'Nenhuma'],['Pessoas',String(cmRedePpl(r).length)],...mtgNextRow(r)];},enumerable:true}});});
 /* ministérios */
 const CM_TIMES={m8:[['Banda','Davi Melo',8],['Vocal','Bia Melo',9],['Técnica','Rafael Pereira',7]],m4:[['Balcão','Juliana Reis',10],['Cozinha','Célia Nunes',8]],m1:[['Banda jovem','Davi Melo',12],['Recepção','Bia Melo',10]]};
 const CM_MINS=[...MINIS.map((m,i)=>{const lider=m.lead;const r={id:'mn'+m.id,n:m.t,lead:lider,total:m.n,desc:m.d,when:m.when,need:m.need,st:'at',tel:cmTel(30+i),times:CM_TIMES[m.id]||[['Equipe geral',lider,m.n]],ppl:[{n:lider,role:'Líder'},...CM_PO.slice(i,i+Math.min(9,Math.max(0,m.n-1))).map((n,j)=>({n,role:'Membro'}))]};return r;}),
@@ -209,7 +209,7 @@ function cmoRedeAfc(r){const casas=cmCasasOf(r).filter(c=>c.st==='at'),fut=cmoFu
  afcTela({title:`Inativar ${r.n}?`,sub:'A rede sai da lista ativa.',
   blocks:[{tone:'cancel',t:'Encontros da rede cancelados',txt:'Os líderes convidados são avisados',n:fut.length,items:fut.map(m=>({t:'Encontro de supervisão',s:cuFmt(m.date)}))},
    {tone:'cancel',t:'Mensagens agendadas pelo supervisor na rede',txt:'São canceladas'},
-   {tone:'access',t:'Perde acesso à rede',txt:r.sup+': visão e gestão da rede'},
+   {tone:'access',t:'Perde acesso à rede',txt:r.sup?r.sup+': visão e gestão da rede':'A rede está sem supervisor'},
    {when:'off',tone:'off',t:'Casas inativadas',txt:'Saem da lista ativa e da busca pública',n:casas.length,items:li},
    {when:'off',tone:'cancel',t:'Encontros futuros das casas cancelados',txt:'Quem participa recebe um único aviso por casa',n:futC.length,items:futC},
    {when:'off',tone:'access',t:'Participantes desvinculados das casas',txt:'Líderes e anfitriões continuam; reativar não traz ninguém de volta',n:saem.length,items:saem},
@@ -222,7 +222,7 @@ function cmoRedeAfc(r){const casas=cmCasasOf(r).filter(c=>c.st==='at'),fut=cmoFu
 const CMO_MOD={Cafeteria:'a Cafeteria',Zeladoria:'a Zeladoria',Infantil:'o Kids'};
 function cmoMinAfc(r){const evs=AGE.filter(e=>e.min===r.n&&e.st!=='ca'&&(!e.date||e.date>=cuToday()||e.rec)),pagos=evs.filter(e=>AGR.some(x=>x.ev===e.id&&x.pay==='pg'&&x.st!=='ca')),
   meets=cmoFut(r),scl=SCL.filter(s=>s.min===r.n&&s.st!=='ca'&&s.dates.some(d=>d.date>=cuToday())),saldo=cxOf(r.n).filter(c=>c.st==='ab').reduce((a,c)=>a+cxTot(c).avail,0);
- const blocked=CMO_MOD[r.n]?{t:'Antes, troque o ministério responsável por '+CMO_MOD[r.n],txt:'Um ministério que responde por um módulo não pode ser inativado. A troca é feita na web (Configurações › Módulos e ministérios).'}
+ const blocked=CMO_MOD[r.n]?{t:'Antes, troque o ministério responsável por '+CMO_MOD[r.n],txt:'Um ministério que responde por um módulo não pode ser inativado. A troca é feita em Usuários › Módulos e ministérios.'}
   :pagos.length?{t:cmoPl(pagos.length,'evento futuro com inscrição paga','eventos futuros com inscrição paga'),txt:'Cancele o evento (o que devolve o dinheiro) antes de inativar. Nada é alterado enquanto isso.'}:null;
  afcTela({title:`Inativar o Ministério de ${r.n}?`,sub:'Ele sai do app, das escalas e da agenda.',blocked,
   blocks:[{tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Salas liberadas, inscrições canceladas e inscritos avisados',n:evs.length,items:evs.map(e=>({t:e.n,s:e.st==='tt'?'Previsão':cuFmt(e.date)}))},

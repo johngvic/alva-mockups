@@ -96,7 +96,8 @@ phone.addEventListener('input',e=>{if(e.target.id!=='finEstQ')return;S.est.q=e.t
 LSD.financeiro['Estornos']={custom:finEstBody};
 
 /* ---- Administração (Tiago, 08/11/2026): usuário Ativo, Convidado ou Suspenso; um papel por pessoa (ADR-0012) e nível por módulo.
- * Criar papéis e o acesso de organização ficam na web (segurança). No app: suspender e reativar o acesso (Administrar) e revogar ou restabelecer um visitante. ---- */
+ * Criar papéis e o acesso de organização ficam na web (segurança). No app, igual à web aprovada em 25/12/2026: abas Pessoas, Acesso por módulo, Acesso por função e Módulos e ministérios;
+ * suspender, reativar e revogar o acesso (Administrar). Acesso dado pela organização não se revoga na igreja e ninguém revoga a si mesmo. ---- */
 const ALV=['Nenhum','Ver','Editar','Admin'],AMODS=GMODS.filter(m=>m[0]!=='admin');
 /* Modelo de acesso (proposta em validação, 25/12/2026): o papel é uma lista de módulos criada na organização; o nível (Ver, Editar, Admin) é da pessoa, com ajuste por módulo e módulo avulso. Administrador tem tudo */
 const AROLE_MODS={Administrador:AMODS.map(m=>m[0]),Pastor:['pessoas','comunidade','ministerios','cuidado','agenda','conteudo'],Tesoureiro:['financeiro'],'Recepção':['pessoas','agenda','espacos'],'Comunicação':['agenda','conteudo','comunicacao'],'Apoio administrativo':['pessoas','agenda','espacos'],'Cantina e loja':['almox','cafe','rest','shop','social']};
@@ -105,14 +106,17 @@ const admMk=(n,role,lv,adj,extra,st,last,org)=>({id:'au'+(++_admN),n,role,lv,adj
 let _admN=0;
 const ADMU=[admMk('Carlos Andrade',ADM_ALL,3,{},{},'at','hoje',1),admMk('Rafael Pereira',ADM_ALL,3,{},{},'at','hoje'),admMk('Marcos Lima','Pastor',2,{cuidado:3},{},'at','ontem'),admMk('Giovanna Martins','Cantina e loja',2,{cafe:3},{},'at','há 3 dias'),admMk('Ana Costa','Apoio administrativo',2,{},{kids:2},'at','ontem'),admMk('Patrícia Oliveira','Recepção',2,{},{secretaria:3,financeiro:1},'at','hoje'),admMk('Davi Melo','Comunicação',1,{},{},'at','há 5 dias'),admMk('Elisa Moura','Recepção',2,{},{},'cv','nunca'),admMk('Josias Ferreira','Apoio administrativo',2,{},{zeladoria:2},'su','há 40 dias')];
 const admInRole=(u,m)=>(AROLE_MODS[u.role]||[]).includes(m);
-const admLvOf=(u,m)=>u.role===ADM_ALL?3:admInRole(u,m)?(u.adj[m]||u.extra[m]||u.lv):(u.extra[m]||0);
-const admSetLv=(u,m,v)=>{if(!admInRole(u,m)){if(v)u.extra[m]=v;else delete u.extra[m];return;}delete u.extra[m];if(!v||v===u.lv)delete u.adj[m];else u.adj[m]=v;};
+/* off = módulos do papel revogados só para esta pessoa (o papel não muda) */
+const admLvOf=(u,m)=>u.role===ADM_ALL?3:admInRole(u,m)?((u.off||{})[m]&&!u.extra[m]?0:u.adj[m]||u.extra[m]||u.lv):(u.extra[m]||0);
+const admSetLv=(u,m,v)=>{if(!admInRole(u,m)){if(v)u.extra[m]=v;else delete u.extra[m];return;}if(u.off)delete u.off[m];delete u.extra[m];if(!v||v===u.lv)delete u.adj[m];else u.adj[m]=v;};
 const admSrc=(u,m)=>u.role===ADM_ALL?'do papel':!admInRole(u,m)?'fora do papel':admLvOf(u,m)!==u.lv?'ajustado':'do papel';
 const admSync=()=>ADMU.forEach(u=>{const k=AMODS.filter(m=>admLvOf(u,m[0])>0).length;u.s=u.role+(u.role===ADM_ALL?' · todos os módulos':' · '+ALV[u.lv]+' · '+k+(k===1?' módulo':' módulos'))+' · último acesso '+u.last;u.d=[['Papel',u.role],['Último acesso',u.last]];});
 admSync();LSD.admin['Usuários e permissões'].rows=ADMU;
 LSD.admin['Usuários e permissões'].newFlow=()=>admNewSheet();
 Object.defineProperty(GPEND,'admin',{configurable:true,enumerable:true,get:()=>[['Convites de acesso pendentes',ADMU.filter(u=>u.st==='cv').length]].filter(x=>x[1]>0)});
-S.am={uid:''};
+S.am={uid:'',tab:'pessoas',f:'todos',rv:new Set()};
+const admMe=n=>!!S.user&&n===S.user.name;
+const admCanRv=u=>can('admin','aprovar')&&!u.org&&!admMe(u.n);
 const admCan=u=>can('admin','editar')&&!u.org&&u.st!=='su';
 const admLvlRows=u=>AMODS.filter(m=>admLvOf(u,m[0])>0).map(m=>{const l=admLvOf(u,m[0]),ed=admCan(u)&&u.role!==ADM_ALL,src=admSrc(u,m[0]);return `<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${m[1]}</span><span class="vs">${src}</span></span>${ed&&src==='fora do papel'?`<button class="link" data-a="admDrop" data-v="${u.id}|${m[0]}" aria-label="Tirar ${m[1]}">Tirar</button>`:''}${ed?`<button class="vlv l${l}" data-a="admLvl" data-v="${u.id}|${m[0]}">${ALV[l]}</button>`:vsTag('info',ALV[l])}</div>`;}).join('');
 function admBody(u){const ed=admCan(u),adm=u.role===ADM_ALL,rest=AMODS.filter(m=>!admLvOf(u,m[0]));
@@ -125,10 +129,11 @@ function admNewSheet(){S.am.nv={role:'Recepção',lv:'2'};
   <div class="field"><label>Papel</label>${vsChips('admNvRole',S.am.nv.role,AROLES.map(x=>[x,x]))}</div><div class="field"><label>Nível</label>${vsChips('admNvLv',S.am.nv.lv,[['1','Ver'],['2','Editar'],['3','Admin']])}</div>
   <div class="otpmsg" id="adEr" role="alert" style="min-height:0"></div><div class="stack g3"><button type="button" class="btn primary block" id="adGo">Enviar convite</button><button type="button" class="tlink" data-a="closeSheet">Voltar</button></div></div>`,sh=>$('#adGo',sh).addEventListener('click',()=>{const n=cuVal(sh,'adN'),e=cuVal(sh,'adE');
   if(!n||!/^\S+@\S+\.\S+$/.test(e)){$('#adEr',sh).textContent='Preencha o nome e um e-mail válido.';return;}
-  ADMU.unshift(admMk(n,S.am.nv.role,+S.am.nv.lv,{},{},'cv','nunca'));admSync();closeSheet().then(()=>{softRender();toast('success','Convite enviado',n);});}));}
+  S.am.rv.delete(n);ADMU.unshift(admMk(n,S.am.nv.role,+S.am.nv.lv,{},{},'cv','nunca'));admSync();closeSheet().then(()=>{softRender();toast('success','Convite enviado',n);});}));}
 function admUserSheet(id){const u=ADMU.find(x=>x.id===id),adm=can('admin','aprovar'),b=[];
- if(adm&&u.role!==ADM_ALL&&u.st==='at')b.push(`<button class="btn danger md block" data-a="admSusp" data-v="${id}">Suspender o acesso</button>`);
- if(adm&&u.st==='su')b.push(`<button class="btn primary md block" data-a="admReat" data-v="${id}">Reativar o acesso</button>`);
+ if(adm&&u.role!==ADM_ALL&&u.st==='at')b.push(`<button class="btn outline md block" data-a="admSusp" data-v="${id}">Suspender acesso</button>`);
+ if(adm&&u.st==='su')b.push(`<button class="btn primary md block" data-a="admReat" data-v="${id}">Reativar acesso</button>`);
+ if(admCanRv(u))b.push(`<button class="btn danger md block" data-a="admRevoke" data-v="${id}">Revogar acesso nesta igreja</button>`);
  sheet(`<div class="stack g5"><div class="row g3" style="align-items:center">${pavM(u.n,'ceu','lg')}<div class="grow stack" style="gap:4px;align-items:flex-start"><h3 class="t2">${esc(u.n)}</h3>${vsTag({at:'ok',cv:'warning',su:'danger'}[u.st],{at:'Ativo',cv:'Convidado',su:'Suspenso'}[u.st])}</div></div>
  <p class="vs">Último acesso: ${u.last}</p><div class="stack g5" id="admBody"></div>
  <div class="stack g3">${b.join('')}<button class="tlink" data-a="closeSheet">Concluir</button></div></div>`);S.am.uid=u.id;admPaint(u);}
@@ -138,14 +143,83 @@ function admAccSheet(){const m=gMod(S.gmod);
 Object.assign(A,{
  admSusp:id=>{const u=ADMU.find(x=>x.id===id);vsConfirm('Suspender o acesso de '+esc(u.n.split(' ')[0])+'?',esc(u.n)+' deixa de entrar no sistema agora. Dá para reativar depois.','Suspender',()=>{u.st='su';admSync();closeSheet().then(()=>{softRender();toast('info','Acesso suspenso',u.n);});});},
  admReat:id=>{const u=ADMU.find(x=>x.id===id);u.st='at';admSync();closeSheet().then(()=>{softRender();toast('success','Acesso reativado',u.n);});},
- admRole:r=>{const u=admU();u.role=r;u.adj={};u.extra={};admPaint(u);},
+ admRole:r=>{const u=admU();u.role=r;u.adj={};u.extra={};u.off={};admPaint(u);},
  admBase:v=>{const u=admU();u.lv=+v;u.adj={};admPaint(u);},
  admLvl:v=>{const [id,m]=v.split('|'),u=ADMU.find(x=>x.id===id);admSetLv(u,m,admLvOf(u,m)%3+1);admPaint(u);},
  admDrop:v=>{const [id,m]=v.split('|'),u=ADMU.find(x=>x.id===id);delete u.extra[m];admPaint(u);},
  admMore:id=>{const u=ADMU.find(x=>x.id===id);sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar módulo</h3><p class="callout">${esc(u.n)} · entra no nível ${ALV[u.lv]}.</p></div><div class="vl">${AMODS.filter(m=>!admLvOf(u,m[0])).map(m=>`<button class="vr tap" data-a="admAddMod" data-v="${id}|${m[0]}"><span class="grow vn">${m[1]}</span><span class="vs">Adicionar</span></button>`).join('')}</div><button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);},
- admAddMod:v=>{const [id,m]=v.split('|'),u=ADMU.find(x=>x.id===id);u.extra[m]=u.lv;admSync();admUserSheet(id);},
+ admAddMod:v=>{const [id,m]=v.split('|'),u=ADMU.find(x=>x.id===id);admSetLv(u,m,u.lv);admSync();admUserSheet(id);},
  admNvRole:v=>{S.am.nv.role=v;$$('.sheet [data-a=admNvRole]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));},
  admNvLv:v=>{S.am.nv.lv=v;$$('.sheet [data-a=admNvLv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));},
  admLvlM:id=>{const m=S.gmod,u=ADMU.find(x=>x.id===id),r=admInRole(u,m);admSetLv(u,m,r?admLvOf(u,m)%3+1:(admLvOf(u,m)+1)%4);admSync();admAccSheet();},
  gAcc:()=>admAccSheet(),finExp:()=>toast('success','Arquivo gerado','Os lançamentos aprovados do mês foram enviados para o seu e-mail.'),finPdf:y=>toast('success','Informe '+y+' gerado','O PDF foi enviado para o seu e-mail.')
+});
+
+/* ---------- Usuários: as quatro abas, no lugar da lista comum ---------- */
+const admStT={at:['ok','Ativo'],cv:['warning','Convidado'],su:['danger','Suspenso']};
+const admRow=(n,sub,tag,id)=>`<${id?`button class="vr tap" data-a="lsOpen" data-v="${id}"`:'div class="vr"'}>${pavM(n,'ceu')}<span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(n)}</span><span class="vs">${esc(sub)}</span></span>${tag||''}</${id?'button':'div'}>`;
+const admActs=b=>b?`<div class="adm-acts">${b}</div>`:'';
+const admNone=(t,s)=>`<div class="vr"><span class="grow stack" style="gap:2px"><span class="vn">${t}</span>${s?`<span class="vs">${s}</span>`:''}</span></div>`;
+
+function admTabPeople(){const f=S.am.f,n=k=>ADMU.filter(u=>k==='todos'||u.st===k).length,l=ADMU.filter(u=>f==='todos'||u.st===f);
+ return `${pgHead(ADMU.length+' pessoas',vsAdd('admin','lsNew','Convidar usuário'))}${fndBox('admPpl','Buscar nome ou papel')}${vsChips('admF',f,[['todos','Todos',n('todos')],['at','Ativos',n('at')],['cv','Convidados',n('cv')],['su','Suspensos',n('su')]])}
+ <section id="admPpl">${l.length?`<div class="vl">${l.map(u=>`<div class="adm-p" data-q="${esc(u.n+' '+u.role)}">${admRow(u.n,u.role+(u.role===ADM_ALL?'':' · '+ALV[u.lv])+(u.org?' · da organização':''),u.st==='at'?'':vsTag(admStT[u.st][0],admStT[u.st][1]),u.id)}${admActs(admCanRv(u)?`<button class="btn outline sm" data-a="admRevoke" data-v="${u.id}">Revogar acesso</button>`:'')}</div>`).join('')}</div>`:vsEmpty('Ninguém por aqui','Mude o filtro.')}</section>`;}
+
+/* por módulo: administradores têm tudo e aparecem uma vez só, no alto */
+const ADM_SALES=['cafe','rest','shop','social'];
+const admByFn=m=>{if(!ADM_SALES.includes(m))return null;const x=ADM_MODMIN.find(y=>y[0]===m),mn=x&&CM_MINS.find(r=>r.n===x[2]&&r.st==='at');return mn&&mn.lead?ADMU.find(u=>u.n===mn.lead&&u.role!==ADM_ALL):null;};
+function admTabMods(){const adm=ADMU.filter(u=>u.role===ADM_ALL),rest=ADMU.filter(u=>u.role!==ADM_ALL);
+ return `<div class="stack g2"><p class="eb2">Administradores têm todos os módulos</p><div class="adm-chips">${adm.map(u=>`<button type="button" class="adm-chip" data-a="lsOpen" data-v="${u.id}">${pavM(u.n,'ceu')}<span>${esc(u.n)}</span></button>`).join('')||'<span class="vs">Ninguém.</span>'}</div></div>
+ ${AMODS.map(m=>{const fn=admByFn(m[0]),l=rest.filter(u=>admLvOf(u,m[0])>0||u===fn);
+  return `<section class="stack g2"><p class="eb2">${m[1]}</p><div class="vl">${l.length?l.map(u=>{const own=admLvOf(u,m[0]),lv=u===fn?'Admin · por função':ALV[own],note=u.org?' · vem da organização':!own?' · para tirar, remova a função':'';
+   return `<div class="adm-p">${admRow(u.n,lv+note,'',u.id)}${admActs(own&&admCanRv(u)?`<button class="btn outline sm" data-a="admRvMod" data-v="${u.id}|${m[0]}" aria-label="Revogar ${m[1]} de ${esc(u.n)}">Revogar</button>`:'')}</div>`;}).join(''):admNone('Só os administradores')}</div></section>`;}).join('')}`;}
+
+/* por função: o que a pessoa faz porque lidera uma casa, um ministério ou uma turma */
+function admFuncRows(){const R=(n,f,o,rm,w='')=>({n,f,o,rm,w}),alone=(l,q)=>l.length>1?'':' '+q+' fica sem líder até você escolher outro.';
+ const offMin=m=>()=>{m.lead='';m.ppl.forEach(p=>{if(p.role==='Líder')p.role='Membro';});};
+ const mins=CM_MINS.filter(m=>m.st==='at'),sales=ADM_MODMIN.filter(x=>ADM_SALES.includes(x[0]));
+ const kids=SCL.filter(s=>s.min==='Infantil'&&s.st!=='ca').flatMap(s=>s.dates).filter(d=>d.date>=cuToday()).flatMap(d=>d.blocks);
+ return [...CM_CASAS.filter(c=>c.st==='at').flatMap(c=>c.leaders.map(n=>R(n,'Líder de casa',c.n,()=>{c.leaders=c.leaders.filter(x=>x!==n);c.ppl.forEach(p=>{if(p.n===n)p.role=p.n===c.host?'Anfitrião':'Participante';});},alone(c.leaders,'A casa')))),
+  ...CM_REDES.filter(r=>r.st==='at'&&r.sup).map(r=>R(r.sup,'Supervisor de rede de casas',r.n,()=>{r.sup='';},' A rede fica sem supervisor até você escolher outro.')),
+  ...mins.filter(m=>m.lead).map(m=>{const s=sales.filter(x=>x[2]===m.n).map(x=>x[1]).join(' e ');return R(m.lead,'Líder de ministério','Ministério de '+m.n,offMin(m),(s?' Deixa também de ser Admin de '+s+'.':'')+' O ministério fica sem líder até você escolher outro.');}),
+  ...mins.filter(m=>CM_TIMES[m.id.slice(2)]).flatMap(m=>m.times.filter(t=>t[1]).map(t=>R(t[1],'Líder de time',t[0]+' · Ministério de '+m.n,()=>{t[1]='';},' O time fica sem líder até você escolher outro.'))),
+  ...egTurmas.filter(t=>!egClosed(t)).flatMap(t=>{const fut=()=>t.enc.filter(e=>!e.date||e.date>=cuToday());return [...new Set(fut().flatMap(e=>e.prof))].map(n=>R(n,'Professor',t.n,()=>{fut().forEach(e=>{e.prof=e.prof.filter(x=>x!==n);});},' Sai dos próximos encontros; os que já aconteceram continuam como estão.'));}),
+  ...[...new Set(CU_DISC.map(r=>r.disc).filter(Boolean))].map(n=>{const q=CU_DISC.filter(r=>r.disc===n).length;return R(n,'Discipulador',q===1?'1 discípulo':q+' discípulos',()=>{CU_DISC.forEach(r=>{if(r.disc===n)r.disc='';});},' Os discípulos ficam sem discipulador até você escolher outro.');}),
+  ...ITG.filter(g=>g.resp).map(g=>R(g.resp,'Responsável pela integração','Integração '+g.n,()=>{g.resp='';},' A integração fica sem responsável.')),
+  ...sales.flatMap(x=>mins.filter(m=>m.n===x[2]&&m.lead).map(m=>R(m.lead,'Admin de '+x[1],'Líder do Ministério de '+m.n,offMin(m),' Esse acesso vem de liderar o ministério: a pessoa deixa também de ser líder do Ministério de '+m.n+'.'))),
+  ...[...new Set(kids.flatMap(b=>b.ppl).filter(p=>p.ps!=='re').map(p=>p.n))].map(n=>R(n,'Voluntário do Kids escalado','Kids · nos dias da escala',()=>{kids.forEach(b=>{b.ppl=b.ppl.filter(p=>p.n!==n);});},' Sai das próximas datas da escala do Kids.'))];}
+const admFnLocked=n=>admMe(n)||ADMU.some(u=>u.n===n&&(u.org||u.role===ADM_ALL));
+function admTabFunc(){const l=admFuncRows(),ed=can('admin','aprovar');S.am.fn=l;
+ return `<p class="callout"><b>Remover</b> tira a função só naquela unidade. <b>Revogar acesso</b> tira o acesso da pessoa; o nome continua nas fichas. A função nasce onde a pessoa é designada e não dá acesso ao módulo, com uma exceção: o líder do ministério responsável por um grupo de vendas é Admin daquele módulo.</p>${fndBox('admFn','Buscar nome, função ou lugar')}
+ <section id="admFn">${l.length?`<div class="vl">${l.map((x,i)=>{const rv=S.am.rv.has(x.n);return `<div class="adm-p" data-q="${esc(x.n+' '+x.f+' '+x.o)}">${admRow(x.n,x.f+' · '+x.o+(rv?' · acesso revogado':''))}${admActs(ed?`<button class="btn outline sm" data-a="admFnRm" data-v="${i}">Remover</button>${rv||admFnLocked(x.n)?'':`<button class="btn outline sm" data-a="admFnRv" data-v="${i}">Revogar acesso</button>`}`:'')}</div>`;}).join('')}</div>`:vsEmpty('Nenhuma função','Ninguém lidera nada nesta igreja.')}</section>`;}
+
+/* Módulos e ministérios: módulo sem ministério não é usado; escolher o ministério não dá acesso a ninguém */
+const ADM_MODMIN=[['pessoas','Integração','Integração'],['cuidado','Cuidado','Novos Começos'],['kids','Kids','Infantil'],['ensino','Ensino','Voluntariado'],['agenda','Agenda','Eventos'],['espacos','Espaços','Zeladoria'],['shop','Loja','Eventos'],['social','Mercado Social','Social'],['almox','Almoxarifado','Zeladoria'],['cafe','Cafeteria','Cafeteria'],['rest','Restaurante','Cozinha'],['conteudo','Conteúdo','Mídia'],['comunicacao','Comunicação','Mídia'],['financeiro','Financeiro','Secretariado'],['secretaria','Secretaria','Secretariado']];
+const admWho=m=>ADMU.filter(u=>admLvOf(u,m)>0).length;
+function admTabMin(){const ed=can('admin','aprovar');
+ return `<p class="callout"><b>Cada módulo pertence a um ministério; sem ministério, o módulo não é usado.</b> Nos grupos de venda (Loja, Cafeteria, Restaurante e Mercado Social), o líder do ministério escolhido é Admin do módulo; nos demais, escolher o ministério não dá acesso a ninguém.</p>
+ <section><div class="vl">${ADM_MODMIN.map(([m,t,min])=>{const q=admWho(m);return `<${ed?`button class="vr tap" data-a="admMin" data-v="${m}"`:'div class="vr"'}><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${t}</span><span class="vs">${q} ${q===1?'pessoa':'pessoas'} com acesso</span></span><span class="adm-min">${esc(min)}</span>${ed?ic('chevR',16,2):''}</${ed?'button':'div'}>`;}).join('')}</div></section>`;}
+
+function admUsersBody(){const t=S.am.tab,lead={pessoas:'Quem usa o painel em '+esc(S.church.name)+'. Os papéis são criados pela organização.',modulos:'Quem tem acesso a cada módulo nesta igreja.',func:'O que a pessoa faz porque lidera uma casa, um ministério ou uma turma.',mods:'Qual ministério responde por cada módulo nesta igreja.'}[t];
+ return `<div class="utabs ul" role="tablist">${[['pessoas','Pessoas'],['modulos','Acesso por módulo'],['func','Acesso por função'],['mods','Módulos e ministérios']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${t===k}" data-a="admTab" data-v="${k}">${l}</button>`).join('')}</div>
+ <p class="vs">${lead}</p>${t==='modulos'?admTabMods():t==='func'?admTabFunc():t==='mods'?admTabMin():admTabPeople()}`;}
+LSD.admin['Usuários e permissões'].custom=admUsersBody;
+
+/* revogar sempre pede o motivo */
+const admWhy=(title,callout,btn,done,fn)=>reasonSheet({title,callout,ph:'Ex.: a pessoa deixou a função na igreja',btn,who:'a equipe',done,run:async why=>{fn(why);admSync();await closeSheet();softRender();}});
+const admDrop1=u=>{ADMU.splice(ADMU.indexOf(u),1);};
+Object.assign(A,{
+ admTab:v=>{S.am.tab=v;softRender();},admF:v=>{S.am.f=v;softRender();},
+ admRevoke:id=>{const u=ADMU.find(x=>x.id===id);if(!u||!admCanRv(u))return;
+  admWhy('Revogar o acesso de '+esc(u.n.split(' ')[0])+'?','Sai o acesso em '+esc(S.church.name)+'. A pessoa continua como membro.','Revogar acesso','Revogado',why=>{u.why=why;admDrop1(u);toast('success','Acesso revogado',u.n);});},
+ admRvMod:v=>{const [id,m]=v.split('|'),u=ADMU.find(x=>x.id===id),t=gMod(m)[1];if(!u||!admCanRv(u))return;
+  admWhy('Revogar '+t+' de '+esc(u.n.split(' ')[0])+'?','Tira só este módulo, nesta igreja. O papel e os outros módulos continuam.','Revogar','Revogado',why=>{u.why=why;delete u.adj[m];delete u.extra[m];if(admInRole(u,m))(u.off||(u.off={}))[m]=true;toast('success',t+': acesso revogado',u.n);});},
+ admFnRm:i=>{const x=S.am.fn[+i];if(!x)return;vsConfirm('Remover '+esc(x.n)+' de '+esc(x.f)+'?',esc(x.o)+'.'+esc(x.w),'Remover',()=>{x.rm();closeSheet().then(()=>{softRender();toast('success','Função removida',x.n);});});},
+ admFnRv:i=>{const x=S.am.fn[+i];if(!x||admFnLocked(x.n))return;const q=S.am.fn.filter(y=>y.n===x.n).length;
+  admWhy('Revogar o acesso de '+esc(x.n)+'?','Retira o acesso e '+(q===1?'a função':'as '+q+' funções')+'. A pessoa continua como membro, e o nome continua nas fichas marcado como acesso revogado.','Revogar acesso','Revogado',()=>{S.am.rv.add(x.n);const u=ADMU.find(y=>y.n===x.n);if(u)admDrop1(u);toast('success','Acesso revogado',x.n);});},
+ admMin:m=>{const x=ADM_MODMIN.find(y=>y[0]===m);
+  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Ministério de ${x[1]}</h3><p class="callout">Hoje: ${esc(x[2])}.</p></div><div class="vl vsel">${CM_MINS.filter(r=>r.st==='at').map(r=>`<button class="vr tap" data-a="admMinGo" data-v="${m}|${r.id}"><span class="grow vn">${esc(r.n)}</span>${r.n===x[2]?ic('check',16,2.4):''}</button>`).join('')}</div><button class="tlink" data-a="closeSheet">Voltar</button></div>`);},
+ admMinGo:v=>{const [m,id]=v.split('|'),x=ADM_MODMIN.find(y=>y[0]===m),r=CM_MINS.find(y=>y.id===id),was=x[2];x[2]=r.n;
+  if(!ADM_MODMIN.some(y=>y[2]===was))delete CMO_MOD[was];if(!CMO_MOD[r.n])CMO_MOD[r.n]=x[1];
+  closeSheet().then(()=>{softRender();toast('success',x[1]+': ministério trocado',r.n);});}
 });
