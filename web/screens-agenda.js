@@ -455,9 +455,7 @@ const GA={
    f.querySelector('[type=submit]').classList.add('busy');setTimeout(()=>{Object.assign(e,{st:'confirmado',prev:'',d:fd.get('d'),time:(fd.get('time')||'19:30').replace(':00','h').replace(':','h').replace(/^0/,''),paid,price:paid?+fd.get('price'):0,cap:0});closeDlg();S.evFrom=S.active;S.active='calendario';S.evt=e.id;S.etab='det';render();window.scrollTo({top:0});toast(`${e.t} confirmado para ${dBR(e.d)}`);},700);});},
  ckRegen:v=>{const e=eById(S.evt),old=codeOf(e,v);confirmDel({title:'Gerar um novo código?',body:`O código atual <b class="mono">${old}</b> deixa de funcionar na hora. Quem já fez check-in não é afetado.`,label:'Gerar novo código',onConfirm:()=>{e.seed=(e.seed||0)+1;delete e.codes[v];rerEv();toast(`Novo código: ${codeOf(e,v)}`,()=>{e.codes[v]=old;rerEv();});}});},
  evDup:v=>{closePops();const e=eById(v),c=EV({...JSON.parse(JSON.stringify(e)),id:undefined,t:e.t+' (cópia)',regs:[],vouchers:[]});c.id='ev'+(++_eid);EVTS.push(c);S.evt=c.id;render();toast('Duplicado sem inscrições');},
- evDel:v=>{closePops();const e=eById(v),pg=fesPagos(e),np=pg.filter(x=>x.prov).length,nb=pg.length-np;
-  const est=pg.length?` ${pg.length===1?'1 pagamento entra':pg.length+' pagamentos entram'} em estorno (${R$(fesSum(pg))}): ${[np?`${np} pelo provedor, com devolução automática`:'',nb?`${nb} no balcão, que o dono da venda marca como devolvido`:''].filter(Boolean).join(' e ')}. Acompanhe em Financeiro › Estornos.`:'';
-  confirmDel({title:`Cancelar ${e.t}?`,body:`${isCer(e)&&ceList(e).length?`${ceList(e).length} ${CERT[e.type].pl} deixam de constar neste evento e quem já foi confirmado é avisado. `:''}${e.regs.length?`As ${e.regs.length} inscrições serão canceladas e os inscritos avisados.${est} `:''}Esta ação não pode ser desfeita.`,label:e.kind==='culto'?'Cancelar culto':'Cancelar evento',why:'Ex.: chuva forte, o local ficou indisponível',typed:e.regs.length?e.t:null,onConfirm:w=>{fesEntrar(e,pg);/* EVT-UC-07 A, EVT-P-154: o evento cancelado continua na lista, com o selo e o motivo na ficha */Object.assign(e,{st:'cancelado',cancel:{why:w,d:SX_TODAY}});e.regs.forEach(r=>{if(r.st!=='cancelada'){r.st='cancelada';if(r.pay==='pago')r.pay='reembolso';}});INTEGS.forEach(g=>{if(g.ev===e.id)g.ev=null;});if(e.type==='Integração')for(let i=RESERVAS.length-1;i>=0;i--)if(RESERVAS[i].ev===e.id)RESERVAS.splice(i,1);render();toast(pg.length?`${e.t} cancelado · estornos em Financeiro › Estornos`:`${e.t} cancelado`);}});},
+ evDel:v=>{closePops();afcEvento(eById(v));},
  evPerDel:v=>{const e=eById(S.evt),p=e.periods[+v],used=e.items.some(i=>i.p===p);confirmDel({title:`Remover o período ${p}?`,body:`O código de check-in de ${p} deixa de valer.${used?' Os itens vinculados a ele passam a valer para o evento inteiro.':''}`,label:'Remover',onConfirm:()=>{e.periods.splice(+v,1);e.items.forEach(i=>{if(i.p===p)i.p='';});(e.tickets||[]).forEach(t=>{t.per=(t.per||[]).filter(x=>x!==p);});rerEv();toast('Período removido');}});},
  evItemDel:v=>{const e=eById(S.evt),it=e.items[+v];confirmDel({title:`Remover ${it.n}${it.p?' · '+it.p:''}?`,body:'Quem já comprou continua com o item; ele só deixa de ser vendido.',label:'Remover item',onConfirm:()=>{e.items.splice(+v,1);rerEv();toast('Item removido',()=>{e.items.splice(+v,0,it);rerEv();});}});},
  evReg:()=>{const e=eById(S.evt);if(e.cap&&e.regs.length>=e.cap){toast('Vagas esgotadas. Aumente as vagas para inscrever mais pessoas.');return;}const cand=MEMBERS.filter(m=>!e.regs.some(r=>r.n===m.n));
@@ -530,3 +528,26 @@ const GA={
 /* demonstração: o dia da integração de agosto (já realizado) e o da atual; a reserva da sala do dia atual está em screens-espacos.js */
 {const g=INTEGS.find(x=>x.n==='Agosto/2026');if(g){const ev=EV({kind:'evento',t:'Integração Agosto/2026',type:'Integração',d:'2026-09-12',time:'8h',place:'Salão social',min:'Integração',ig:g.id});EVTS.push(ev);g.ev=ev.id;}}
 {const g=INTEGS.find(x=>x.current);if(g){const ev=EV({kind:'evento',t:'Integração '+g.n,type:'Integração',d:'2026-10-17',time:'8h',end:'13:00',place:'Espaço Multiuso',rooms:['s5'],min:'Integração',ig:g.id});EVTS.push(ev);g.ev=ev.id;}}
+
+/* ===== Antes de confirmar: cancelar evento ou culto (EVT-UC-07) ===== */
+function afcEvento(e){
+ const pg=fesPagos(e),tot=fesSum(pg),np=pg.filter(x=>x.prov),nb=pg.filter(x=>!x.prov),regs=e.regs.filter(r=>r.st!=='cancelada'),cer=isCer(e)?ceList(e):[];
+ const rooms=RESERVAS.filter(r=>r.ev===e.id&&r.st!=='cancelada').map(r=>(slById(r.s)||{}).n),salas=rooms.length?rooms:(e.rooms||[]).map(id=>(slById(id)||{}).n).filter(Boolean);
+ const esc_=esOfEvt(e),cx=cxOwn('evt',e.id).filter(x=>x.status!=='encerrado'),saldo=cx.reduce((a,x)=>a+cxBal(x),0),kind=e.kind==='culto'?'culto':'evento';
+ const abrir=()=>{A.nav('calendario');A.evOpen(e.id);};
+ const outros=CAIXAS.filter(x=>x.main&&x.status!=='encerrado'&&x.ownerType==='min').map(cxOwnerName);
+ afcTela({title:`Cancelar ${e.t}?`,sub:dBR(e.d)+' · o '+kind+' continua na lista com o selo Cancelado e não pode ser reativado.',
+  blocks:[
+   {tone:'cancel',t:'Inscrições canceladas',txt:'Ingressos e QR deixam de valer; os inscritos são avisados com o motivo',n:regs.length,items:regs.map(r=>({t:r.n,s:r.pay==='pago'?'Pago':r.pay==='pendente'?'Pagamento pendente: a cobrança é cancelada':'Gratuita',v:r.pay==='pago'?R$(regTot(e,r)):'',go:abrir}))},
+   ...(cer.length?[{tone:'cancel',t:'Saem deste evento',txt:'Quem já foi confirmado é avisado',n:cer.length}]:[]),
+   ...(pg.length?[{tone:'money',t:'Dinheiro a devolver',txt:[np.length?`${np.length} pelo provedor, automático`:'',nb.length?`${nb.length} no balcão, fica pendente até ser marcado como devolvido`:''].filter(Boolean).join('; '),n:R$(tot),items:pg.map(x=>({t:x.n||x.who||x.r&&x.r.n||'Comprador',s:x.prov?'Pelo provedor':'Pago no balcão',v:R$(x.v)}))}]:[]),
+   {tone:'cancel',t:'Salas e escalas',txt:'Reservas liberadas e escalados avisados',n:salas.length+esc_.length,items:[...salas.map(n=>({t:n,s:'Sala liberada'})),...esc_.map(x=>({t:x.n,s:'Escala'}))]},
+   {tone:'keep',t:'Continua',txt:'O histórico da compra fica, marcado como cancelado, com a situação do reembolso; quadros não são apagados',n:''}],
+  cash:saldo>0?{total:cxMoney(saldo),boxes:cx.filter(x=>cxBal(x)).map(x=>({n:x.name,v:cxMoney(cxBal(x))})),opts:[
+   {k:'wait',t:'Manter aberto para acertar depois',s:'Regra atual: o caixa fica “aguardando fechamento” até o Financeiro conferir e fechar.'},
+   ...(outros.length?[{k:'move',t:'Transferir para outro caixa',s:'Entre fundos, o Financeiro precisa aprovar.',prop:true,to:outros}]:[])]}:null,
+  lost:['O '+kind+' cancelado não pode ser reativado',...(regs.length?['Inscrições não voltam: a pessoa teria de se inscrever em um evento novo']:['Escalas e reservas de sala precisam ser refeitas']),...(pg.length?['Dinheiro devolvido não é recobrado']:[])],
+  why:'Ex.: chuva forte, o local ficou indisponível',
+  ok:()=>pg.length?`Cancelar ${kind} e devolver ${R$(tot)}`:regs.length?`Cancelar ${kind} e ${afcPl(regs.length,'inscrição','inscrições')}`:`Cancelar ${kind}`,
+  onOk:st=>{fesEntrar(e,pg);/* EVT-UC-07 A, EVT-P-154: o evento cancelado continua na lista, com o selo e o motivo na ficha */Object.assign(e,{st:'cancelado',cancel:{why:st.why.trim(),d:SX_TODAY}});e.regs.forEach(r=>{if(r.st!=='cancelada'){r.st='cancelada';if(r.pay==='pago')r.pay='reembolso';}});INTEGS.forEach(g=>{if(g.ev===e.id)g.ev=null;});RESERVAS.forEach(r=>{if(r.ev===e.id)r.st='cancelada';});render();toast(pg.length?`${e.t} cancelado · estornos em Financeiro › Estornos`:`${e.t} cancelado`);}});
+}

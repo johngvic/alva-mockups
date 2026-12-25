@@ -24,7 +24,7 @@ function rCard(r){
  const cs=r.casas.map(hById).filter(Boolean),ppl=cs.reduce((a,c)=>a+c.ppl.length,0),avg=cs.length?Math.round(cs.reduce((a,c)=>a+cRate(c),0)/cs.length):0;
  return `<article class="card rc">
   <div class="rc1"><div><button class="lnk" data-a="rOpen" data-v="${r.id}"><b>${esc(r.n)}</b></button><span>${cs.length} ${cs.length===1?'casa':'casas'} · ${ppl} pessoas${cs.length?` · presença ${avg}%`:''}</span></div>
-   <div style="position:relative"><button class="ibtn sm" data-a="rMenu" data-v="${r.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button>${r.casas.length?'':`<hr><button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button>`}</div></div></div>
+   <div style="position:relative"><button class="ibtn sm" data-a="rMenu" data-v="${r.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button><hr>${r.off?`<button class="pi" data-a="rOn" data-v="${r.id}">${ic('play',16)}Reativar rede</button>`:`<button class="pi danger" data-a="rOff" data-v="${r.id}">${ic('pause',16)}Inativar rede</button>`}${r.casas.length?'':`<button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button>`}</div></div></div>
   <div class="rtree">
    <div class="rsup">${pav(r.sup,r.tone,'')}<span><b>${esc(r.sup)}</b><small>Supervisor</small></span></div>
    ${cs.length?`<ul>${cs.map(c=>`<li><button class="rcasa" data-a="rGoCasa" data-v="${c.id}">${hTile(c,30)}<span class="rct"><b>${esc(c.n)}</b><small>${esc(c.leader)} · ${c.ppl.length} pessoas</small></span><span class="rpc">${cRate(c)}%</span></button></li>`).join('')}</ul>`:`<p class="who" style="margin:10px 0 0 44px">Nenhuma casa vinculada.</p>`}
@@ -59,9 +59,9 @@ function redeDetail(r){
  const nx=r.meets.filter(m=>!m.done&&!m.cancelled).sort((a,b)=>a.d.localeCompare(b.d))[0];
  return `<nav class="crumb rise"><span class="soft">Comunidade</span>${ic('chevR',13,2)}<button class="lnk back" data-a="rBack">Redes de casa</button>${ic('chevR',13,2)}<span>${esc(r.n)}</span></nav>
  <header class="card prof rise" style="--d:1">
-  <div class="pid">${rTile(r,64)}<div class="pn"><h1>${esc(r.n)}</h1><p>Supervisor: ${esc(r.sup)} · ${cs.length} ${cs.length===1?'casa':'casas'} · ${ppl} pessoas</p></div></div>
+  <div class="pid">${rTile(r,64)}<div class="pn"><h1>${esc(r.n)}${r.off?' <span class="tag">Inativa</span>':''}</h1><p>Supervisor: ${esc(r.sup)} · ${cs.length} ${cs.length===1?'casa':'casas'} · ${ppl} pessoas</p></div></div>
   <div class="pact">${msgBtn('rede|'+r.n+'|'+ppl)}
-   <div style="position:relative"><button class="ibtn" data-a="rMenu" data-v="${r.id}" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button>${r.casas.length?'':`<hr><button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button>`}</div></div></div>
+   <div style="position:relative"><button class="ibtn" data-a="rMenu" data-v="${r.id}" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="rPop-${r.id}" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="rEdit" data-v="${r.id}">${ic('pen',16)}Editar rede</button><hr>${r.off?`<button class="pi" data-a="rOn" data-v="${r.id}">${ic('play',16)}Reativar rede</button>`:`<button class="pi danger" data-a="rOff" data-v="${r.id}">${ic('pause',16)}Inativar rede</button>`}${r.casas.length?'':`<button class="pi danger" data-a="rDel" data-v="${r.id}">${ic('x',16)}Excluir rede</button>`}</div></div></div>
   <div class="ikpi hk">
    <div><b>${cs.length}</b><span>Casas</span></div><div><b>${ppl}</b><span>Pessoas</span></div>
    <div><b>${cs.length?avg+'%':'—'}</b><span>Presença média das casas</span></div><div><b>${nx?fmtD(nx.d):'—'}</b><span>Próximo encontro do supervisor</span></div>
@@ -93,4 +93,19 @@ function rHist(r){
  ev.sort((a,b)=>a[0]<b[0]?1:-1);
  return `<section class="card pc mh"><div class="sh"><h2>Histórico</h2><span class="who">${ev.length} registros · mais recentes primeiro</span></div>
   <ol class="mh-l">${ev.map((x,i)=>{const iso=x[0];return `<li class="mh-i ${i===0?'first':''}"><span class="mh-d"><b>${+iso.slice(8)}</b><small>${MO[+iso.slice(5,7)-1]} ${iso.slice(0,4)}</small></span><span class="mh-ic k-${x[5]}">${ic(x[4],15,2)}</span><div class="mh-b"><div class="mh-h"><b>${esc(x[1])}</b><span class="mh-k">${x[6]}</span></div><span class="mh-m">${esc(x[2])} · ${avN(x[3].replace(/^por /,''))}<span>${esc(x[3])}</span></span></div></li>`;}).join('')}</ol></section>`;
+}
+
+/* ===== Antes de confirmar: inativar rede de casas (GRP-UC-44: casas e supervisor não mudam; rede não tem eventos nem caixa) ===== */
+function afcRede(r){
+ const cs=r.casas.map(hById).filter(Boolean),fut=(r.meets||[]).filter(m=>!m.done&&!m.cancelled&&inDays(m.d)>=0);
+ afcTela({title:`Inativar ${r.n}?`,sub:'A rede sai da lista ativa.',
+  blocks:[
+   {tone:'cancel',t:'Encontros da supervisão cancelados',txt:'Os líderes convidados são avisados',n:fut.length,items:fut.map(m=>({t:m.topic||'Encontro de supervisão',s:dBR(m.d),go:()=>{A.nav('redes');A.rOpen(r.id);}}))},
+   {tone:'cancel',t:'Mensagens agendadas pelo supervisor na rede',n:1,items:[{t:'Aviso aos líderes das casas',s:'Agendada por '+r.sup}]},
+   {tone:'access',t:'Perde acesso à rede',txt:r.sup+': visão e gestão da rede',n:1},
+   {tone:'keep',t:'As casas continuam funcionando',txt:'Encontros, líderes e participantes das casas não mudam',n:cs.length,items:cs.map(c=>({t:c.n,s:afcPl(c.ppl.length,'participante','participantes'),go:()=>{A.nav('casas');A.hOpen(c.id);}})),note:'Para encerrar uma casa junto, abra a casa e inative antes.'},
+   {tone:'keep',t:'Não há caixa nem eventos da rede',txt:'Casas e redes não têm caixa, então não há dinheiro a destinar',n:''}],
+  lost:['Os encontros da supervisão cancelados não voltam','Mensagens agendadas e acessos precisam ser refeitos'],
+  ok:()=>fut.length?`Inativar e cancelar ${afcPl(fut.length,'encontro','encontros')}`:'Inativar rede',
+  onOk:()=>{r.off=true;fut.forEach(m=>{m.cancelled=true;});render();toast(`${r.n} inativada`);}});
 }

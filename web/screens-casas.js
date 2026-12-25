@@ -75,9 +75,9 @@ function casaDetail(){
  const lm=lastMeet(c),r=cRate(c),pr=cPrev(c);
  return `<nav class="crumb rise"><span class="soft">Comunidade</span>${ic('chevR',13,2)}<button class="lnk back" data-a="hBack">Casas de Apascentamento</button>${ic('chevR',13,2)}<span>${esc(c.n)}</span></nav>
  <header class="card prof rise" style="--d:1">
-  <div class="pid">${hTile(c,64)}<div class="pn"><h1>${esc(c.n)}</h1>${(c.tags||[]).length?`<div class="ca-tgs">${c.tags.map(t=>`<em class="tag">${esc(t)}</em>`).join('')}</div>`:''}<p>${c.leaders.length>1?'Líderes: ':'Líder: '}${c.leaders.map(esc).join(' e ')} · ${c.ppl.length} participantes${c.max?' · '+c.max+' vagas'+(caFull(c)?' (lotada)':''):''}${c.min?` · Ministério de ${c.min}`:''}</p></div></div>
+  <div class="pid">${hTile(c,64)}<div class="pn"><h1>${esc(c.n)}${c.off?' <span class="tag">Inativa</span>':''}</h1>${(c.tags||[]).length?`<div class="ca-tgs">${c.tags.map(t=>`<em class="tag">${esc(t)}</em>`).join('')}</div>`:''}<p>${c.leaders.length>1?'Líderes: ':'Líder: '}${c.leaders.map(esc).join(' e ')} · ${c.ppl.length} participantes${c.max?' · '+c.max+' vagas'+(caFull(c)?' (lotada)':''):''}${c.min?` · Ministério de ${c.min}`:''}</p></div></div>
   <div class="pact">${rpBtn('casas','presenca')}${msgBtn('casa|'+c.n+'|'+c.ppl.length)}
-   <div style="position:relative"><button class="ibtn" data-a="hMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="hPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="hRules">${ic('sliders',17)}Regras da casa</button>${c.total||c.meets.length?'':`<hr><button class="pi danger" data-a="hDel">${ic('x',17)}Excluir casa</button>`}</div></div></div>
+   <div style="position:relative"><button class="ibtn" data-a="hMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="hPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="hRules">${ic('sliders',17)}Regras da casa</button><hr>${c.off?`<button class="pi" data-a="hOn">${ic('play',17)}Reativar casa</button>`:`<button class="pi danger" data-a="hOff">${ic('pause',17)}Inativar casa</button>`}${c.total||c.meets.length?'':`<button class="pi danger" data-a="hDel">${ic('x',17)}Excluir casa</button>`}</div></div></div>
   <div class="ikpi hk">
    <div><b>${c.ppl.length}</b><span>Participantes</span></div><div><b>${c.total}</b><span>Encontros</span></div>
    <div><b>${r}%</b><span>Presença média <em class="${r>=pr?'up':'dn'}">${r>=pr?'↑':'↓'} ${Math.abs(r-pr)} p.p.</em></span></div><div><b>${lm?fmtD(lm.d):'—'}</b><span>Último encontro</span></div>
@@ -230,6 +230,8 @@ const HA={
  hAddP:()=>{const c=hById(S.casa),cand=MEMBERS.filter(m=>!c.ppl.some(p=>p.n===m.n));openDlg(`${dlgHead('Adicionar participante',`Quem vai participar da ${c.n}?`)}<label class="sbox" style="margin-bottom:10px">${ic('search',16)}<input id="hpq" placeholder="Buscar membro" autocomplete="off"></label><div class="pick" id="hpick">${candList(cand,'')}</div><div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="hDoAddP">Adicionar</button></div>`,'sm');
   $('#hpq').addEventListener('input',e=>{$('#hpick').innerHTML=candList(cand,e.target.value);});},
  hDoAddP:(v,b)=>{const s=$('input[name=pm]:checked');if(!s){toast('Escolha um membro');return;}const m=byId(s.value),c=hById(S.casa);b.classList.add('busy');setTimeout(()=>{c.ppl.push({id:c.id+'p'+Date.now(),n:m.n,tone:m.tone,role:'Participante',since:'set/2026'});closeDlg();render();toast(`${m.n.split(' ')[0]} adicionado(a) à casa`);},600);},
+ hOff:()=>{closePops();afcCasa(hById(S.casa));},
+ hOn:()=>{closePops();hById(S.casa).off=false;render();toast('Casa reativada · o que foi cancelado não volta');},
  hDel:()=>{closePops();const c=hById(S.casa);confirmDel({title:`Excluir ${c.n}?`,body:`Os ${c.ppl.length} participantes ficam sem casa e os ${c.total} encontros registrados são apagados. Esta ação não pode ser desfeita.`,label:'Excluir casa',typed:c.n.split(' — ')[0],onConfirm:()=>{CASAS.splice(CASAS.indexOf(c),1);S.casa=null;render();toast(`${c.n} excluída`);}});},
  hAdd:()=>{const pool=MEMBERS.filter(m=>sxSitOf(m)==='ativo').map(m=>m.n);
  openDlg(`${dlgHead('Nova casa','Os participantes podem ser adicionados depois.')}
@@ -333,3 +335,19 @@ function caScope(c,m,o){const n=caFollow(c,m).length;
  $('#caScF').onsubmit=e=>{e.preventDefault();const next=new FormData($('#caScF')).get('sc')==='next';closeDlg();o.run(next?[m,...caFollow(c,m)]:[m]);};}
 
 
+
+/* ===== Antes de confirmar: inativar casa (GRP-UC-43; casa não tem caixa e os participantes continuam, GRP-P-58) ===== */
+function afcCasa(c){
+ const fut=c.meets.filter(m=>!m.done&&!m.cancelled&&inDays(m.d)>=0).sort((a,b)=>a.d<b.d?-1:1),rede=REDES.find(r=>r.casas.includes(c.id)),req=c.req||[];
+ const abrir=()=>{A.nav('casas');A.hOpen(c.id);};
+ afcTela({title:`Inativar ${c.n}?`,sub:'A casa sai da lista ativa e da busca pública e não aceita novos pedidos.',
+  blocks:[
+   {tone:'cancel',t:'Encontros futuros cancelados',txt:'Quem participa recebe um único aviso',n:fut.length,items:fut.map(m=>({t:'Encontro da casa',s:dBR(m.d),go:abrir}))},
+   {tone:'cancel',t:'Mensagens agendadas pelos líderes nesta casa',n:1,items:[{t:'Lembrete do próximo encontro',s:'Agendada por '+c.leader}]},
+   {tone:'access',t:'Perdem acesso à casa',txt:c.leaders.join(' e ')+': encontros, chamada e mensagens da casa',n:c.leaders.length},
+   {tone:'keep',t:'Continua',txt:'Os participantes continuam vinculados à casa inativada',n:c.ppl.length,items:c.ppl.map(p=>({t:p.n,s:p.role})),note:'Decisão em aberto na spec: se as pessoas devem sair da casa ao inativar.'},
+   {tone:'keep',t:'Também continua',txt:'Presença e histórico'+(req.length?`; ${afcPl(req.length,'pedido de entrada segue pendente','pedidos de entrada seguem pendentes')}`:'')+(rede?'; vínculo com '+rede.n:''),n:''}],
+  lost:['Os encontros cancelados não voltam: é preciso agendar de novo','Mensagens agendadas e acessos precisam ser refeitos'],
+  ok:()=>fut.length?`Inativar e cancelar ${afcPl(fut.length,'encontro','encontros')}`:'Inativar casa',
+  onOk:()=>{c.off=true;fut.forEach(m=>{m.cancelled=true;});render();toast(`${c.n} inativada`);}});
+}

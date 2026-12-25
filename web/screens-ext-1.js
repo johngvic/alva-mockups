@@ -77,7 +77,7 @@ Object.assign(ID_ACTIONS,{
  pfIdentityDownload:()=>{openDlg(`${dlgHead('Pedir meus dados','Demonstração, sem dados reais.')}<p class="who">Preparamos um arquivo com os seus dados e enviamos o link para o seu e-mail quando estiver pronto.</p><div class="dfoot"><button class="btn sec" data-a="closeDlg">Agora não</button><button class="btn pri" data-a="pfIdentityAsk">Pedir arquivo</button></div>`,'sm');},
  pfIdentityAsk:()=>{closeDlg();toast('Pedido registrado · o link chega por e-mail quando o arquivo estiver pronto');},
  pfIdentityFile:()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({demonstracao:true,nome:ME.n,email:ME.email},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='alva-dados-demonstracao.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Arquivo demonstrativo baixado');},
- pfIdentityDelete:()=>openDlg(`${dlgHead('Excluir minha conta','Sua conta será bloqueada e você sairá da igreja. Não há como voltar atrás nem reativar.')}<p class="who">Os dados são apagados quando o arquivo com eles estiver pronto. O link do arquivo chega por e-mail e vale 90 dias. Permanecem o nome, os registros de retenção obrigatória e a auditoria. Quem voltar precisa criar uma conta nova, sem o histórico.</p><div class="dfoot"><button class="btn sec" data-a="closeDlg">Manter conta</button><button class="btn dang" data-a="pfIdentityDeleteCode">Enviar código</button></div>`,'sm'),
+ pfIdentityDelete:()=>afcConta(),
  pfIdentityDeleteCode:()=>idWebCode('Confirmar exclusão','Código enviado para '+ME.email,()=>openDlg(`${dlgHead('Exclusão solicitada','Fim da demonstração. Nenhuma conta real foi excluída. O link dos seus dados será enviado por e-mail.')}<button class="btn pri" data-a="closeDlg">Fechar</button>`,'sm'))
 });
 document.addEventListener('submit',e=>{if(e.target.id!=='pfIdentityF')return;e.preventDefault();const f=e.target.elements;ME.first=f.first.value.trim();ME.n=ME.first+' '+f.surname.value.trim();ME.tel=f.tel.value;ME.nasc=f.nasc.value;admRe();toast('Dados salvos');});
@@ -187,3 +187,20 @@ Object.assign(A,NXA);
 {const base=A.nxSaleConfirm;A.nxSaleNew=()=>{nxPosStore=foodStore();nxVoucher=null;nxCart=[];nxDiscount={type:'value',value:0};nxMethod='Pix';nxPosQ='';nxPosCat='all';nxBuyer='';nxSaleForm();};A.nxSaleConfirm=(v,b)=>{const n=FOOD_SALES.length;base(v,b);if(FOOD_SALES.length>n){const x=FOOD_SALES[FOOD_SALES.length-1];x.method=nxMethod;if(nxBuyer.trim())x.buyer=nxBuyer.trim();nxBuyer='';}};}
 Object.assign(A,CPA,PA,IA,DA,CA,HA,RA,KA,AA,PLTA,AU,GA,EA,LMA,CKA,BBA,PFA,SPA,CMA,CTA,FIA,AXA,BKA,FOODA,CAREA,ID_ACTIONS);
 const foodBaseNav=A.nav;A.nav=v=>{if(/^(cafe|rest|shop|social)-/.test(v)&&v!==S.active){S.foodQuery="";S.foodCat="all";S.foodStatus="all";S.foodMethod="all";S.foodItemF="all";S.foodMv="all";S.foodRows=20;}foodBaseNav(v);};
+
+/* ===== Antes de confirmar: excluir a própria conta (IDN-UC-46). Manter ou cancelar cada item é proposta nova ===== */
+function afcConta(){
+ const itens=[
+  {id:'ret',t:'Retiro de Jovens 2026',s:'17/10 · pago em 27/09 · sem check-in',v:'R$ 120,00',canCancel:true,mail:true,why:'Cancelar devolve R$ 120,00 pelo mesmo meio de pagamento (dentro dos 7 dias).'},
+  {id:'mis',t:'Conferência Missões',s:'09/10 · pago em 18/09',v:'R$ 60,00',canCancel:false,mail:true,why:'Só dá para manter: passaram os 7 dias do pagamento, então não há devolução.'},
+  {id:'ora',t:'12 Horas de Oração',s:'24/10 · inscrição gratuita',v:'Grátis',canCancel:true,mail:true},
+  {id:'loj',t:'Pedido na Loja · Camiseta Alva M',s:'Aguardando pagamento',v:'R$ 59,00',canCancel:true,why:'Manter: o link de pagamento segue por e-mail e a retirada é no balcão.'}];
+ afcTela({title:'Excluir minha conta',sub:'A conta é bloqueada na hora e você sai de todos os aparelhos.',pick:itens,
+  blocks:[
+   {tone:'access',t:'Você perde o acesso',txt:'App e site, avisos, acessos por área e mandatos',n:''},
+   {tone:'keep',t:'O que continua guardado',txt:'Seu nome em pagamentos e registros que a lei exige, e a auditoria. O arquivo com os seus dados chega por e-mail (link por 90 dias)',n:''}],
+  lostT:'Não tem como desfazer',lost:['A conta não é reativada','Se voltar, você cria uma conta nova, sem o histórico','O que for mantido não aparece no app: só pelo e-mail','O que for cancelado não volta'],
+  ok:st=>{const n=itens.filter(i=>st.pick[i.id]==='cancel').length;return n?`Excluir conta e cancelar ${afcPl(n,'item','itens')}`:'Excluir minha conta';},
+  onOk:st=>{const k=itens.filter(i=>st.pick[i.id]==='keep'),c=itens.filter(i=>st.pick[i.id]==='cancel');
+   idWebCode('Confirmar exclusão','Código enviado para '+ME.email,()=>openDlg(`${dlgHead('Exclusão solicitada','Fim da demonstração: nenhuma conta real foi excluída.')}<p class="who">${k.length?'Mantidos, com ingresso ou link por e-mail: '+esc(k.map(i=>i.t).join(', '))+'. ':''}${c.length?'Cancelados: '+esc(c.map(i=>i.t).join(', '))+'.':''}</p><div class="dfoot"><button class="btn pri" data-a="closeDlg">Fechar</button></div>`,'sm'));}});
+}

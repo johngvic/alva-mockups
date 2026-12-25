@@ -14,7 +14,24 @@ Object.assign(A,{
  idMobileSessionsDone:async()=>{await closeSheet();toast('success','Outras sessões encerradas','Demonstração');},
  dlData:()=>sheet(`<div class="stack g4"><h3 class="t2">Pedir meus dados</h3><p class="callout">Preparamos um arquivo com os seus dados e enviamos o link para o seu e-mail quando estiver pronto. O arquivo deste protótipo contém apenas informações demonstrativas.</p><button class="btn primary block" data-a="dlGo">Pedir arquivo</button></div>`),
  dlGo:async(v,el)=>{await busy(el,700,null,'Pedido feito');await closeSheet();sheet(`<div class="stack g4"><h3 class="t2">Pedido registrado</h3><p class="callout">Avisamos você e enviamos o link por e-mail quando o arquivo estiver pronto.</p><button class="btn primary block" data-a="closeSheet">Fechar</button></div>`);},idMobileFile:idMobileFile,
- delAcc:()=>sheet(`<div class="stack g4"><h3 class="t2">Excluir minha conta</h3><p class="callout">Sua conta será bloqueada e você sairá da igreja. Não há como voltar atrás nem reativar: quem voltar precisa criar uma conta nova, sem o histórico. Os dados são apagados quando o arquivo com eles estiver pronto, e o link do arquivo chega por e-mail e vale 90 dias. Permanecem o nome, os registros de retenção obrigatória e a auditoria.</p><button class="btn dangerfill block" data-a="idMobileDeleteCode">Enviar código de confirmação</button><button class="tlink" data-a="closeSheet">Manter minha conta</button></div>`),
- idMobileDeleteCode:async()=>{await closeSheet();idMobileCode('Confirmar exclusão',S.me.email,()=>sheet(`<div class="stack g4"><h3 class="t2">Exclusão solicitada</h3><p class="callout">Fim da demonstração. Nenhuma conta real foi excluída. O link dos seus dados será enviado por e-mail.</p><button class="btn primary block" data-a="closeSheet">Fechar</button></div>`));}
+ delAcc:()=>afcConta()
 });
 
+
+/* ===== Excluir conta: eventos futuros e pedidos pendentes, um a um (manter ou cancelar é proposta nova) ===== */
+function afcConta(){
+ const pagoEm={'r-i3':'2026-09-26','r-i4':'2026-09-08'},dm=s=>s.slice(8)+'/'+s.slice(5,7),hoje=new Date(rgTodayIso+'T12:00');
+ const itens=S.insc.mine.filter(m=>rgActive(m)&&!rgPast(m)).map(m=>{
+  const e=rgEv(m.id),n=1+(m.more||[]).length,pago=m.st==='ok'&&m.total>0,d=pagoEm[m.rid]||rgTodayIso,noPrazo=(hoje-new Date(d+'T12:00'))/864e5<=7&&!Object.keys(m.ck||{}).length,quando=e.when||dm(e.end);
+  const s=quando+(n>1?' · '+n+' ingressos':'')+(m.st==='wait'?' · aguardando pagamento':pago?' · pago em '+dm(d):' · gratuito');
+  return {id:m.rid,m,t:e.t,s,v:m.total?brl(m.total):'Grátis',mail:m.st!=='wait',canCancel:!pago||noPrazo,
+   why:pago&&noPrazo?'Cancelar devolve '+brl(m.total)+' pelo mesmo meio de pagamento (dentro dos 7 dias).':pago?'Só dá para manter: passaram os 7 dias do pagamento, então não há devolução.':m.st==='wait'?'Manter: o link de pagamento segue por e-mail.':''};});
+ if(!itens.some(i=>i.v==='Grátis'))itens.push({id:'gratis',t:'Conferência Anual 2026',s:'18 a 20 out · inscrição gratuita',v:'Grátis',mail:true,canCancel:true,why:''});
+ itens.push({id:'loja',t:'Pedido na Loja · Camiseta Alva M',s:'Aguardando pagamento',v:brl(59),mail:false,canCancel:true,why:'Manter: o link de pagamento segue por e-mail e a retirada é no balcão.'});
+ afcTela({title:'Excluir minha conta',sub:'A conta é bloqueada na hora e você sai de todos os aparelhos.',pick:itens,
+  blocks:[{tone:'access',t:'Você perde o acesso',txt:'App e site, avisos, acessos por área e mandatos'},{tone:'keep',t:'O que continua guardado',txt:'Seu nome em pagamentos e registros que a lei exige, e a auditoria. O arquivo com os seus dados chega por e-mail (link por 90 dias)'}],
+  lostT:'Não tem como desfazer',lost:['A conta não é reativada','Se voltar, você cria uma conta nova, sem o histórico','O que for mantido não aparece no app: só pelo e-mail','O que for cancelado não volta'],
+  ok:st=>{const n=itens.filter(i=>st.pick[i.id]==='cancel').length;return n?'Excluir conta e cancelar '+n+(n===1?' item':' itens'):'Excluir minha conta';},
+  onOk:st=>{const nomes=k=>itens.filter(i=>st.pick[i.id]===k).map(i=>i.t).join(', '),mant=nomes('keep'),canc=nomes('cancel');
+   idMobileCode('Confirmar exclusão',S.me.email,()=>sheet(`<div class="stack g4"><h3 class="t2">Exclusão solicitada</h3>${mant?`<p class="vs">Mantidos, com ingresso ou link por e-mail: ${esc(mant)}.</p>`:''}${canc?`<p class="vs">Cancelados: ${esc(canc)}.</p>`:''}<p class="callout">Fim da demonstração. Nenhuma conta real foi excluída. O link dos seus dados será enviado por e-mail.</p><button class="btn primary block" data-a="closeSheet">Fechar</button></div>`));}});
+}

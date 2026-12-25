@@ -262,7 +262,7 @@ function ctAfter(){
  sortable($('#cuList'),'li[data-id]','.cm-grip',ids=>{const old=j.courses.slice(),oldP=j.people.map(p=>[p.prog.slice(),p.certC.slice()]);const idx=ids.map(id=>j.courses.findIndex(c=>c.id===id));if(idx.every((x,i)=>x===i))return;j.courses=idx.map(i=>old[i]);j.people.forEach(p=>{p.prog=idx.map(i=>p.prog[i]||0);p.certC=p.certC.map(c=>idx.indexOf(c));});ctRe();toast('Ordem da trilha atualizada',()=>{j.courses=old;j.people.forEach((p,k)=>{p.prog=oldP[k][0];p.certC=oldP[k][1];});ctRe();});});
  const c=S.cur&&cuById(j,S.cur);if(!c)return;
  $$('[data-sv]').forEach(b=>b.onclick=()=>{const on=b.dataset.sv==='1';j.min=on?$('#cuMin').value:'';ctRe();toast(on?`Vinculado ao Ministério de ${j.min}`:'Agora é um curso avulso');});const cm=$('#cuMin');if(cm)cm.addEventListener('change',()=>{j.min=cm.value;ctRe();toast(`Vinculado ao Ministério de ${j.min}`);});
- $('#cuOn').addEventListener('change',e=>{c.on=e.target.value==='1';ctRe();toast(c.on?'Curso ativo na trilha':'Curso oculto da trilha');});
+ $('#cuOn').addEventListener('change',e=>{if(e.target.value!=='1'){e.target.value='1';afcCurso(j,c);return;}c.on=true;ctRe();toast('Curso ativo na trilha');});
  const f=$('#cuF');if(f){let t;f.addEventListener('input',()=>{$('#cuDc').textContent=`${f.desc.value.length}/500`;clearTimeout(t);$('#cuSv').textContent='Salvando…';t=setTimeout(()=>{c.n=f.n.value.trim()||c.n;c.desc=f.desc.value.trim();$('.prof h1').textContent=c.n;$('.crumb>span:last-child').textContent=c.n;$('.ct-cpos li.on').lastChild.textContent=c.n;$('#cuSv').innerHTML=`${ic('check',12,2.4)} Salvo`;},500);});}
  sortable($('#alList'),'li[data-id]','.cm-grip',ids=>{const old=c.aulas.slice();const n=ids.map(id=>c.aulas.find(a=>a.id===id));if(n.every((a,i)=>a===old[i]))return;c.aulas=n;ctRe();toast('Ordem das aulas atualizada',()=>{c.aulas=old;ctRe();});});
  $$('[data-al]').forEach(i=>i.addEventListener('change',()=>{const a=c.aulas.find(x=>x.id===i.dataset.al);a.on=i.checked;ctRe();}));
@@ -505,3 +505,16 @@ cmtSeed('content.video:vd2',[{n:'Helena Duarte',t:'Mandei para quem acabou de ch
  if(CASAS[0]&&CASAS[0].meets[0])pick(CASAS[0].meets[0],MATS[2],'material');
  if(CASAS[1]&&CASAS[1].meets[0])pick(CASAS[1].meets[0],MATS[2],'material');
  if(CASES[0]&&CASES[0].meets[0])pick(CASES[0].meets[0],PREGS[1],'sermon');}
+
+/* ===== Antes de confirmar: inativar curso (LRN-UC-03). Quantidades de alunos são de exemplo ===== */
+function afcCurso(j,c){
+ const trilha=!j.solo&&j.courses.length>1;
+ afcTela({title:`Inativar o curso ${c.n}?`,sub:'Ele some do catálogo e dos seletores; ninguém novo começa.',
+  blocks:[
+   ...(trilha?[{tone:'off',t:'Sai da trilha de quem não concluiu',txt:'Trilha '+j.n,n:14},{tone:'access',t:'Passam a ter a trilha concluída',txt:'Só faltava este curso para estas pessoas',n:3,items:[{t:'Camila Sousa'},{t:'Gabriel Souza'},{t:'Helena Duarte'}]}]:[]),
+   {tone:'keep',t:'Quem já começou continua',txt:'Pode assistir e concluir o curso',n:8},
+   {tone:'keep',t:'Continua',txt:'Aulas, progresso, certificados emitidos e os blocos que usam o curso',n:''}],
+  lost:trilha?['Quem passou a concluído sem este curso continua concluído ao reativar']:[],lostT:'O que não se desfaz',
+  ok:()=>'Inativar curso',
+  onOk:()=>{c.on=false;ctRe();toast('Curso inativado');}});
+}

@@ -427,7 +427,7 @@ const PLTA={
  pltEdit:v=>{closePops();pltForm(v);},
  pltToggle:v=>{closePops();const o=PLT_ORGS.find(x=>x.id===v);
   if(!o.on){o.on=true;render();toast(`${o.n} reativada`);return;}
-  confirmDel({title:`Inativar ${o.n}?`,body:'Todas as igrejas e todos os acessos da organização são inativados. Você pode reativar quando quiser.',label:'Inativar',onConfirm:()=>{o.on=false;render();toast(`${o.n} inativada`,()=>{o.on=true;render();});}});},
+  afcOrg(o);},
  pltDel:v=>{closePops();const o=PLT_ORGS.find(x=>x.id===v);confirmDel({title:`Excluir ${o.n}?`,body:'A organização some do sistema. Só é possível excluir uma organização inativa. Esta ação não pode ser desfeita.',label:'Excluir organização',typed:o.n,onConfirm:()=>{PLT_ORGS.splice(PLT_ORGS.indexOf(o),1);render();toast('Organização excluída');}});},
 };
 
@@ -852,3 +852,25 @@ const AA={
   else{fin();toast('Arquivo gerado e enviado por e-mail');}},
 };
 
+
+/* ===== Antes de confirmar: a plataforma inativa uma organização (TEN-UC-03: cada igreja passa pelos efeitos de inativar igreja) ===== */
+function afcOrg(o){
+ let L;
+ if(o.id==='o1'){const d=afcIgDados();L=[{n:'Alva Sede — Centro',m:d.membros,u:d.usuarios,ev:d.ev.length,v:d.devolver,c:d.cxTot/100},{n:'Alva Zona Norte',m:148,u:9,ev:3,v:2180,c:540},{n:'Alva Campinas',m:96,u:6,ev:1,v:720,c:210}];}
+ else L=Array.from({length:o.ch},(_,i)=>({n:i?`Congregação ${i+1}`:'Igreja sede',m:180-i*22,u:11-Math.min(i,6),ev:3-Math.min(i,2),v:1450-i*190,c:600-i*85}));
+ const tot=k=>L.reduce((a,x)=>a+x[k],0);
+ afcTela({title:`Inativar a organização ${o.n}?`,sub:`${afcPl(L.length,'igreja será inativada','igrejas serão inativadas')}. Ninguém da organização consegue entrar depois.`,
+  blocks:[
+   {tone:'off',t:'Igrejas inativadas',txt:'Cada uma com os mesmos efeitos de inativar uma igreja',n:L.length,items:L.map(x=>({t:x.n,s:`${afcPl(x.ev,'evento futuro','eventos futuros')} · ${x.m} membros`,v:R$(x.v)}))},
+   {tone:'cancel',t:'Cancelado em cada igreja',txt:'Eventos, cultos e turmas futuros, pedidos da Loja, escalas, reservas, encontros, mensagens, empréstimos e trabalhos',n:tot('ev'),items:[{t:'Eventos futuros com inscrição',v:String(tot('ev'))},{t:'Inscritos, alunos e compradores avisados'}]},
+   {tone:'money',t:'Dinheiro a devolver aos compradores',txt:'Inscrições, matrículas e pedidos pagos',n:R$(tot('v')),items:L.map(x=>({t:x.n,v:R$(x.v)}))},
+   {tone:'off',t:'Assinatura do Alva',txt:'O cancelamento é registrado para o fim do período já pago',n:''},
+   {tone:'access',t:'Perdem o acesso',txt:'Todos os usuários das igrejas e os acessos de organização',n:tot('u')+3},
+   {tone:'keep',t:'Continua',txt:'Nada é apagado: membros, histórico, relatórios e lançamentos ficam guardados',n:''}],
+  cash:{total:R$(tot('c')),boxes:L.map(x=>({n:'Caixas de '+x.n,v:R$(x.c)})),opts:[
+   {k:'wait',t:'Manter os caixas abertos para acertar depois',s:'O dinheiro é da organização: a plataforma não movimenta. Os saldos ficam como estão.'},
+   {k:'ask',t:'Avisar a organização para acertar antes',s:'Envia o aviso ao administrador e não inativa agora.',prop:true}]},
+  lost:['Reativar não traz nada de volta: eventos, turmas, pedidos, ministérios, casas e acessos','Só voltam ativas as igrejas e redes que esta inativação desligou','Dinheiro devolvido não é recobrado'],
+  ok:st=>st.cash==='ask'?'Avisar e não inativar agora':`Inativar ${afcPl(L.length,'igreja','igrejas')} e devolver ${R$(tot('v'))}`,
+  onOk:st=>{if(st.cash==='ask'){toast(`Aviso enviado a ${o.n} · organização continua ativa`);return;}o.on=false;render();toast(`${o.n} inativada`);}});
+}

@@ -437,9 +437,22 @@ const SPA={
  slRes:v=>{closePops();A.slEdit(v);S.slTab='res';render();},
  slHistO:v=>{closePops();A.slEdit(v);S.slTab='hist';render();},
  slBook:v=>rvForm({s:v,d:NOWD}),
- slOff:v=>{closePops();const s=slById(v),fut=RESERVAS.filter(r=>r.s===v&&r.st==='confirmada'&&!rvPast(r));
-  confirmDel({title:`Desativar ${s.n}?`,body:fut.length?`Ela sai da lista de reservas. ${fut.length} reserva${fut.length===1?' futura será cancelada':'s futuras serão canceladas'} e os solicitantes recebem aviso.`:'Ela sai da lista de reservas. Você pode reativar quando quiser.',label:'Desativar',typed:fut.length?s.n:null,
-   onConfirm:()=>{s.act=false;fut.forEach(r=>{r.st='cancelada';r.reason='Sala desativada';r.dc=NOWD;});slLog(s,`Sala desativada${fut.length?` · ${fut.length} reserva${fut.length>1?'s canceladas':' cancelada'}`:''}`);spRe();toast(`${s.n} desativada`);}});},
+ slOff:v=>{closePops();afcSala(slById(v));},
  slOn:v=>{const s=slById(v);s.act=true;slLog(s,'Sala reativada');spRe();toast(`${s.n} reativada`);},
 };
 
+
+/* ===== Antes de confirmar: desativar sala (SPC-UC-10) ===== */
+function afcSala(s){
+ const fut=RESERVAS.filter(r=>r.s===s.id&&r.st==='confirmada'&&!rvPast(r)),evs=EVTS.filter(e=>e.st!=='cancelado'&&e.d&&inDays(e.d)>=0&&(e.rooms||[]).includes(s.id)),ids=fut.map(r=>r.id),emp=LOANS.filter(l=>l.rv&&ids.includes(l.rv));
+ afcTela({title:`Desativar ${s.n}?`,sub:'Ela sai da lista de reservas.',
+  blocked:evs.length?{t:afcPl(evs.length,'evento futuro usa esta sala','eventos futuros usam esta sala'),txt:'Troque o local de cada evento (ou cancele) antes de desativar.'}:null,
+  blocks:[
+   {tone:'keep',t:'Eventos que ocupam a sala',txt:'Abra cada um para mudar o local',n:evs.length,items:evs.map(e=>({t:e.t,s:dBR(e.d)+' · '+e.time,go:()=>{A.nav('calendario');A.evOpen(e.id);}}))},
+   {tone:'cancel',t:'Reservas futuras canceladas',txt:'Cada solicitante é avisado',n:fut.length,items:fut.map(r=>({t:r.why,s:dBR(r.d)+' · '+r.f+' às '+r.t+' · '+r.who,go:()=>{A.nav('espacos');A.slEdit(s.id);S.slTab='res';}}))},
+   {tone:'cancel',t:'Empréstimos agendados dessas reservas',txt:'São cancelados no almoxarifado',n:emp.length},
+   {tone:'keep',t:'Continua',txt:'O cadastro da sala, os usos fixos e o histórico',n:''}],
+  lost:fut.length?['As reservas e os empréstimos cancelados não voltam: reativar só devolve a sala']:[],
+  ok:()=>fut.length?`Desativar e cancelar ${afcPl(fut.length,'reserva','reservas')}`:'Desativar sala',
+  onOk:()=>{s.act=false;fut.forEach(r=>{r.st='cancelada';r.reason='Sala desativada';r.dc=NOWD;});emp.forEach(l=>{const i=LOANS.indexOf(l);if(i>=0)LOANS.splice(i,1);});slLog(s,`Sala desativada${fut.length?` · ${fut.length} reserva${fut.length>1?'s canceladas':' cancelada'}`:''}`);spRe();toast(`${s.n} desativada`);}});
+}

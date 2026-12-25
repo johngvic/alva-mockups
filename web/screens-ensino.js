@@ -499,9 +499,9 @@ function ensTurmaFicha(){
  const bar=`<div class="ibar">${oc?`<i style="flex-grow:${oc};background:var(--st-int)" title="Ocupadas: ${oc}"></i>`:''}${t.vagas>oc?`<i style="flex-grow:${t.vagas-oc};background:var(--brand-soft)" title="Livres: ${t.vagas-oc}"></i>`:''}</div>
   <div class="ileg"><span><i style="background:var(--st-int)"></i>Ocupadas <b>${oc}</b></span><span><i style="background:var(--brand-soft)"></i>Livres <b>${Math.max(0,t.vagas-oc)}</b></span><span class="soft">· ${t.vagas} vagas</span></div>`;
  const corpo={det:ensDet,mat:ensMat,fila:ensFila,vch:ensVch,pre:ensPre,not:ensNotas,prog:ensProg,prv:ensTurmaRegras}[tab]||ensDet;
- return ensHead({crumbs:ensCrumb('Ensino','Turmas','ensTurmaBack',t.n),title:t.n,pill:ensTurmaPill(ensSit(t)),
+ return ensHead({crumbs:ensCrumb('Ensino','Turmas','ensTurmaBack',t.n),title:t.n,pill:t.off?'<span class="stp" style="--c:var(--st-rec);--b:var(--st-rec-bg)"><i></i>Cancelada</span>':ensTurmaPill(ensSit(t)),
   sub:`${t.jor?'Jornada':'Curso'} ${esc(t.cn)}${ensMulti(t)?' · '+ensModKeys(t).length+' módulos':''} · ${dBR(t.ini)} a ${dBR(t.fim)} · ${ensBRL(t.valor)} à vista ou cartão em até 10x`,
-  pact:`<button class="btn sec" data-a="ensTEdit" data-v="${t.id}">${ic('pen',15)}Editar</button><div style="position:relative"><button class="ibtn" data-a="ensMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="ensPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="ensTDel" data-v="${t.id}">${ic('x',17)}Excluir turma</button></div></div>`,
+  pact:`<button class="btn sec" data-a="ensTEdit" data-v="${t.id}">${ic('pen',15)}Editar</button><div style="position:relative"><button class="ibtn" data-a="ensMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="ensPop" style="right:0;top:calc(100% + 6px)">${t.off?'':`<button class="pi danger" data-a="ensTCanc" data-v="${t.id}">${ic('x',17)}Cancelar turma</button>`}${ensAlunosDe(t.id).length?'':`<button class="pi danger" data-a="ensTDel" data-v="${t.id}">${ic('x',17)}Excluir turma</button>`}</div></div>`,
   kpis:[[oc+'<small class="kof">/'+t.vagas+'</small>','Matriculados'],[fila,'Na fila de espera'],[pagos+'<small class="kof">/'+ap.length+'</small>','Pagos'],[pm==null?'—':pm+'<small class="kof">%</small>','Presença média']],bar,
   tabs:[['det','Detalhes','ensTTab',null],['mat','Matriculados','ensTTab',oc],['fila','Fila de espera','ensTTab',fila],...(t.valor>0?[['vch','Cupons','ensTTab',(t.vch||[]).length]]:[]),['pre','Presença','ensTTab',enc.filter(e=>!e.prova&&e.st==='realizado').length+'/'+enc.filter(e=>!e.prova).length],['prv','Provas e regras','ensTTab',null],['not','Notas','ensTTab',null],['prog','Progresso e certificados','ensTTab',null]],tab})
  +`<div class="rise" style="--d:2">${corpo(t)}</div>`;
@@ -1177,8 +1177,9 @@ Object.assign(A,{
  ensSit:v=>{S.ensSit=v;ensRe();},
  ensF:v=>{S.ensF=v;ensRe();},
  ensMenu:()=>{const p=$('#ensPop');closePops(p);p.classList.toggle('open');},
+ ensTCanc:v=>{closePops();afcTurma(ensTurmaBy(v));},
  ensTDel:v=>{closePops();const t=ensTurmaBy(v);
-  confirmDel({title:`Excluir ${esc(t.n)}?`,body:`As ${ensOcup(t)} matrículas (quem veio transferido volta a aguardar turma), a fila e os encontros desta turma saem do Ensino. Esta ação não pode ser desfeita.`,label:'Excluir turma',typed:t.n,onConfirm:()=>{ensTurmaExcluir(t.id);S.ensTurma=false;S.ensKeep=true;render();window.scrollTo(0,0);toast(`${t.n} excluída`);}});},
+  confirmDel({title:`Excluir ${esc(t.n)}?`,body:'Só dá para excluir turma sem matrícula. A turma, a fila e os encontros saem do Ensino. Esta ação não pode ser desfeita.',label:'Excluir turma',typed:t.n,onConfirm:()=>{ensTurmaExcluir(t.id);S.ensTurma=false;S.ensKeep=true;render();window.scrollTo(0,0);toast(`${t.n} excluída`);}});},
  ensMatricular:()=>{const t=ensTurmaBy(S.ensTurma),ja=new Set([...ensAlunosDe(t.id),...S.ens.alu.filter(a=>!a.turma&&ensJorDe(a)===t.jor)].filter(a=>a.sit!=='ca').map(a=>a.n)),ms=[...new Set(MEMBERS.filter(m=>m.st==='integrado').map(m=>m.n))].filter(n=>!ja.has(n)),cheia=ensOcup(t)>=t.vagas;
   const ab=ensMulti(t)?ensModAbertos(t):[];if(ensMulti(t)&&!ab.length){toast('Todos os módulos já começaram: a matrícula só entra no início de um módulo');return;}
   sxDlg('Matricular membro',cheia?'A turma está lotada: o membro entra na fila de espera.':'Só membros. A matrícula fica confirmada quando o pagamento é confirmado.',
@@ -1228,3 +1229,25 @@ ensSync();
  const L=resp('noi','2026-11-10');const c=L.length&&ensConv(L[L.length-1]);if(c&&c.profs[0]){c.profs[0].st='recusado';c.profs[0].why='Viagem';}
  resp('at','2026-10-31');resp('man','2026-11-19');resp('jor','2026-11-30');
 })();
+
+/* ===== Antes de confirmar: cancelar turma (ENS-UC-05) ===== */
+function afcTurma(t){
+ const al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),pg=al.filter(a=>a.pago&&t.valor>0),tot=pg.length*t.valor,pend=t.valor>0?al.length-pg.length:0,fila=ensFilaDe(t.id);
+ const meets=ensEncontrosDe(t.id).filter(e=>e.st!=='realizado'),com=meets.filter(e=>e.d),saldo=t.valor>0?18000:0;
+ const abrir=tab=>()=>A.ensGoTurma(t.id+'|'+tab);
+ const outros=CAIXAS.filter(x=>x.main&&x.status!=='encerrado'&&x.ownerType==='min').map(cxOwnerName);
+ afcTela({title:`Cancelar a turma ${t.n}?`,sub:`${t.cn} · ${dBR(t.ini)} a ${dBR(t.fim)}`,
+  blocks:[
+   {tone:'cancel',t:'Matrículas canceladas',txt:'Todos são avisados',n:al.length,items:al.map(a=>({t:a.n,s:t.valor>0?(a.pago?'Pago':'Pagamento pendente: a cobrança é cancelada'):'Turma gratuita',v:a.pago&&t.valor>0?ensBRL(t.valor):'',go:abrir('mat')}))},
+   ...(pg.length?[{tone:'money',t:'Dinheiro a devolver',txt:'100% para quem pagou. Balcão fica pendente até ser marcado como devolvido',n:R$(tot),items:pg.map(a=>({t:a.n,s:a.forma||'',v:R$(t.valor)})),note:pend?afcPl(pend,'cobrança pendente é cancelada','cobranças pendentes são canceladas'):''}]:[]),
+   {tone:'cancel',t:'Encontros futuros cancelados',txt:'Salas e escalas são liberadas',n:meets.length,items:com.map(e=>({t:e.at||'Encontro',s:dBR(e.d),go:abrir('det')}))},
+   ...(fila.length?[{tone:'off',t:'Fila de espera encerrada',txt:'Quem aguardava é avisado',n:fila.length,items:fila.map(f=>({t:f.n,s:'Na fila',go:abrir('fila')}))}]:[]),
+   {tone:'keep',t:'Continua',txt:'Presença, notas e certificados já emitidos; o curso no Conteúdo não muda',n:''}],
+  cash:saldo?{total:cxMoney(saldo),boxes:[{n:'Caixa da turma (material vendido em sala)',v:cxMoney(saldo)}],opts:[
+   {k:'wait',t:'Manter aberto para acertar depois',s:'Regra atual: o caixa fica “aguardando fechamento” até o Financeiro fechar.'},
+   ...(outros.length?[{k:'move',t:'Transferir para outro caixa',s:'Entre fundos, o Financeiro precisa aprovar.',prop:true,to:outros}]:[])]}:null,
+  lost:['A turma cancelada não reabre: é preciso criar outra','Matrículas e fila precisam ser refeitas','Dinheiro devolvido não é recobrado'],
+  why:'Ex.: não houve número mínimo de alunos',
+  ok:()=>pg.length?`Cancelar turma e devolver ${R$(tot)}`:al.length?`Cancelar turma e ${afcPl(al.length,'matrícula','matrículas')}`:'Cancelar turma',
+  onOk:()=>{t.off=true;al.forEach(a=>{a.sit='ca';});S.ens.fila=S.ens.fila.filter(f=>f.turma!==t.id);S.ens.enc=S.ens.enc.filter(e=>e.turma!==t.id||e.st==='realizado');ensRe();toast(pg.length?`${t.n} cancelada · devoluções em andamento`:`${t.n} cancelada`);}});
+}

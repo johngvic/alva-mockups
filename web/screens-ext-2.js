@@ -280,7 +280,7 @@ Object.assign(A,{
  gMove:v=>{closePops();const g=IGREJAS.find(x=>x.id===v),L=NL(),opts=[...(g.rede?[['','Sem '+L.lo]]:[]),...NETS.filter(n=>n.id!==g.rede).map(n=>[n.id,n.n])];if(!opts.length){toast('Não há outra opção');return;}
   openDlg(dlgHead('Agrupar ou mover igreja',esc(g.n))+'<form class="fgrid one" id="gmF" novalidate><label class="fld"><span class="fl">'+L.s+'</span><span class="selw"><select name="r">'+opts.map(o=>'<option value="'+o[0]+'">'+esc(o[1])+'</option>').join('')+'</select>'+ic('updown',14)+'</span><span class="hint">Só muda o agrupamento. Membros, usuários e dados da igreja continuam os mesmos.</span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>','sm');
   $('#gmF').onsubmit=e=>{e.preventDefault();const to=e.target.elements.r.value,old=g.rede;g.rede=to;closeDlg();admRe();toast(to?g.n+' agora está em '+NETS.find(n=>n.id===to).n:g.n+' ficou sem '+L.lo,()=>{g.rede=old;admRe();});};},
- gOff:v=>{closePops();const g=IGREJAS.find(x=>x.id===v);confirmDel({title:'Inativar '+g.n+'?',body:'A igreja some de listas e seletores e tudo o que está embaixo dela é inativado: usuários do vínculo, ministérios e demais vínculos. O que era futuro (eventos, mensagens agendadas, inscrições) é cancelado; ao reativar, nada volta sozinho.',label:'Inativar',onConfirm:()=>{g.off=true;admRe();toast(g.n+' inativada',()=>{g.off=false;admRe();});}});},
+ gOff:v=>{closePops();afcIgreja(IGREJAS.find(x=>x.id===v));},
  gOn:v=>{closePops();const g=IGREJAS.find(x=>x.id===v);g.off=false;admRe();toast(g.n+' reativada');},
  gAdd:v=>{closePops();gnwStart(v);}
 });
@@ -379,3 +379,33 @@ NX_SERIES.forEach(s=>{s.type='Misto';});
 if(!NX_SERIES.some(s=>s.id==='sx1')){PSERIES.push({id:'sx1',n:'Primeiros passos na fé',h:2});NX_SERIES.push({id:'sx1',n:'Primeiros passos na fé',type:'Misto',desc:'Uma pregação, um vídeo, uma música e um material para quem está começando.',min:'',visibility:'Interno',cert:true,items:[PREGS[0].id,NX_VIDEOS[0].id,SONGS[0].id,MATS[0].id],people:[]});nxSyncSr();}
 
 
+
+/* ===== Antes de confirmar: inativar igreja (os efeitos são os da spec, TEN-UC-12 e FND-M-09) ===== */
+function afcIgDados(){
+ ensSeed();
+ const fut=EVTS.filter(e=>e.st!=='cancelado'&&e.type!==ENS_TIPO&&e.d&&inDays(e.d)>=0),ev=fut.filter(e=>e.kind!=='culto').sort((a,b)=>a.d<b.d?-1:1);
+ const tur=S.ens.turmas.filter(t=>ensSit(t)!=='enc').map(t=>{const al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca');return {t,al:al.length,v:al.filter(a=>a.pago).length*(t.valor||0)};});
+ const cx=CAIXAS.filter(x=>x.main&&x.status!=='encerrado'&&x.ownerType!=='zel').map(x=>({n:cxOwnerName(x),c:cxUnitBal(x)})).filter(x=>x.c>0);
+ const evPago=ev.reduce((a,e)=>a+fesSum(fesPagos(e)),0),tuPago=tur.reduce((a,x)=>a+x.v,0),loja=312;
+ return {ev,cultos:fut.length-ev.length,tur,cx,cxTot:cx.reduce((a,x)=>a+x.c,0),evPago,tuPago,loja,devolver:evPago+tuPago+loja,membros:212,usuarios:14};
+}
+function afcEvItem(e){const pg=fesPagos(e),n=e.regs.filter(r=>r.st!=='cancelada').length;
+ return {t:e.t,s:dBR(e.d)+(n?' · '+afcPl(n,'inscrição','inscrições'):''),v:pg.length?R$(fesSum(pg)):e.regs.length?'Gratuito':'',go:()=>{A.nav('calendario');A.evOpen(e.id);}};}
+function afcIgreja(g){
+ const d=afcIgDados(),min=MINIS.filter(m=>m.active),casas=CASAS.filter(c=>!c.off),redes=REDES.filter(r=>!r.off);
+ afcTela({title:`Inativar a igreja ${g.n}?`,sub:'Ela sai das listas e seletores, e o que está em andamento é encerrado agora.',
+  blocks:[
+   {tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Inscrições canceladas e inscritos avisados',n:d.ev.length+d.cultos,items:d.ev.map(afcEvItem),note:d.cultos?afcPl(d.cultos,'data de culto também é cancelada','datas de culto também são canceladas'):''},
+   {tone:'cancel',t:'Turmas de Ensino canceladas',txt:'Devolução integral a quem pagou; fila de espera encerrada',n:d.tur.length,items:d.tur.map(x=>({t:x.t.n,s:afcPl(x.al,'aluno','alunos'),v:x.v?R$(x.v):'',go:()=>A.ensGoTurma(x.t.id)}))},
+   {tone:'money',t:'Dinheiro a devolver',txt:'Pelo meio de pagamento; o que foi pago no balcão fica pendente no Financeiro',n:R$(d.devolver),items:[{t:'Inscrições em eventos',v:R$(d.evPago)},{t:'Matrículas do Ensino',v:R$(d.tuPago)},{t:'Pedidos pagos da Loja',s:'5 pedidos · Ana Prado, Caio Nunes e mais 3',v:R$(d.loja)}]},
+   {tone:'cancel',t:'Também são cancelados',txt:'Agenda interna e pendências',n:29,items:[{t:'Escalas futuras',v:'6'},{t:'Reservas de sala confirmadas',v:'9'},{t:'Encontros pastorais marcados',v:'4'},{t:'Mensagens agendadas',s:'Avisos sobre dinheiro continuam saindo',v:'3'},{t:'Empréstimos do almoxarifado agendados ou abertos',v:'4'},{t:'Trabalhos da zeladoria não iniciados',v:'3'},{t:'Contas a pagar e lançamentos futuros não pagos',s:'Só os manuais ainda em aberto',v:'no Financeiro'}]},
+   {tone:'off',t:'Inativados e encerrados',txt:'Ministérios, casas, redes, mandatos e equipamentos',n:min.length+casas.length+redes.length,items:[{t:'Ministérios',v:String(min.length),s:min.slice(0,3).map(m=>m.n).join(', ')+'…'},{t:'Casas',v:String(casas.length),s:casas.slice(0,3).map(c=>c.n.split(' — ')[0]).join(', ')+'…'},{t:'Redes de casa',v:String(redes.length)},{t:'Mandatos encerrados',s:'Documentos já emitidos continuam válidos',v:'6'},{t:'Equipamentos: maquininhas, totem e PDV',v:'3'}]},
+   {tone:'access',t:'Perdem o acesso',txt:'Usuários desta igreja: sessões, aparelhos, convites e níveis. Quem tem acesso de organização mantém a conta',n:d.usuarios},
+   {tone:'keep',t:'Continua',txt:'Nada é apagado',n:'',items:[{t:'Membros da igreja',s:'O cadastro continua',v:String(d.membros)},{t:'Histórico, relatórios e lançamentos já feitos'},{t:'Matrículas confirmadas, casos pastorais e disciplina em andamento'},{t:'Doações já pagas',s:'Não são devolvidas'}]}],
+  cash:d.cxTot>0?{total:cxMoney(d.cxTot),boxes:d.cx.map(x=>({n:x.n,v:cxMoney(x.c)})),opts:[
+   {k:'move',t:'Transferir para um caixa da igreja principal',s:'O saldo sai antes da inativação.',prop:true,to:['Caixa geral da igreja principal','Caixa de Missões da igreja principal']},
+   {k:'wait',t:'Manter os caixas abertos para acertar depois',s:'Ficam “aguardando fechamento”: o Financeiro confere, fecha e devolve o saldo para a igreja.'}]}:null,
+  lost:['Eventos, cultos, turmas e pedidos cancelados não voltam','Dinheiro devolvido não é recobrado','Ministérios, casas, redes e mandatos continuam inativos','Cada acesso precisa ser dado de novo'],
+  ok:()=>d.devolver?`Inativar e devolver ${R$(d.devolver)}`:'Inativar igreja',
+  onOk:st=>{g.off=true;admRe();toast(`${g.n} inativada${st.cash==='move'?' · saldo dos caixas transferido':''}`);}});
+}

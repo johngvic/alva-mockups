@@ -135,6 +135,8 @@ const RA={
  rGoCasa:v=>{S.active='casas';S.casa=v;S.ctab='geral';S.mini=null;render();window.scrollTo({top:0});},
  rAdd:()=>{openDlg(`${dlgHead('Nova rede','Uma rede agrupa casas sob um supervisor.')}${rForm(null)}`);rBind(null);},
  rEdit:v=>{closePops();const r=rById(v);openDlg(`${dlgHead('Editar rede')}${rForm(r)}`);rBind(r);},
+ rOff:v=>{closePops();afcRede(rById(v));},
+ rOn:v=>{closePops();rById(v).off=false;render();toast('Rede reativada · o que foi cancelado não volta');},
  rDel:v=>{closePops();const r=rById(v);confirmDel({title:`Excluir ${r.n}?`,body:`${r.casas.length?`As ${r.casas.length} casas vinculadas ficam sem rede. `:''}As casas e os participantes não são apagados.`,label:'Excluir rede',onConfirm:()=>{const i=REDES.indexOf(r);REDES.splice(i,1);render();toast(`${r.n} excluída`,()=>{REDES.splice(i,0,r);render();});}});},
  mnexpMenu:()=>{const p=$('#mnexpPop');closePops(p);p.classList.toggle('open');},
  mnMenu:()=>{const p=$('#mnPop');closePops(p);p.classList.toggle('open');},
@@ -146,7 +148,7 @@ const RA={
  mnLid:()=>{S.mnlid=true;reMn();},
  mnLidCancel:()=>{S.mnlid=null;reMn();},
  mnCancel:()=>{S.mnedit=null;reMn();},
- mnToggle:()=>{closePops();const m=mnById(S.mini);if(m.active){confirmDel({title:`Inativar o Ministério de ${m.n}?`,body:'Ele some do app e das escalas, mas times, membros e histórico são mantidos. Dá para reativar depois.',label:'Inativar',onConfirm:()=>{m.active=false;render();toast('Ministério inativado');}});}else{m.active=true;render();toast('Ministério reativado');}},
+ mnToggle:()=>{closePops();const m=mnById(S.mini);if(m.active){afcMin(m);}else{m.active=true;render();toast('Ministério reativado · o que foi cancelado não volta');}},
  mnDel:()=>{closePops();const m=mnById(S.mini);confirmDel({title:`Excluir o Ministério de ${m.n}?`,body:`Os ${m.mem} membros são desvinculados e os times, responsabilidades e escalas são apagados. Esta ação não pode ser desfeita. Se quiser só pausar, use “Inativar”.`,label:'Excluir ministério',typed:m.n,onConfirm:()=>{MINIS.splice(MINIS.indexOf(m),1);S.mini=null;render();toast(`Ministério de ${m.n} excluído`);}});},
  mnAddTeam:()=>{const m=mnById(S.mini);openDlg(`${dlgHead('Novo time',`Dentro do Ministério de ${esc(m.n)}.`)}<form class="fgrid one" id="tF" novalidate><label class="fld"><span class="fl">Nome do time</span><input name="n" placeholder="Ex.: Som e projeção" autocomplete="off"><span class="err"></span></label><label class="fld"><span class="fl">Líder do time</span><span class="selw"><select name="l">${MEMBERS.filter(x=>x.tit).map(x=>`<option>${esc(x.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Criar time</button></div></form>`,'sm');
   const f=$('#tF');f.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(f),n=fd.get('n').trim(),i=f.querySelector('[name=n]');if(!n){i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent='Dê um nome ao time';i.focus();return;}f.querySelector('[type=submit]').classList.add('busy');setTimeout(()=>{m.teams.push({n,lead:fd.get('l'),m:1});closeDlg();render();toast(`Time ${n} criado`);},600);});},
@@ -175,3 +177,27 @@ const RA={
    f.querySelector('[type=submit]').classList.add('busy');setTimeout(()=>{const m=MN(n,fd.get('lead'),1,0,{desc:fd.get('desc').trim(),phone:fd.get('phone')});m.photo=fd.get('photo');MINIS.push(m);closeDlg();S.mini=m.id;S.mtab='det';render();toast(`Ministério de ${n} criado`);},700);});},
 };
 
+
+/* ===== Antes de confirmar: inativar ministério (MIN-UC-05) ===== */
+function afcMin(m){
+ const fut=EVTS.filter(e=>e.min===m.n&&e.st!=='cancelado'&&e.d&&inDays(e.d)>=0).sort((a,b)=>a.d<b.d?-1:1),pagos=fut.filter(e=>fesPagos(e).length);
+ const mods=Object.keys(MODMIN).filter(k=>MODMIN[k]===m.n),meets=mnMeets(m).filter(x=>!x.done&&!x.cancelled);
+ const esc_=ESCALAS.filter(x=>x.min===m.n&&x.dates.some(d=>{const e=eById(d.ev);return e&&inDays(e.d)>=0;}));
+ const cx=cxOwn('min',m.id).filter(x=>x.status!=='encerrado'),saldo=cx.reduce((a,x)=>a+cxBal(x),0),leaders=mnLeaders(m),boards=nxBdCount('min',m.id)||0;
+ const outros=CAIXAS.filter(x=>x.main&&x.status!=='encerrado'&&x.ownerType==='min'&&x.ownerId!==m.id).map(cxOwnerName);
+ const blocked=mods.length?{t:'Antes, troque o ministério responsável por '+mods.join(' e '),txt:'Um ministério que responde por módulo não pode ser inativado (Configurações › Módulos e ministérios).'}
+  :pagos.length?{t:afcPl(pagos.length,'evento futuro com inscrição paga','eventos futuros com inscrição paga'),txt:'Cancele o evento (o que devolve o dinheiro) antes de inativar. Nada é alterado enquanto isso.'}:null;
+ afcTela({title:`Inativar o Ministério de ${m.n}?`,sub:'Ele sai do app, das escalas e da agenda.',blocked,
+  blocks:[
+   {tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Salas liberadas, inscrições canceladas e inscritos avisados',n:fut.length,items:fut.map(afcEvItem)},
+   {tone:'cancel',t:'Reuniões e escalas futuras canceladas',txt:'Quem estava convidado ou escalado é avisado',n:meets.length+esc_.length,items:[...meets.map(x=>({t:x.topic||'Reunião do ministério',s:dBR(x.d)+' · '+x.start,go:()=>{A.nav('ministerios');A.mnOpen(m.id);S.mtab='enc';}})),...esc_.map(x=>({t:x.n,s:'Escala',go:()=>{A.nav('ministerios');A.mnOpen(m.id);S.mtab='esc';}}))]},
+   {tone:'off',t:'Times e vínculos encerrados',txt:'Os vínculos com conteúdo também saem',n:m.teams.length,items:[...m.teams.map(t=>({t:t.n,s:'Líder: '+t.lead,v:afcPl(+t.m||0,'pessoa','pessoas')}))],note:`${m.mem} participantes deixam o ministério.`},
+   {tone:'access',t:'Perde acesso',txt:(leaders.length?leaders.join(' e ')+' deixa'+(leaders.length>1?'m':'')+' de liderar; ':'')+'os acessos por área do ministério são retirados',n:leaders.length||''},
+   {tone:'keep',t:'Continua',txt:'Os membros seguem na igreja',n:'',items:[{t:'Histórico de presença, reuniões e escalas passadas'},{t:'Conteúdo da biblioteca, inclusive o restrito'},...(boards?[{t:'Quadros',s:'Ficam somente para leitura',v:String(boards)}]:[])]}],
+  cash:saldo>0&&!blocked?{total:cxMoney(saldo),boxes:cx.filter(x=>cxBal(x)).map(x=>({n:x.name,v:cxMoney(cxBal(x))})),opts:[
+   {k:'wait',t:'Deixar aguardando o Financeiro fechar',s:'Regra atual: o caixa fica “aguardando fechamento”, o Financeiro confere e o saldo vai para a igreja.'},
+   ...(outros.length?[{k:'move',t:'Transferir agora para outro caixa',s:'Entre fundos, o Financeiro precisa aprovar.',prop:true,to:outros}]:[])]}:null,
+  lost:['Reuniões, eventos e escalas cancelados não voltam','Times, participantes e líderes precisam ser montados de novo','Acessos por área precisam ser dados de novo'],
+  ok:()=>fut.length?`Inativar e cancelar ${afcPl(fut.length,'evento','eventos')}`:'Inativar ministério',
+  onOk:st=>{m.active=false;fut.forEach(e=>{e.st='cancelado';e.cancel={why:'Ministério inativado',d:SX_TODAY};e.regs.forEach(r=>{r.st='cancelada';});});meets.forEach(x=>{x.cancelled=true;});render();toast(st.cash==='move'?'Ministério inativado · transferência enviada ao Financeiro':'Ministério inativado');}});
+}
