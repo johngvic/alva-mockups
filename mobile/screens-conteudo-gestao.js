@@ -69,8 +69,11 @@ Object.assign(A,{
  cnAula:v=>{const [cid,i]=v.split('|'),c=cnRow(cid),a=c.trail[+i];
   sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(a[0])}</h3><span class="vs">Aula ${+i+1} de ${c.trail.length} · ${esc(c.n)}</span></div><div class="vl"><div class="vr"><span class="vs" style="min-width:104px">Duração</span><span class="grow" style="text-align:right">${esc(a[1])}</span></div><div class="vr"><span class="vs" style="min-width:104px">Curso</span><span class="grow" style="text-align:right">${esc(c.n)}</span></div></div><p class="body">${esc(a[2]||'Vídeo da aula com o roteiro de estudo em anexo.')}</p><button class="btn outline md block" data-a="lsOpen" data-v="${cid}">Voltar ao curso</button></div>`);},
  cnToggle:id=>{const r=cnRow(id);if(!r)return;
-  if(r.st==='at'){if(r.inJ){toast('error','Este curso está em uma jornada','Tire o curso da jornada na web para inativar.');return;}
-   vsConfirm('Inativar '+esc(r.n)+'?','Os usos existentes permanecem; o conteúdo deixa de aparecer no app. Dá para reativar depois.','Inativar',()=>{r.st='in';closeSheet().then(()=>{softRender();toast('success','Inativado',r.n);});});}
+  if(r.st==='at'){const fim=()=>{r.st='in';closeSheet().then(()=>{softRender();toast('success','Inativado',r.n);});};
+   if(cnCursos.includes(r)){closeSheet().then(()=>afcTela({title:`Inativar o curso ${r.n}?`,sub:'Ele some do catálogo e do app; ninguém novo começa.',
+     blocks:[...(r.inJ?[{tone:'off',t:'Sai da trilha de quem não concluiu',n:14},{tone:'access',t:'Passam a ter a trilha concluída',txt:'Só faltava este curso; se a jornada gera Ato, ele é registrado na Secretaria',n:3}]:[]),{tone:'keep',t:'Continua',txt:'Quem já começou pode concluir; aulas, progresso e certificados ficam'}],
+     lost:r.inJ?['Quem passou a concluído sem este curso continua concluído ao reativar']:[],lostT:'O que não se desfaz',ok:'Inativar curso',onOk:fim}));return;}
+   vsConfirm('Inativar '+esc(r.n)+'?','Os usos existentes permanecem; o conteúdo deixa de aparecer no app. Dá para reativar depois.','Inativar',fim);}
   else{r.st='at';closeSheet().then(()=>{softRender();toast('success','Reativado',r.n);});}},
  cnDelCom:v=>{const [id,i]=v.split('|'),r=cnRow(id),c=r.coms[+i];vsConfirm('Apagar o comentário?','O comentário de '+esc(c[0])+' some para todos. Só a moderação apaga.','Apagar',()=>{r.coms.splice(+i,1);closeSheet().then(()=>{softRender();toast('success','Comentário apagado',c[0]);A.lsOpen(id);});});}
 });

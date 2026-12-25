@@ -539,9 +539,10 @@ function afcEvento(e){
  afcTela({title:`Cancelar ${e.t}?`,sub:dBR(e.d)+' · o '+kind+' continua na lista com o selo Cancelado e não pode ser reativado.',
   blocks:[
    {tone:'cancel',t:'Inscrições canceladas',txt:'Ingressos e QR deixam de valer; os inscritos são avisados com o motivo',n:regs.length,items:regs.map(r=>({t:r.n,s:r.pay==='pago'?'Pago':r.pay==='pendente'?'Pagamento pendente: a cobrança é cancelada':'Gratuita',v:r.pay==='pago'?R$(regTot(e,r)):'',go:abrir}))},
-   ...(cer.length?[{tone:'cancel',t:'Saem deste evento',txt:'Quem já foi confirmado é avisado',n:cer.length}]:[]),
+   ...(cer.length?[{tone:'cancel',t:'Saem deste evento',txt:'Quem já foi confirmado é avisado; pedidos pendentes são encerrados',n:cer.length}]:[]),
    ...(pg.length?[{tone:'money',t:'Dinheiro a devolver',txt:[np.length?`${np.length} pelo provedor, automático`:'',nb.length?`${nb.length} no balcão, fica pendente até ser marcado como devolvido`:''].filter(Boolean).join('; '),n:R$(tot),items:pg.map(x=>({t:x.n||x.who||x.r&&x.r.n||'Comprador',s:x.prov?'Pelo provedor':'Pago no balcão',v:R$(x.v)}))}]:[]),
    {tone:'cancel',t:'Salas e escalas',txt:'Reservas liberadas e escalados avisados',n:salas.length+esc_.length,items:[...salas.map(n=>({t:n,s:'Sala liberada'})),...esc_.map(x=>({t:x.n,s:'Escala'}))]},
+   {tone:'off',t:'Lembretes e certificados',txt:'Os lembretes deste '+kind+' param e certificados já emitidos para ele são revogados',n:''},
    {tone:'keep',t:'Continua',txt:'O histórico da compra fica, marcado como cancelado, com a situação do reembolso; quadros não são apagados',n:''}],
   cash:saldo>0?{total:cxMoney(saldo),boxes:cx.filter(x=>cxBal(x)).map(x=>({n:x.name,v:cxMoney(cxBal(x))})),opts:[
    {k:'wait',t:'Manter aberto para acertar depois',s:'Regra atual: o caixa fica “aguardando fechamento” até o Financeiro conferir e fechar.'},

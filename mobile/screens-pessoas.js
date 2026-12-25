@@ -13,7 +13,7 @@ const LSD={
   'Membros':{noun:'membros',av:1,
    ST:{int:['ok','Integrado'],ace:['info','Aceita'],sol:['warning','Solicitado'],rec:['danger','Recusado']},acts:[],
    extra:r=>pmExtra(r),
-   rows:[['Ana Clara Lima',['Louvor'],'int','Set/2026','Ativo',''],['Carlos Eduardo Silva',[],'ace','Set/2026'],['Beatriz Martins Silva',[],'ace','Set/2026'],['Juliana Costa Ferreira',['Kids'],'int','Ago/2026','Ativo','Filho: Pedro Costa Ferreira'],['Marcos Souza Ramos',['Jovens'],'int','Ago/2026','Ativo',''],['Lucas Teixeira',[],'sol','Set/2026'],['Patrícia Oliveira Nunes',['Comunicação'],'int','Jul/2026','Ativo',''],['Daniela Rocha',['Louvor'],'int','Jun/2026','Ativo',''],['Felipe Andrade',['Recepção'],'int','Jun/2026','Afastado',''],['Marina Costa',['Kids'],'int','Mai/2026','Ativo',''],['Bruno Reis',['Louvor'],'int','Abr/2026','Ativo',''],['Clara Nunes',['Recepção'],'int','Abr/2026','Ativo',''],['Diego Faria',['Mídia'],'int','Abr/2026','Ativo',''],['Elisa Moura',['Kids','Louvor'],'int','Mar/2026','Ativo',''],['Otávio Lins',[],'int','Mar/2026','Ativo',''],['Igor Santana',[],'ace','Jan/2026'],['Gustavo Mendes',[],'rec','Fev/2026']].map(([n,mins,st,mes,sit,fam],i)=>{const r={id:'pm'+i,n,mins,st,mes,sit:sit||'',fam:fam||'',tel:'(11) 9'+(8000+i*137)+'-'+(1000+i*91),mail:norm2(n.split(' ')[0])+'@email.com'};r.s=pmS(r);r.d=pmD(r);return r;})},
+   rows:[['Ana Clara Lima',['Louvor'],'int','Set/2026','Ativo',''],['Carlos Eduardo Silva',[],'ace','Set/2026'],['Beatriz Martins Silva',[],'ace','Set/2026'],['Juliana Costa Ferreira',['Kids'],'int','Ago/2026','Ativo','Filho: Pedro Costa Ferreira'],['Marcos Souza Ramos',['Jovens'],'int','Ago/2026','Ativo',''],['Lucas Teixeira',[],'sol','Set/2026'],['Patrícia Oliveira Nunes',['Comunicação'],'int','Jul/2026','Ativo',''],['Daniela Rocha',['Louvor'],'int','Jun/2026','Ativo',''],['Felipe Andrade',['Recepção'],'int','Jun/2026','Afastado',''],['Marina Costa',['Kids'],'int','Mai/2026','Ativo',''],['Bruno Reis',['Louvor'],'int','Abr/2026','Ativo',''],['Clara Nunes',['Recepção'],'int','Abr/2026','Ativo',''],['Diego Faria',['Mídia'],'int','Abr/2026','Ativo',''],['Elisa Moura',['Kids','Louvor'],'int','Mar/2026','Ativo',''],['Otávio Lins',[],'int','Mar/2026','Ativo',''],['Igor Santana',[],'ace','Jan/2026'],['Gustavo Mendes',[],'rec','Fev/2026']].map(([n,mins,st,mes,sit,fam],i)=>{const r={id:'pm'+i,n,mins,st,mes,sit:sit||'',fam:fam||'',tel:'(11) 9'+(8000+i*137)+'-'+(1000+i*91),mail:norm2(n.split(' ')[0])+'@email.com',doc:st==='int'&&i%3!==2?String(31245678000+i*1117013):''};r.s=pmS(r);r.d=pmD(r);return r;})},
   /* Integração (consolidado 08/11): integrações, fila de espera e as pessoas de cada integração; pedidos de família ficam na web */
   'Integração':{noun:'integrações',ST:{},rows:[],custom:()=>itgBody()},
   /* Devocional (consolidado 08/11): consulta do acompanhamento + adicionar e tirar participante; montar o dia e o resto ficam na web */
@@ -51,7 +51,7 @@ const LSD={
 };
 /* ===== Pessoas › Membros: ficha ===== */
 function pmS(r){return r.st==='int'?(r.mins.length?r.mins.join(', ')+' · integrado em '+r.mes:'Integrado em '+r.mes):'Pedido de '+r.mes;}
-function pmD(r){return [...(r.st==='int'?[['Situação',r.sit||'Ativo']]:[]),['Integração',r.mes],['Ministérios',r.mins.join(', ')||'—'],['Família',r.fam||'—'],['Telefone',r.tel],['E-mail',r.mail]];}
+function pmD(r){return [...(r.st==='int'?[['Situação',r.sit||'Ativo']]:[]),['Integração',r.mes],['Ministérios',r.mins.join(', ')||'—'],['Família',r.fam||'—'],['Telefone',r.tel],['E-mail',r.mail],...(r.st==='int'?[['Documento pessoal',meDocShow(r.doc)||'Não informado']]:[])];}
 function pmExtra(r){const dg=r.tel.replace(/\D/g,'');
  return `<div class="row g3"><a class="btn outline md grow" href="tel:+55${dg}">Ligar</a><a class="btn outline md grow" href="https://wa.me/55${dg}" target="_blank" rel="noopener">WhatsApp</a></div>${r.st==='int'&&can('pessoas','editar')?`<button class="btn outline md block" data-a="pmMin" data-v="${r.id}">Adicionar a um ministério</button>`:''}`;}
 Object.assign(A,{
@@ -332,12 +332,15 @@ Object.assign(A,{
 phone.addEventListener('input',e=>{if(e.target.id!=='lsQ')return;S.ls.q=e.target.value;const l=$('#lsList');if(l)l.innerHTML=lsRows(lsCfg());});
 
 /* ===== Visão geral das páginas de Pessoas e Cuidado (cartões do web; alertas dos dados do módulo) ===== */
-const ITG_FAM=[{id:'fr1',k:'vinculo',q:'Rafael Pereira',n:'Helena Pereira',rel:'Filha',age:3,d:'28/09/2026'},{id:'fr2',k:'remocao',q:'Rafael Pereira',n:'Marcos Lima',rel:'Cunhado',age:41,d:'27/09/2026'}];
+const ITG_FAM=[{id:'fr1',k:'vinculo',q:'Rafael Pereira',n:'Helena Pereira',rel:'Filha',age:3,d:'28/09/2026'},{id:'fr2',k:'remocao',q:'Rafael Pereira',n:'Marcos Lima',rel:'Cunhado',age:41,d:'27/09/2026'},
+ {id:'fr3',k:'alteracao',q:'Rafael Pereira',n:'Antônio Pereira',rel:'Pai',age:68,d:'29/09/2026',ch:[['Telefone','(11) 98877-1020','(11) 98877-4455'],['Estado civil','Casado(a)','Viúvo(a)'],['Documento pessoal','CPF ***.456.789-**','CPF ***.111.222-**']]},
+ {id:'fr4',k:'alteracao',q:'Rafael Pereira',n:'Helena Pereira',rel:'Filha',age:3,d:'28/09/2026',ch:[['Nome completo','Helena Pereira','Helena Souza Pereira']]}];
+const ITG_FAM_T={vinculo:'Vínculo',remocao:'Remoção',alteracao:'Alteração'};
 function pvgItg(only){const g=itgCur(),free=itgFree(),ed=can('pessoas','editar'),np=itgPend(),nf=ITG_FILA.length;
  const sFila=!g?'Não há integração aberta':free===Infinity?'A integração atual não tem limite de vagas':free?'A integração atual tem '+free+(free===1?' vaga':' vagas'):'A integração atual está lotada';
  const tp=np+(np===1?' pedido de integração aguarda':' pedidos de integração aguardam');
  const items=[np?(ed?rsAtt('warn',tp,'Aceitar ou recusar','pgGo','pessoas|Integração'):rsAttV('warn',tp,'Só quem edita decide')):'',
-  ...ITG_FAM.map(p=>pgWeb('warn',esc(p.n)+' · '+(p.k==='vinculo'?'pedido de vínculo':'pedido de remoção'),esc(p.rel)+' · pedido de '+esc(p.q),[['Pedido',p.k==='vinculo'?'Vínculo':'Remoção'],['Familiar',p.n+' · '+p.rel+' · '+p.age+' anos'],['Pedido por',p.q],['Data',p.d],['Situação','Em análise']],'Pessoas › Integração › Pedidos de família')),
+  ...ITG_FAM.map(p=>pgWeb('warn',esc(p.n)+' · pedido de '+ITG_FAM_T[p.k].toLowerCase(),esc(p.rel)+' · pedido de '+esc(p.q),[['Pedido',ITG_FAM_T[p.k]],['Familiar',p.n+' · '+p.rel+' · '+p.age+' anos'],['Pedido por',p.q],['Data',p.d],...(p.ch||[]).map(c=>[c[0],c[1]+' → '+c[2]]),['Situação','Em análise']],'Pessoas › Integração › Pedidos de família')),
   nf?rsAtt('info',nf+(nf===1?' pessoa na fila de espera':' pessoas na fila de espera'),sFila,'pvgFila','pessoas|Integração'):''];
  if(only)return items;
  return pgK([[!g?'—':free===Infinity?'Sem limite':free,'Vagas na integração atual'],[nf,'Na fila de espera'],[ITG_FAM.length,'Pedidos de família']])+pgAtt(items);}

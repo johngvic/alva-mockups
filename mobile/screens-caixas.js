@@ -62,19 +62,27 @@ Object.assign(A,{
  cxVerbaOk:id=>{const c=CXS.find(x=>x.id===id);c.verba+=c.vreq.v;c.vreq=null;closeSheet().then(()=>{softRender();toast('success','Verba aprovada',c.n);cxSheet(id);});},
  cxVerbaNo:id=>{const c=CXS.find(x=>x.id===id);reasonSheet({title:'Recusar a verba',callout:cxR(c.vreq.v)+' · '+esc(c.vreq.why),ph:'Ex.: fora do orçamento do mês',btn:'Recusar',who:'quem pediu',done:'Recusada',run:async why=>{c.vreq=null;await closeSheet();softRender();toast('info','Verba recusada',c.n);cxSheet(id);}});}
 });
-/* Financeiro › Caixas e vendas: só leitura (Caixas com as pessoas, Vendas por estabelecimento) */
+/* Prestações (FIN-P-234): adiantamentos de obra e de evento, só consulta; a baixa é dada no caixa, na web */
+const CX_PR=[{n:'Obra · Trocar o ar-condicionado da sala 3',who:'Bruno Carvalho',v:3000,used:1850,off:-4},{n:'Caixa da Conferência Anual',who:'Patrícia Oliveira',v:5000,used:3030,off:9},{n:'Obra · Reforma do telhado do anexo',who:'Bruno Carvalho',v:12000,used:7400,off:16},{n:'Caixa da Conferência de Missões',who:'Elisa Moura',v:600,used:600,off:-25,ok:1}];
+const cxPrSit=x=>x.ok?'b':x.off<0?'v':'a',cxPrVenc=()=>CX_PR.filter(x=>cxPrSit(x)==='v').length;
+function cxPrBody(){const f=S.cx.pf||'p',l=CX_PR.filter(x=>f==='b'?x.ok:f==='v'?cxPrSit(x)==='v':!x.ok).sort((a,b)=>a.off-b.off);
+ return vsChips('cxPf',f,[['p','Em aberto e vencidas'],['v','Vencidas',cxPrVenc()],['b','Baixadas']])
+  +(l.length?`<div class="vl">${l.map(x=>{const s=cxPrSit(x);return `<div class="vr" style="align-items:flex-start"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(x.n)}</span><span class="vs" style="white-space:normal">${esc(x.who)} · adiantado ${cxR(x.v)} · comprovado ${cxR(x.used)}</span><span class="vs">${x.ok?'Prestado':(x.off<0?'Venceu em ':'Vence em ')+agDay(cuISO(x.off))}</span></span>${vsTag(s==='v'?'danger':s==='a'?'warning':'ok',s==='v'?'Vencida':s==='a'?'Em aberto':'Baixada')}</div>`;}).join('')}</div>`:vsEmpty('Nada aqui','Nenhuma prestação nesta situação.'))
+  +'<p class="vs">Só leitura. A baixa é dada no caixa, na web.</p>';}
+/* Financeiro › Caixas e vendas: só leitura (Caixas com as pessoas, Vendas por estabelecimento, Prestações) */
 function fnCaixas(){const t=S.cx.tab,f=S.cx.f;
- const tabs=vsChips('cxTab',t,[['cx','Caixas'],['vd','Vendas']]);
+ const tabs=vsChips('cxTab',t,[['cx','Caixas'],['vd','Vendas'],['pr','Prestações',cxPrVenc()||null]]);
+ if(t==='pr')return tabs+cxPrBody();
  if(t==='vd')return tabs+`<div class="vl">${[['cafe','Cafeteria'],['rest','Restaurante'],['shop','Loja'],['social','Mercado Social']].map(([k,n])=>{const hoje=vsSum(VS[k].sales.filter(s=>s.day===VS_DAY)),mes=vsSum(VS[k].sales);return `<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${n}</span><span class="vs">Hoje ${vsMoney(hoje.sold)} · ${mes.count} vendas no mês</span></span><b class="vamt">${vsMoney(mes.sold)}</b></div>`;}).join('')}</div><p class="vs">Só leitura. O reconhecimento das vendas é feito na web.</p>`;
- const l=CXS.filter(c=>f==='ab'?c.st==='ab':c.st==='en'&&cxTot(c).avail>0),pend=CXS.flatMap(c=>c.items.filter(x=>x.st==='ag').map(x=>({c,x}))),vr=CXS.filter(c=>c.vreq);
+ const l=CXS.filter(c=>f==='ab'?c.st==='ab':c.st==='en'&&(f==='ec'||cxTot(c).avail>0)),pend=CXS.flatMap(c=>c.items.filter(x=>x.st==='ag').map(x=>({c,x}))),vr=CXS.filter(c=>c.vreq);
  const grp=[['ev','Eventos'],['min','Ministérios'],['cul','Cultos'],['camp','Campanhas'],['obra','Obras']].map(([k,n])=>[n,l.filter(c=>c.type===k)]).filter(g=>g[1].length);
  const tot=l.reduce((a,c)=>a+cxTot(c).avail,0);
  return tabs+`<div class="vk"><div><b>${cxR(tot)}</b><span>Com as pessoas</span></div><div><b>${pend.length}</b><span>A conferir</span></div><div><b>${vr.length}</b><span>Verbas pedidas</span></div></div>`
-  +vsChips('cxF',f,[['ab','Abertos'],['en','Encerrados com saldo']])
+  +vsChips('cxF',f,[['ab','Abertos'],['en','Encerrados com saldo'],['ec','Encerrados']])
   +(pend.length&&can('financeiro','editar')?`<section class="stack g2"><p class="eb2">Para conferir</p><div class="vl">${pend.map(({c,x})=>`<button class="vr tap" data-a="cxItem" data-v="${c.id}|${x.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(x.d)}</span><span class="vs">${esc(c.n)} · ${x.k==='in'?'Entrada':'Saída'} ${cxR(x.v)}</span></span></button>`).join('')}</div></section>`:'')
   +(vr.length&&can('financeiro','aprovar')?`<section class="stack g2"><p class="eb2">Verbas pedidas</p><div class="vl">${vr.map(c=>`<button class="vr tap" data-a="cxOpen" data-v="${c.id}|"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(c.n)}</span><span class="vs">${cxR(c.vreq.v)} · ${esc(c.vreq.why)}</span></span></button>`).join('')}</div></section>`:'')
   +(grp.length?grp.map(([n,cs])=>`<section class="stack g2"><p class="eb2">${n} · ${cxR(cs.reduce((a,c)=>a+cxTot(c).avail,0))}</p><div class="vl">${cs.map(c=>cxRow(c,'')).join('')}</div></section>`).join(''):vsEmpty('Nenhum dinheiro com as pessoas agora',''));}
-Object.assign(A,{cxTab:v=>{S.cx.tab=v;softRender();},cxF:v=>{S.cx.f=v;softRender();},
+Object.assign(A,{cxPf:v=>{S.cx.pf=v;softRender();},cxPrest:()=>{S.cx.tab='pr';S.cx.pf='v';pgGoSec('financeiro','Caixas e vendas');},cxTab:v=>{S.cx.tab=v;softRender();},cxF:v=>{S.cx.f=v;softRender();},
  finRej:id=>{const r=LSD.financeiro['Aprovações'].rows.find(x=>x.id===id);reasonSheet({title:'Rejeitar',callout:esc(r.n),ph:'Ex.: falta o comprovante',btn:'Rejeitar',who:'quem enviou',done:'Rejeitado',run:async why=>{r.st='re';r.why=why;await closeSheet();softRender();toast('info','Rejeitado',r.n);}});}});
 LSD.financeiro['Caixas e vendas']={custom:fnCaixas};
 /* o caixa da obra da Zeladoria é o mesmo caixa: gasto = despesas do caixa */

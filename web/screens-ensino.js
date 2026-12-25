@@ -1238,9 +1238,9 @@ function afcTurma(t){
  const outros=CAIXAS.filter(x=>x.main&&x.status!=='encerrado'&&x.ownerType==='min').map(cxOwnerName);
  afcTela({title:`Cancelar a turma ${t.n}?`,sub:`${t.cn} · ${dBR(t.ini)} a ${dBR(t.fim)}`,
   blocks:[
-   {tone:'cancel',t:'Matrículas canceladas',txt:'Todos são avisados',n:al.length,items:al.map(a=>({t:a.n,s:t.valor>0?(a.pago?'Pago':'Pagamento pendente: a cobrança é cancelada'):'Turma gratuita',v:a.pago&&t.valor>0?ensBRL(t.valor):'',go:abrir('mat')}))},
+   {tone:'cancel',t:'Matrículas canceladas',txt:'Todos são avisados. Quem veio transferido fica trancado, sem devolução automática',n:al.length,items:al.map(a=>({t:a.n,s:t.valor>0?(a.pago?'Pago':'Pagamento pendente: a cobrança é cancelada'):'Turma gratuita',v:a.pago&&t.valor>0?ensBRL(t.valor):'',go:abrir('mat')}))},
    ...(pg.length?[{tone:'money',t:'Dinheiro a devolver',txt:'100% para quem pagou. Balcão fica pendente até ser marcado como devolvido',n:R$(tot),items:pg.map(a=>({t:a.n,s:a.forma||'',v:R$(t.valor)})),note:pend?afcPl(pend,'cobrança pendente é cancelada','cobranças pendentes são canceladas'):''}]:[]),
-   {tone:'cancel',t:'Encontros futuros cancelados',txt:'Salas e escalas são liberadas',n:meets.length,items:com.map(e=>({t:e.at||'Encontro',s:dBR(e.d),go:abrir('det')}))},
+   {tone:'cancel',t:'Encontros futuros cancelados',txt:'Salas e escalas são liberadas e os professores saem deles',n:meets.length,items:com.map(e=>({t:e.at||'Encontro',s:dBR(e.d),go:abrir('det')}))},
    ...(fila.length?[{tone:'off',t:'Fila de espera encerrada',txt:'Quem aguardava é avisado',n:fila.length,items:fila.map(f=>({t:f.n,s:'Na fila',go:abrir('fila')}))}]:[]),
    {tone:'keep',t:'Continua',txt:'Presença, notas e certificados já emitidos; o curso no Conteúdo não muda',n:''}],
   cash:saldo?{total:cxMoney(saldo),boxes:[{n:'Caixa da turma (material vendido em sala)',v:cxMoney(saldo)}],opts:[

@@ -281,7 +281,7 @@ Object.assign(A,{
   openDlg(dlgHead('Agrupar ou mover igreja',esc(g.n))+'<form class="fgrid one" id="gmF" novalidate><label class="fld"><span class="fl">'+L.s+'</span><span class="selw"><select name="r">'+opts.map(o=>'<option value="'+o[0]+'">'+esc(o[1])+'</option>').join('')+'</select>'+ic('updown',14)+'</span><span class="hint">Só muda o agrupamento. Membros, usuários e dados da igreja continuam os mesmos.</span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>','sm');
   $('#gmF').onsubmit=e=>{e.preventDefault();const to=e.target.elements.r.value,old=g.rede;g.rede=to;closeDlg();admRe();toast(to?g.n+' agora está em '+NETS.find(n=>n.id===to).n:g.n+' ficou sem '+L.lo,()=>{g.rede=old;admRe();});};},
  gOff:v=>{closePops();afcIgreja(IGREJAS.find(x=>x.id===v));},
- gOn:v=>{closePops();const g=IGREJAS.find(x=>x.id===v);g.off=false;admRe();toast(g.n+' reativada');},
+ gOn:v=>{closePops();const g=IGREJAS.find(x=>x.id===v);g.off=false;admRe();toast(g.n+' reativada · os membros continuam inativos');},
  gAdd:v=>{closePops();gnwStart(v);}
 });
 /* dados de demonstração dos encontros do supervisor */
@@ -385,27 +385,68 @@ function afcIgDados(){
  ensSeed();
  const fut=EVTS.filter(e=>e.st!=='cancelado'&&e.type!==ENS_TIPO&&e.d&&inDays(e.d)>=0),ev=fut.filter(e=>e.kind!=='culto').sort((a,b)=>a.d<b.d?-1:1);
  const tur=S.ens.turmas.filter(t=>ensSit(t)!=='enc').map(t=>{const al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca');return {t,al:al.length,v:al.filter(a=>a.pago).length*(t.valor||0)};});
- const cx=CAIXAS.filter(x=>x.main&&x.status!=='encerrado'&&x.ownerType!=='zel').map(x=>({n:cxOwnerName(x),c:cxUnitBal(x)})).filter(x=>x.c>0);
+ const cx=CAIXAS.filter(x=>x.main&&x.status!=='encerrado').map(x=>({n:cxOwnerName(x),c:cxUnitBal(x)})).filter(x=>x.c>0);
  const evPago=ev.reduce((a,e)=>a+fesSum(fesPagos(e)),0),tuPago=tur.reduce((a,x)=>a+x.v,0),loja=312;
  return {ev,cultos:fut.length-ev.length,tur,cx,cxTot:cx.reduce((a,x)=>a+x.c,0),evPago,tuPago,loja,devolver:evPago+tuPago+loja,membros:212,usuarios:14};
 }
 function afcEvItem(e){const pg=fesPagos(e),n=e.regs.filter(r=>r.st!=='cancelada').length;
  return {t:e.t,s:dBR(e.d)+(n?' · '+afcPl(n,'inscrição','inscrições'):''),v:pg.length?R$(fesSum(pg)):e.regs.length?'Gratuito':'',go:()=>{A.nav('calendario');A.evOpen(e.id);}};}
+/* O que a igreja inativada encerra ou desliga em cada módulo (reações a church.deactivated): nada fica ativo. A organização usa a mesma lista, sem contagem (n=false) */
+function afcIgDom(n){
+ const q=x=>n?String(x):'',obras=[['pedido','Obras em pedido'],['orcamento','Obras em orçamento'],['aprovacao','Obras em aprovação'],['execucao','Obras em execução']];
+ const min=MINIS.filter(m=>m.active),casas=CASAS.filter(c=>!c.off),redes=REDES.filter(r=>!r.off);
+ return [
+  {tone:'cancel',t:'Vendas, doações e pagamentos',txt:'Cafeteria, Restaurante, Loja, Mercado Social, Doações e Conectores',n:'',items:[
+   {t:'Cafeteria, Restaurante e Mercado Social',s:'Cobranças abertas no PDV são desligadas e os blocos de venda e de cupom, inativados. Venda de balcão pendente fica no Financeiro'},
+   {t:'Loja',s:'O mesmo no PDV. Pedido do app não retirado é cancelado: o pago é devolvido e o cupom volta',v:q(APP_ORDERS.filter(o=>['aguardando','separando','pronto'].includes(o.st)).length)},
+   {t:'Doações',s:'As que aguardam pagamento e as recorrentes são canceladas e as campanhas abertas, encerradas. Doação paga não é devolvida'},
+   {t:'Pagamentos e conectores',s:'Links, cobranças e recorrências em aberto são cancelados; as conexões são desligadas depois das devoluções'},
+   {t:'PDVs, totens e maquininhas',s:'Inativados'}]},
+  {tone:'cancel',t:'Financeiro',txt:'Contas, lançamentos, verba e caixas',n:'',items:[
+   {t:'Contas a pagar e a receber',s:'Só as manuais sem baixa e a vencer; as recorrências terminam'},
+   {t:'Lançamentos futuros pendentes',s:'Inativados'},
+   {t:'Pedidos de verba pendentes',s:'Recusados e retirados das Aprovações; adiantamento já entregue continua'},
+   {t:'Caixas abertos',s:'Ficam aguardando fechamento; nenhum é apagado'}]},
+  {tone:'cancel',t:'Zeladoria: obras canceladas',txt:'Em qualquer etapa antes da conclusão; quem pediu é avisado',n:n?ZJ.filter(w=>obras.some(o=>o[0]===w.st)).length||'':'',
+   items:[...obras.map(([st,t])=>({t,v:q(ZJ.filter(w=>w.st===st).length)})),{t:'Quadro da Zeladoria e caixas de obra',s:'Inativados. Adiantamento em aberto continua a prestar contas'}],note:'Obra já concluída não muda.'},
+  {tone:'cancel',t:'Agenda e operação',txt:'Escalas, Espaços, Discipulado, Acompanhamento, Almoxarifado, Kids e Impressão',n:'',items:[
+   {t:'Escalas futuras e convites',v:q(6)},
+   {t:'Reservas de sala e usos fixos',s:'Reservas futuras canceladas; os usos fixos terminam hoje',v:q(9)},
+   {t:'Encontros de discipulado e acompanhamento',v:q(4)},
+   {t:'Empréstimos do almoxarifado',s:'Agendados e abertos são cancelados; o estoque não muda sozinho',v:q(4)},
+   {t:'Kids',s:'Salas abertas são fechadas; recados aos responsáveis e envios de aula agendados não saem'},
+   {t:'Programa de impressão',s:'Fila cancelada, computadores desvinculados e Print Agents inativados'}]},
+  {tone:'cancel',t:'Comunicação e devocional',txt:'O que ainda ia sair ou estava no ar',n:'',items:[
+   {t:'Mensagens e envios agendados',s:'Avisos sobre dinheiro (cancelamento e devolução) continuam saindo',v:q(3)},
+   {t:'Banners e transmissões',s:'Banners desativados e canais ocultos'},
+   {t:'Pendências abertas da equipe',s:'Fechadas'},
+   {t:'Devocionais em andamento e agendados',s:'Encerrados e sem lembrete diário; as leituras ficam guardadas'}]},
+  {tone:'cancel',t:'Pedidos em aberto',txt:'Cancelados ou recusados',n:'',items:[
+   {t:'Integração',s:'A integração atual encerra, os pedidos são recusados e a fila é esvaziada, sem aviso'},
+   {t:'Vínculo e remoção de familiar'},
+   {t:'Entrada em casas'},
+   {t:'Servir em ministérios'},
+   {t:'Declarações da Secretaria'}]},
+  {tone:'off',t:'Inativados e encerrados',txt:'Ministérios, casas, redes, mandatos, trilhas e equipamentos',n:'',items:[
+   {t:'Ministérios',s:'Times, vínculos, quadros e caixas junto',v:q(min.length)},
+   {t:'Casas',v:q(casas.length)},
+   {t:'Redes de casa',v:q(redes.length)},
+   {t:'Mandatos',s:'Encerrados; documentos já emitidos continuam válidos',v:q(6)},
+   {t:'Cursos, séries e jornadas',s:'As trilhas são inativadas: ninguém conclui mais. O progresso e os certificados ficam'}]}];
+}
 function afcIgreja(g){
- const d=afcIgDados(),min=MINIS.filter(m=>m.active),casas=CASAS.filter(c=>!c.off),redes=REDES.filter(r=>!r.off);
- afcTela({title:`Inativar a igreja ${g.n}?`,sub:'Ela sai das listas e seletores, e o que está em andamento é encerrado agora.',
+ const d=afcIgDados();
+ afcTela({title:`Inativar a igreja ${g.n}?`,sub:'Nada fica ativo nela: o que está em andamento é encerrado agora.',
   blocks:[
-   {tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Inscrições canceladas e inscritos avisados',n:d.ev.length+d.cultos,items:d.ev.map(afcEvItem),note:d.cultos?afcPl(d.cultos,'data de culto também é cancelada','datas de culto também são canceladas'):''},
+   {tone:'off',t:'Membros inativados',txt:'Todos os membros desta igreja. Reativar a igreja não os reativa',n:d.membros},
+   {tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Todos, com inscrições canceladas e inscritos avisados',n:d.ev.length+d.cultos,items:d.ev.map(afcEvItem),note:(d.cultos?afcPl(d.cultos,'data de culto também é cancelada','datas de culto também são canceladas')+'. ':'')+'Pedidos de cerimônia são encerrados, salas liberadas e certificados desses eventos, revogados.'},
    {tone:'cancel',t:'Turmas de Ensino canceladas',txt:'Devolução integral a quem pagou; fila de espera encerrada',n:d.tur.length,items:d.tur.map(x=>({t:x.t.n,s:afcPl(x.al,'aluno','alunos'),v:x.v?R$(x.v):'',go:()=>A.ensGoTurma(x.t.id)}))},
-   {tone:'money',t:'Dinheiro a devolver',txt:'Pelo meio de pagamento; o que foi pago no balcão fica pendente no Financeiro',n:R$(d.devolver),items:[{t:'Inscrições em eventos',v:R$(d.evPago)},{t:'Matrículas do Ensino',v:R$(d.tuPago)},{t:'Pedidos pagos da Loja',s:'5 pedidos · Ana Prado, Caio Nunes e mais 3',v:R$(d.loja)}]},
-   {tone:'cancel',t:'Também são cancelados',txt:'Agenda interna e pendências',n:29,items:[{t:'Escalas futuras',v:'6'},{t:'Reservas de sala confirmadas',v:'9'},{t:'Encontros pastorais marcados',v:'4'},{t:'Mensagens agendadas',s:'Avisos sobre dinheiro continuam saindo',v:'3'},{t:'Empréstimos do almoxarifado agendados ou abertos',v:'4'},{t:'Trabalhos da zeladoria não iniciados',v:'3'},{t:'Contas a pagar e lançamentos futuros não pagos',s:'Só os manuais ainda em aberto',v:'no Financeiro'}]},
-   {tone:'off',t:'Inativados e encerrados',txt:'Ministérios, casas, redes, mandatos e equipamentos',n:min.length+casas.length+redes.length,items:[{t:'Ministérios',v:String(min.length),s:min.slice(0,3).map(m=>m.n).join(', ')+'…'},{t:'Casas',v:String(casas.length),s:casas.slice(0,3).map(c=>c.n.split(' — ')[0]).join(', ')+'…'},{t:'Redes de casa',v:String(redes.length)},{t:'Mandatos encerrados',s:'Documentos já emitidos continuam válidos',v:'6'},{t:'Equipamentos: maquininhas, totem e PDV',v:'3'}]},
-   {tone:'access',t:'Perdem o acesso',txt:'Usuários desta igreja: sessões, aparelhos, convites e níveis. Quem tem acesso de organização mantém a conta',n:d.usuarios},
-   {tone:'keep',t:'Continua',txt:'Nada é apagado',n:'',items:[{t:'Membros da igreja',s:'O cadastro continua',v:String(d.membros)},{t:'Histórico, relatórios e lançamentos já feitos'},{t:'Matrículas confirmadas, casos pastorais e disciplina em andamento'},{t:'Doações já pagas',s:'Não são devolvidas'}]}],
-  cash:d.cxTot>0?{total:cxMoney(d.cxTot),boxes:d.cx.map(x=>({n:x.n,v:cxMoney(x.c)})),opts:[
-   {k:'move',t:'Transferir para um caixa da igreja principal',s:'O saldo sai antes da inativação.',prop:true,to:['Caixa geral da igreja principal','Caixa de Missões da igreja principal']},
-   {k:'wait',t:'Manter os caixas abertos para acertar depois',s:'Ficam “aguardando fechamento”: o Financeiro confere, fecha e devolve o saldo para a igreja.'}]}:null,
-  lost:['Eventos, cultos, turmas e pedidos cancelados não voltam','Dinheiro devolvido não é recobrado','Ministérios, casas, redes e mandatos continuam inativos','Os participantes das casas são desvinculados e não voltam','Cada acesso precisa ser dado de novo'],
+   {tone:'money',t:'Dinheiro a devolver',txt:'Pelo meio de pagamento; o que foi pago no balcão fica pendente no Financeiro',n:R$(d.devolver),items:[{t:'Inscrições em eventos',v:R$(d.evPago)},{t:'Matrículas do Ensino',v:R$(d.tuPago)},{t:'Pedidos pagos da Loja não retirados',s:'5 pedidos · Ana Prado, Caio Nunes e mais 3',v:R$(d.loja)}]},
+   ...(d.cxTot>0?[{tone:'info',t:'Há dinheiro em caixa: resolva',txt:'O sistema não move dinheiro entre igrejas',n:cxMoney(d.cxTot),items:d.cx.map(x=>({t:x.n,s:`Há ${cxMoney(x.c)} neste caixa, resolva`})),note:'Os caixas abertos ficam aguardando fechamento no Financeiro.'}]:[]),
+   ...afcIgDom(true),
+   {tone:'access',t:'Perdem o acesso',txt:'Usuários desta igreja: sessões, aparelhos, convites, papéis e acessos. Quem tem acesso de organização mantém a conta',n:d.usuarios},
+   {tone:'keep',t:'Fica guardado',txt:'Só como histórico; nada é apagado',n:'',items:[{t:'Cadastros, relatórios e lançamentos já feitos'},{t:'Turmas encerradas, certificados e documentos emitidos'},{t:'Casos pastorais e disciplina, só o registro'},{t:'Doações já pagas',s:'Não são devolvidas'}]}],
+  lost:['Membros, ministérios, casas, redes e mandatos continuam inativos ao reativar','Eventos, cultos, turmas, obras e pedidos cancelados não voltam','Dinheiro devolvido não é recobrado','Os participantes das casas são desvinculados e não voltam','Cada acesso precisa ser dado de novo'],
   ok:()=>d.devolver?`Inativar e devolver ${R$(d.devolver)}`:'Inativar igreja',
-  onOk:st=>{g.off=true;admRe();toast(`${g.n} inativada${st.cash==='move'?' · saldo dos caixas transferido':''}`);}});
+  onOk:()=>{g.off=true;admRe();toast(`${g.n} inativada`);}});
 }

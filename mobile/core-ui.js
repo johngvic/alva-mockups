@@ -69,16 +69,18 @@ const V={};/* screens */
 function afcTela(o){
  const st={pick:{}};(o.pick||[]).forEach(p=>{st.pick[p.id]=p.canCancel?'':'keep';});
  const item=it=>`<li><span class="afc-it"><b>${esc(it.t)}</b>${it.s?`<small>${esc(it.s)}</small>`:''}</span>${it.v?`<em>${esc(it.v)}</em>`:''}</li>`;
- const block=b=>`<div class="afc-b ${b.tone}"><b>${esc(b.t)}</b>${b.txt?`<small>${esc(b.txt)}</small>`:''}${b.items?`<ul>${b.items.map(item).join('')}</ul>`:''}</div>`;
+ const block=b=>`<div class="afc-b ${b.tone}"><b>${esc(b.t)}${b.n?` · ${esc(String(b.n))}`:''}</b>${b.txt?`<small>${esc(b.txt)}</small>`:''}${b.items&&b.items.length?`<ul>${b.items.map(item).join('')}</ul>`:''}</div>`;
  const pick=o.pick&&o.pick.length?`<p class="eb2">Escolha item por item</p>${o.pick.map(p=>`<div class="afc-pk"><span class="afc-it"><b>${esc(p.t)}</b><small>${esc(p.s)}</small></span>${p.v?`<em>${esc(p.v)}</em>`:''}
    <div class="afc-seg" role="group" aria-label="${esc(p.t)}"><button type="button" data-afc-pk="${p.id}|keep" aria-pressed="${!p.canCancel}">Manter</button><button type="button" data-afc-pk="${p.id}|cancel" aria-pressed="false" ${p.canCancel?'':'disabled'}>Cancelar</button></div>
    ${p.why?`<p>${esc(p.why)}</p>`:''}</div>`).join('')}<p class="afc-mail" hidden>${ic('mail',16,2)}<span>Quem mantém recebe o ingresso <b>por e-mail</b>: sem conta, ele não abre no app.</span></p>`:'';
  sheet(`<div class="afc stack g3"><p class="afc-eb">${ic('alert',14,2.4)}Antes de confirmar</p><h3 class="t2">${esc(o.title)}</h3>${o.sub?`<p class="vs">${esc(o.sub)}</p>`:''}
-  ${pick}${(o.blocks||[]).map(block).join('')}
+  ${pick}${(o.blocks||[]).filter(b=>b.n!==0).map(block).join('')}
   ${o.lost&&o.lost.length?`<div class="afc-b lost"><b>${esc(o.lostT||'Não volta se reativar')}</b><ul class="afc-ls">${o.lost.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  ${o.why?field({id:'afcWhy',label:'Motivo',area:true,ph:o.why,max:200}):''}
   <div class="afc-foot"><p class="afc-miss" aria-live="polite"></p><button type="button" class="btn dangerfill block" id="afcOk"></button><button type="button" class="tlink" data-a="closeSheet">Desistir</button></div></div>`,sh=>{
   const ok=$('#afcOk',sh),miss=$('.afc-miss',sh),mail=$('.afc-mail',sh);
-  const paint=()=>{const m=(o.pick||[]).some(p=>!st.pick[p.id])?'Escolha manter ou cancelar em cada item':'';ok.disabled=!!m;miss.textContent=m;ok.textContent=typeof o.ok==='function'?o.ok(st):o.ok;
+  const why=$('#afcWhy',sh);if(why)why.addEventListener('input',()=>{st.why=why.value;paint();});
+  const paint=()=>{const m=(o.pick||[]).some(p=>!st.pick[p.id])?'Escolha manter ou cancelar em cada item':o.why&&!(st.why||'').trim()?'Escreva o motivo para continuar':'';ok.disabled=!!m;miss.textContent=m;ok.textContent=typeof o.ok==='function'?o.ok(st):o.ok;
    if(mail)mail.hidden=!(o.pick||[]).some(p=>p.mail&&st.pick[p.id]==='keep');};
   $('.afc',sh).addEventListener('click',e=>{const p=e.target.closest('[data-afc-pk]');if(!p)return;const [id,k]=p.dataset.afcPk.split('|');st.pick[id]=k;p.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===p));paint();});
   ok.addEventListener('click',async()=>{if(ok.disabled)return;await closeSheet();o.onOk(st);});

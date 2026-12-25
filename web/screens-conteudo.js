@@ -511,7 +511,7 @@ function afcCurso(j,c){
  const trilha=!j.solo&&j.courses.length>1;
  afcTela({title:`Inativar o curso ${c.n}?`,sub:'Ele some do catálogo e dos seletores; ninguém novo começa.',
   blocks:[
-   ...(trilha?[{tone:'off',t:'Sai da trilha de quem não concluiu',txt:'Trilha '+j.n,n:14},{tone:'access',t:'Passam a ter a trilha concluída',txt:'Só faltava este curso para estas pessoas',n:3,items:[{t:'Camila Sousa'},{t:'Gabriel Souza'},{t:'Helena Duarte'}]}]:[]),
+   ...(trilha?[{tone:'off',t:'Sai da trilha de quem não concluiu',txt:'Trilha '+j.n,n:14},{tone:'access',t:'Passam a ter a trilha concluída',txt:'Só faltava este curso para estas pessoas; se a jornada gera Ato, ele é registrado na Secretaria',n:3,items:[{t:'Camila Sousa'},{t:'Gabriel Souza'},{t:'Helena Duarte'}]}]:[]),
    {tone:'keep',t:'Quem já começou continua',txt:'Pode assistir e concluir o curso',n:8},
    {tone:'keep',t:'Continua',txt:'Aulas, progresso, certificados emitidos e os blocos que usam o curso',n:''}],
   lost:trilha?['Quem passou a concluído sem este curso continua concluído ao reativar']:[],lostT:'O que não se desfaz',

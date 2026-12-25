@@ -1426,6 +1426,7 @@ article.lim-ov{background:linear-gradient(165deg,color-mix(in srgb,var(--danger-
 .vchips button{appearance:none;border:0;flex:none;height:36px;padding:0 14px;border-radius:999px;background:var(--surface);color:var(--ink-muted);font:600 14px/1 var(--font-text);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;gap:6px}
 .vchips button[aria-pressed="true"]{background:var(--surface-inverse);color:var(--ink-inverse);box-shadow:none}
 .vchips small{font:700 11px/1 var(--font-text);opacity:.7}
+.vchips:has(>[data-a="cxF"]),.vchips:has(>[data-a="cxPf"]){flex-wrap:wrap;overflow:visible}
 .vempty{display:flex;flex-direction:column;gap:2px;padding:22px 0;text-align:center}.vempty b{font:600 15px/20px var(--font-text)}.vempty span{font:400 14px/18px var(--font-text);color:var(--ink-muted)}
 .vstep{display:inline-flex;align-items:center;gap:4px;flex:none}
 .vstep button{appearance:none;border:0;width:36px;height:36px;border-radius:50%;background:var(--surface-raised);color:var(--ink);font:600 20px/1 var(--font-text);cursor:pointer}

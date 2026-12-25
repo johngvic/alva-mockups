@@ -862,15 +862,16 @@ function afcOrg(o){
  afcTela({title:`Inativar a organização ${o.n}?`,sub:`${afcPl(L.length,'igreja será inativada','igrejas serão inativadas')}. Ninguém da organização consegue entrar depois.`,
   blocks:[
    {tone:'off',t:'Igrejas inativadas',txt:'Cada uma com os mesmos efeitos de inativar uma igreja',n:L.length,items:L.map(x=>({t:x.n,s:`${afcPl(x.ev,'evento futuro','eventos futuros')} · ${x.m} membros`,v:R$(x.v)}))},
-   {tone:'cancel',t:'Cancelado em cada igreja',txt:'Eventos, cultos e turmas futuros, pedidos da Loja, escalas, reservas, encontros, mensagens, empréstimos e trabalhos',n:tot('ev'),items:[{t:'Eventos futuros com inscrição',v:String(tot('ev'))},{t:'Inscritos, alunos e compradores avisados'}]},
+   {tone:'off',t:'Redes de igrejas inativadas',txt:'As redes da organização',n:o.id==='o1'?NETS.length:''},
+   {tone:'off',t:'Membros inativados',txt:'Em todas as igrejas. Reativar a organização não os reativa',n:tot('m')},
+   {tone:'cancel',t:'Eventos, cultos e turmas futuros cancelados',txt:'Em cada igreja, sem opção de manter',n:tot('ev'),items:[{t:'Eventos futuros com inscrição',v:String(tot('ev'))},{t:'Turmas de Ensino não encerradas'},{t:'Pedidos de cerimônia, salas e certificados desses eventos',s:'Encerrados, liberadas e revogados'},{t:'Inscritos, alunos e compradores avisados'}]},
    {tone:'money',t:'Dinheiro a devolver aos compradores',txt:'Inscrições, matrículas e pedidos pagos',n:R$(tot('v')),items:L.map(x=>({t:x.n,v:R$(x.v)}))},
+   {tone:'info',t:'Há dinheiro em caixa: resolva',txt:'O sistema não move dinheiro entre igrejas nem da organização',n:R$(tot('c')),items:L.map(x=>({t:x.n,s:`Há ${R$(x.c)} nos caixas, resolva`})),note:'Os caixas abertos ficam aguardando fechamento no Financeiro.'},
+   ...afcIgDom(false),
    {tone:'off',t:'Assinatura do Alva',txt:'O cancelamento é registrado para o fim do período já pago',n:''},
    {tone:'access',t:'Perdem o acesso',txt:'Todos os usuários das igrejas e os acessos de organização',n:tot('u')+3},
-   {tone:'keep',t:'Continua',txt:'Nada é apagado: membros, histórico, relatórios e lançamentos ficam guardados',n:''}],
-  cash:{total:R$(tot('c')),boxes:L.map(x=>({n:'Caixas de '+x.n,v:R$(x.c)})),opts:[
-   {k:'wait',t:'Manter os caixas abertos para acertar depois',s:'O dinheiro é da organização: a plataforma não movimenta. Os saldos ficam como estão.'},
-   {k:'ask',t:'Avisar a organização para acertar antes',s:'Envia o aviso ao administrador e não inativa agora.',prop:true}]},
-  lost:['Reativar não traz nada de volta: eventos, turmas, pedidos, ministérios, casas e acessos','Só voltam ativas as igrejas e redes que esta inativação desligou','Dinheiro devolvido não é recobrado'],
-  ok:st=>st.cash==='ask'?'Avisar e não inativar agora':`Inativar ${afcPl(L.length,'igreja','igrejas')} e devolver ${R$(tot('v'))}`,
-  onOk:st=>{if(st.cash==='ask'){toast(`Aviso enviado a ${o.n} · organização continua ativa`);return;}o.on=false;render();toast(`${o.n} inativada`);}});
+   {tone:'keep',t:'Fica guardado',txt:'Só como histórico; nada é apagado: cadastros, relatórios e lançamentos',n:''}],
+  lost:['Reativar não traz nada de volta: membros, eventos, turmas, pedidos, ministérios, casas e acessos','Só voltam ativas as igrejas e redes que esta inativação desligou','Dinheiro devolvido não é recobrado'],
+  ok:()=>`Inativar ${afcPl(L.length,'igreja','igrejas')} e devolver ${R$(tot('v'))}`,
+  onOk:()=>{o.on=false;render();toast(`${o.n} inativada`);}});
 }

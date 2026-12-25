@@ -451,6 +451,7 @@ function afcSala(s){
    {tone:'keep',t:'Eventos que ocupam a sala',txt:'Abra cada um para mudar o local',n:evs.length,items:evs.map(e=>({t:e.t,s:dBR(e.d)+' · '+e.time,go:()=>{A.nav('calendario');A.evOpen(e.id);}}))},
    {tone:'cancel',t:'Reservas futuras canceladas',txt:'Cada solicitante é avisado',n:fut.length,items:fut.map(r=>({t:r.why,s:dBR(r.d)+' · '+r.f+' às '+r.t+' · '+r.who,go:()=>{A.nav('espacos');A.slEdit(s.id);S.slTab='res';}}))},
    {tone:'cancel',t:'Empréstimos agendados dessas reservas',txt:'São cancelados no almoxarifado',n:emp.length},
+   {tone:'off',t:'Sala do Kids fica com o Espaço indisponível',txt:'Sai dos seletores do Kids; nada é reescrito',n:SALAS.filter(k=>k.esp===s.id&&k.active).length},
    {tone:'keep',t:'Continua',txt:'O cadastro da sala, os usos fixos e o histórico',n:''}],
   lost:fut.length?['As reservas e os empréstimos cancelados não voltam: reativar só devolve a sala']:[],
   ok:()=>fut.length?`Desativar e cancelar ${afcPl(fut.length,'reserva','reservas')}`:'Desativar sala',

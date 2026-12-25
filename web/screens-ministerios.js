@@ -192,6 +192,7 @@ function afcMin(m){
    {tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Salas liberadas, inscrições canceladas e inscritos avisados',n:fut.length,items:fut.map(afcEvItem)},
    {tone:'cancel',t:'Reuniões e escalas futuras canceladas',txt:'Quem estava convidado ou escalado é avisado',n:meets.length+esc_.length,items:[...meets.map(x=>({t:x.topic||'Reunião do ministério',s:dBR(x.d)+' · '+x.start,go:()=>{A.nav('ministerios');A.mnOpen(m.id);S.mtab='enc';}})),...esc_.map(x=>({t:x.n,s:'Escala',go:()=>{A.nav('ministerios');A.mnOpen(m.id);S.mtab='esc';}}))]},
    {tone:'off',t:'Times e vínculos encerrados',txt:'Os vínculos com conteúdo também saem',n:m.teams.length,items:[...m.teams.map(t=>({t:t.n,s:'Líder: '+t.lead,v:afcPl(+t.m||0,'pessoa','pessoas')}))],note:`${m.mem} participantes deixam o ministério.`},
+   {tone:'off',t:'Responsabilidades ficam sem dono e sem time',txt:'O texto de cada uma continua',n:m.resp.length},
    {tone:'access',t:'Perde acesso',txt:(leaders.length?leaders.join(' e ')+' deixa'+(leaders.length>1?'m':'')+' de liderar; ':'')+'os acessos por área do ministério são retirados',n:leaders.length||''},
    {tone:'keep',t:'Continua',txt:'Os membros seguem na igreja',n:'',items:[{t:'Histórico de presença, reuniões e escalas passadas'},{t:'Conteúdo da biblioteca, inclusive o restrito'},...(boards?[{t:'Quadros',s:'Ficam somente para leitura',v:String(boards)}]:[])]}],
   cash:saldo>0&&!blocked?{total:cxMoney(saldo),boxes:cx.filter(x=>cxBal(x)).map(x=>({n:x.name,v:cxMoney(cxBal(x))})),opts:[
