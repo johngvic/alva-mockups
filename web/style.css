@@ -7055,3 +7055,7 @@ summary.afc-h{cursor:pointer}summary.afc-h::-webkit-details-marker{display:none}
 .ro-hide{display:none!important}
 .ro-list{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .ro-row>.afc-it{appearance:none;border:0;background:none;padding:0;text-align:left}
+
+.acx-prow{display:flex;flex-wrap:wrap;align-items:center}.acx-prow .acx-row{flex:1 1 220px;width:auto}.acx-prow .acx-rv{margin:6px 16px 6px auto}
+.acx-prow+.acx-prow,.acx-prow+.tfoot,.acx-mwho+.acx-mwho{border-top:1px solid var(--line)}
+.acx-mrow .acx-mwho{padding:8px 0}.acx-nm{appearance:none;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--ink);font-family:var(--font-text)}
