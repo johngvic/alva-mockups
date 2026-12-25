@@ -151,16 +151,11 @@ function acxByModule(){const gid=acxGid(),ppl=acxPeople(gid),isAdm=u=>[u.org,u.c
   return `<div class="acx-mrow ${on?'':'off'}"><div class="acx-mh"><b>${esc(m)}</b><small>${!on?'não habilitado nesta igreja':l.length?`${l.length} ${l.length===1?'pessoa':'pessoas'} além dos administradores`:'só os administradores'}</small></div>${l.length?`<div class="acx-chips">${l.map(x=>chip(x[0],x[1])).join('')}</div>`:''}</div>`;}).join('')}</section>`).join('')}`;}
 function usersList(){
  if(acxIsOrg())return acxOrgPage();
- if(S.acxSub)return acxSubPage();
- const gid=acxGid(),tab=S.acxTab==='modulos'?'modulos':'pessoas';
+ const gid=acxGid(),tab=['modulos','func','mods'].includes(S.acxTab)?S.acxTab:'pessoas';
+ const lead={func:'O que a pessoa faz porque lidera uma casa, um ministério ou uma turma.',mods:'Qual ministério responde por cada módulo nesta igreja.'}[tab];
  return `${admHead('Usuários',`Quem usa o painel em ${esc(CHURCHES[S.church].n)}. Os papéis são criados pela organização.`,`<button class="btn pri" data-a="uInvite">${ic('plus',15,2.2)}Adicionar usuário</button>`)}
- ${acxTabs([['pessoas','Pessoas',acxPeople(gid).length],['modulos','Por módulo']],tab)}
- <div class="rise acx-body" style="--d:3">${tab==='modulos'?acxByModule():acxList(gid)}</div>
- <p class="acx-foot"><span class="who">Também nesta igreja:</span><button class="lnk" data-a="acxSub" data-v="mods">Módulos e ministérios</button><button class="lnk" data-a="acxSub" data-v="func">Acessos por função</button></p>`;}
-function acxSubPage(){const mods=S.acxSub==='mods';
- return `<nav class="crumb rise"><button class="lnk back" data-a="acxSub" data-v="">Usuários</button>${ic('chevR',13,2)}<span>${mods?'Módulos e ministérios':'Acessos por função'}</span></nav>
- ${admHead(mods?'Módulos e ministérios':'Acessos por função',mods?'Qual ministério responde por cada módulo nesta igreja.':'O que a pessoa faz porque lidera uma casa, um ministério ou uma turma.','')}
- <div class="rise" style="--d:2">${mods?modsTab():funcTab()}</div>`;}
+ ${acxTabs([['pessoas','Pessoas',acxPeople(gid).length],['modulos','Acesso por módulo'],['func','Acesso por função'],['mods','Módulos e ministérios']],tab)}
+ <div class="rise acx-body" style="--d:3">${lead?`<p class="who">${lead}</p>`:''}${tab==='modulos'?acxByModule():tab==='func'?funcTab():tab==='mods'?modsTab():acxList(gid)}</div>`;}
 
 /* ---------- Organização: Usuários e papéis ---------- */
 function acxOrgPage(){const tab=S.acxTab==='papeis'?'papeis':'usuarios',only=acxLive().filter(u=>!u.org).length;
