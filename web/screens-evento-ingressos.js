@@ -293,6 +293,25 @@ Object.assign(A,{
 const rfOf=e=>e.refund||(e.refund={mode:'simples',bands:[{n:24,u:'horas',p:100}]});
 const rfHrs=b=>b.n*(b.u==='dias'?24:1);
 function rfCheck(e){const l=rfOf(e).bands.slice().sort((a,b)=>rfHrs(b)-rfHrs(a));if(l.some(b=>!(b.n>0)||b.p<0||b.p>100))return 'Informe um prazo maior que zero e um percentual de 0 a 100.';for(let k=1;k<l.length;k++){if(l[k].p>l[k-1].p)return 'Quanto mais perto do início, menor (ou igual) o percentual devolvido.';}return '';}
+/* cancelamento feito pela equipe (Tiago, 25/12/2026): o percentual da política na data já vem preenchido e só pode aumentar, até 100%.
+   Cancelar o evento ou a turma inteira continua 100%; o cancelamento pela própria pessoa não muda. */
+function rfPct(e,r,veio){
+ if(!veio&&r.d&&(new Date(NOWD)-new Date(r.d))/864e5<=7)return {p:100,why:'arrependimento: até 7 dias da compra, sem check-in'};
+ const R=rfOf(e),m=String(e.time||'').match(/(\d{1,2})(?:[:h](\d{2}))?/),ini=e.d?new Date(e.d+'T'+(m?m[1].padStart(2,'0')+':'+(m[2]||'00'):'00:00')):null;
+ const falta=ini?(ini-new Date(NOWD+'T00:00'))/36e5-NOWM/60:Infinity;
+ const b=(R.mode==='custom'?R.bands.slice():[{n:24,u:'horas',p:100}]).sort((a,b)=>rfHrs(b)-rfHrs(a)).find(b=>falta>=rfHrs(b));
+ return b?{p:b.p,why:`até ${b.n} ${b.u} antes do início`}:{p:0,why:'fora do prazo'};
+}
+const rfReais=(total,p)=>R$(Math.round(total*p)/100);
+function rfEquipeCampo(pol,total,canal){
+ return `<label class="fld"><span class="fl">Percentual a reembolsar</span><span class="sp-unit"><input name="p" type="number" min="${pol.p}" max="100" value="${pol.p}"${pol.p>=100?' readonly':''}><em>%</em></span>
+  <span class="hint"><b data-rfv>Devolve ${rfReais(total,pol.p)}</b> de ${R$(total)} · pela política: ${pol.p}% (${rfReais(total,pol.p)}), ${pol.why}. ${pol.p>=100?'Já é o máximo.':'Só dá para aumentar, até 100%.'} ${canal}</span><span class="err"></span></label>`;
+}
+const rfEquipeErro=(v,min)=>v===''||!(+v>=min)?`Não pode ser menor que a política (${min}%)`:+v>100?'No máximo 100%':'';
+function rfEquipeLigar(fm,min,total){
+ fm.p.addEventListener('input',()=>{const fl=fm.p.closest('.fld'),er=rfEquipeErro(fm.p.value,min);fl.classList.toggle('bad',!!er);fl.querySelector('.err').textContent=er;fl.querySelector('[data-rfv]').textContent=er?'Devolve —':`Devolve ${rfReais(total,+fm.p.value)}`;});
+ fm.why.addEventListener('input',()=>fm.why.closest('.fld').classList.remove('bad'));
+}
 function rfHtml(e){const R=rfOf(e),cu=R.mode==='custom',err=cu?rfCheck(e):'';
  return `<section class="card pc rfp"><div class="sh"><h2>Política de reembolso</h2><span class="who">Salva sozinha</span></div>
   <p class="who" style="margin:-6px 0 12px">Vale para quem cancela a compra. O reembolso sai pelo provedor de pagamento.</p>

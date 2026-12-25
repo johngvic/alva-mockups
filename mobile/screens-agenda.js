@@ -41,8 +41,8 @@ const AGR=[
 AGR.forEach(x=>{Object.defineProperties(x,{
  v:{get(){return {evento:(agOf(x.ev)||{}).n};},enumerable:true},
  s:{get(){const e=agOf(x.ev);return e.n+' · '+x.tk+' · '+agPayTx(x);},enumerable:true},
- d:{get(){const e=agOf(x.ev);return [['Evento',e.n],['Ingresso',x.tk],['Valor',x.val?AG_BRL(x.val):'Gratuito'],['Pagamento',agPayTx(x)],['Check-in',x.ck?'Entrou às '+x.ck:x.st==='ca'?'—':x.st==='pe'?'Aguardando pagamento':'Aguardando']];},enumerable:true}});});
-function agPayTx(x){return {pg:'Pago'+(x.fm?' · '+x.fm:''),pe:'Pendente · '+AG_BRL(x.val),gr:'Gratuita',rr:'Reembolso solicitado',rb:'Reembolsado'}[x.pay];}
+ d:{get(){const e=agOf(x.ev);return [['Evento',e.n],['Ingresso',x.tk],['Valor',x.val?AG_BRL(x.val):'Gratuito'],['Pagamento',agPayTx(x)+(x.cxPct&&x.pay==='rr'?' · '+x.cxPct+'% de '+AG_BRL(x.val):'')],['Check-in',x.ck?'Entrou às '+x.ck:x.st==='ca'?'—':x.st==='pe'?'Aguardando pagamento':'Aguardando'],...(x.why?[['Motivo',x.why]]:[])];},enumerable:true}});});
+function agPayTx(x){return {pg:'Pago'+(x.fm?' · '+x.fm:''),pe:x.st==='ca'?'Sem cobrança':'Pendente · '+AG_BRL(x.val),gr:'Gratuita',rr:'Reembolso solicitado',rb:'Reembolsado'}[x.pay];}
 const agRegs=e=>AGR.filter(x=>x.ev===e.id);
 /* linhas do evento / culto / cerimônia no motor de lista */
 AGE.forEach(e=>{Object.defineProperties(e,{
@@ -105,17 +105,31 @@ function agRegExtra(r){const ed=can('agenda','editar'),e=agOf(r.ev);if(!ed||r.st
  if(r.pay==='pe')b.push(`<button class="btn primary md block" data-a="agRegPay" data-v="${r.id}">Marcar como pago</button>`,`<button class="btn outline md block" data-a="agRegLink" data-v="${r.id}">Reenviar link de pagamento</button>`);
  b.push(`<button class="btn danger md block" data-a="agRegCancel" data-v="${r.id}">Cancelar compra</button>`);
  return `<div class="stack g3">${b.join('')}</div>`;}
-/* cancelar compra (Tiago, 25/12/2026): paga pede percentual de reembolso (padrão 100%) e motivo; pendente ou gratuita cancela sem cobrança */
-function agRegCancel(id){const r=AGR.find(x=>x.id===id),pg=r.pay==='pg';
+/* cancelamento feito pela equipe (Tiago, 25/12/2026): na compra ou matrícula paga o percentual da política na data já vem preenchido e só pode aumentar, até 100%;
+   pendente ou gratuita não tem campo. Cancelar o evento ou a turma inteira continua 100%. O motivo é sempre obrigatório. */
+const rfReais=(total,p)=>AG_BRL(Math.round(total*p)/100);
+function rfEquipeCampo(id,pol,total,canal){
+ return field({id,label:'Percentual a devolver (%)',val:String(pol.p),im:'numeric',max:3})+`<p class="callout"><b id="${id}V">Devolve ${rfReais(total,pol.p)}</b> de ${AG_BRL(total)} · pela política: ${pol.p}% (${rfReais(total,pol.p)}), ${pol.why}. ${pol.p>=100?'Já é o máximo.':'Só dá para aumentar, até 100%.'}${canal?' '+canal:''}</p>`;
+}
+const rfEquipeErro=(v,min)=>{const n=Number(String(v).replace(',','.'));return String(v).trim()===''||!(n>=min)?`Não pode ser menor que a política (${min}%).`:n>100?'No máximo 100%.':'';};
+function rfEquipeLigar(sh,id,pol,total,msg){const i=$('#'+id,sh);if(!i)return;i.readOnly=pol.p>=100;
+ i.addEventListener('input',()=>{const er=rfEquipeErro(i.value,pol.p);$(msg,sh).textContent=er;$('#'+id+'V',sh).textContent=er?'Devolve —':'Devolve '+rfReais(total,Number(i.value.replace(',','.')));});}
+/* evento: política padrão (100% até 24 h antes do início) e arrependimento de 7 dias para quem não entrou */
+function agPolPct(r){const e=agOf(r.ev);
+ if(r.paidOn&&!r.ck&&cuDays(r.paidOn)<=7)return {p:100,why:'arrependimento: até 7 dias da compra, sem check-in'};
+ const h=(String(e.time).match(/\d{1,2}:\d{2}/)||['00:00'])[0];
+ return !e.date||(new Date(e.date+'T'+h.padStart(5,'0'))-Date.now())/36e5>=24?{p:100,why:'até 24 horas antes do início'}:{p:0,why:'fora do prazo'};}
+function agRegCancel(id){const r=AGR.find(x=>x.id===id),pg=r.pay==='pg'&&r.val>0,pol=pg&&agPolPct(r);
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Cancelar a compra</h3><p class="callout">${esc(r.n)} · ${esc(r.tk)}. ${pg?'A compra inteira é cancelada e o ingresso deixa de valer.':'Nada foi cobrado: o ingresso deixa de valer.'}</p></div>
-  ${pg?field({id:'agPc',label:'Percentual a reembolsar (%)',val:'100',im:'numeric',max:3})+field({id:'agPw',label:'Motivo',area:true,ph:'Ex.: a pessoa não poderá ir',max:200}):''}
+  ${pg?rfEquipeCampo('agPc',pol,r.val,/balcão/.test(r.fm)?'Pago no balcão: fica pendente no Financeiro.':'Sai pelo meio de pagamento, automático.'):''}${field({id:'agPw',label:'Motivo',area:true,ph:'Ex.: a pessoa não poderá ir',max:200})}
   <div class="otpmsg" id="agPe" role="alert" style="min-height:0"></div>
   <div class="stack g3"><button type="button" class="btn dangerfill block" id="agPgo">Cancelar a compra</button><button type="button" class="tlink" data-a="closeSheet">Desistir</button></div></div>`,sh=>{
-  $('#agPgo',sh).addEventListener('click',()=>{const er=$('#agPe',sh);let pc=0,why='';
-   if(pg){pc=Number($('#agPc',sh).value.replace(',','.'));why=$('#agPw',sh).value.trim();if(!(pc>=0&&pc<=100)){er.textContent='Informe um percentual de 0 a 100.';return;}if(!why){er.textContent='Escreva o motivo.';return;}}
-   r.st='ca';if(pg&&pc>0)r.pay='rr';r.why=why;r.s=r.v.evento+' · '+r.tk+' · Cancelada'+(pg&&pc>0?' · Reembolso solicitado':'');
-   r.d=r.d.filter(x=>x[0]!=='Check-in').map(x=>x[0]==='Pagamento'&&pg&&pc>0?['Pagamento','Reembolso solicitado · '+pc+'% de '+AG_BRL(r.val)]:x).concat(why?[['Motivo',why]]:[]);
-   closeSheet().then(()=>{softRender();toast('info','Compra cancelada',r.n);});});});}
+  if(pg)rfEquipeLigar(sh,'agPc',pol,r.val,'#agPe');
+  $('#agPgo',sh).addEventListener('click',()=>{const er=$('#agPe',sh),why=$('#agPw',sh).value.trim();let pc=0;
+   if(pg){const v=$('#agPc',sh).value,m=rfEquipeErro(v,pol.p);if(m){er.textContent=m;return;}pc=Number(v.replace(',','.'));}
+   if(!why){er.textContent='Escreva o motivo.';return;}
+   r.st='ca';if(pc>0){r.pay='rr';r.cxPct=pc;}r.why=why;
+   closeSheet().then(()=>{softRender();toast('info','Compra cancelada',r.n+(pg?pc>0?' · devolução de '+rfReais(r.val,pc):' · sem devolução':''));});});});}
 Object.assign(A,{
  agRegCancel:id=>{closeSheet().then(()=>agRegCancel(id));},
  agCancel:id=>{closeSheet().then(()=>agCancel(id));},
@@ -134,7 +148,7 @@ Object.assign(A,{
  agRegPayGo:v=>{const [id,f,mq]=v.split('|'),x=AGR.find(y=>y.id===id),mqs=egMaqs();
   if(f==='Cartão'&&mqs.length&&!mq){sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Maquininha</h3><p class="callout">Escolha a maquininha que recebeu.</p></div><div class="vl">${mqs.map(m=>`<button class="vr tap" data-a="agRegPayGo" data-v="${id}|Cartão|${m.id}"><span class="grow vn">${esc(m.n)}</span></button>`).join('')}</div><button class="tlink" data-a="agRegPay" data-v="${id}">Voltar</button></div>`);return;}
   if(f==='Cartão'&&!mqs.length)toast('info','Sem maquininha cadastrada','O recebimento será baixado à mão no Financeiro.');
-  x.pay='pg';x.st='cf';x.fm=f+' (balcão)';closeSheet().then(()=>{softRender();toast('success','Pagamento registrado',x.n.split(' ')[0]+' · '+f);A.lsOpen(id);});},
+  x.pay='pg';x.st='cf';x.fm=f+' (balcão)';x.paidOn=cuToday();closeSheet().then(()=>{softRender();toast('success','Pagamento registrado',x.n.split(' ')[0]+' · '+f);A.lsOpen(id);});},
  agRegLink:id=>{const x=AGR.find(y=>y.id===id);toast('success','Link reenviado',x.n.split(' ')[0]+' recebe o link de pagamento.');}
 });
 /* calendário: o que acontece nos próximos dias (consulta) */

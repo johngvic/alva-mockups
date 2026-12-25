@@ -139,11 +139,19 @@ function egPago(tid,i){const t=egT(tid),a=t.alunos[i],f={forma:'Pix',maq:''};
   $('#egGo',sh).addEventListener('click',()=>{const v=Number(cuVal(sh,'egV').replace(',','.')),d=cuVal(sh,'egD')||cuToday();
    if(!(v>0)){egErr(sh,'Informe o valor.');return;}if(d>cuToday()){egErr(sh,'A data não pode ser futura.');return;}if(f.forma==='Cartão'&&egMaqs().length&&!f.maq){egErr(sh,'Escolha a maquininha.');return;}
    a.pago=v;a.forma=f.forma;a.st='ok';a.hist.unshift([d,'Recebido '+brl(v)+' · '+f.forma]);egOk('Pagamento registrado',a.n,tid);});},['egAluno',tid+'|'+i]);}
-function egCancM(tid,i){const t=egT(tid),a=t.alunos[i];
- egSheet('Cancelar matrícula',`<p class="callout">${esc(a.n)}. A vaga volta a ficar livre.${a.pago?' Pagou '+brl(a.pago)+'.':' A cobrança pendente é cancelada.'}</p>${a.pago?field({id:'egP',label:'Percentual a devolver (%)',val:'100',im:'numeric',max:3}):''}${field({id:'egW',label:'Motivo',area:true,ph:'Ex.: mudança de cidade',max:200})}`,'Cancelar matrícula',sh=>{
-  $('#egGo',sh).addEventListener('click',()=>{const why=cuVal(sh,'egW'),pc=a.pago?Number(cuVal(sh,'egP').replace(',','.')):0;
-   if(a.pago&&!(pc>=0&&pc<=100)){egErr(sh,'Informe um percentual de 0 a 100.');return;}if(!why){egErr(sh,'Escreva o motivo.');return;}
-   a.st='ca';a.why=why;a.hist.unshift([cuToday(),'Matrícula cancelada'+(pc?' · devolução de '+pc+'% solicitada':'')]);egOk('Matrícula cancelada',a.n,tid);});},['egAluno',tid+'|'+i]);}
+/* política de reembolso da turma na data (a mesma da aba Reembolso) e arrependimento de 7 dias para quem não teve presença */
+function egPolPct(t,a){
+ const pag=(a.hist.find(h=>/^(Pagou|Recebido)/.test(h[1]))||[])[0];
+ if(pag&&cuDays(pag)<=7&&!t.enc.some(e=>e.pres&&e.pres.includes(a.n)))return {p:100,why:'arrependimento: até 7 dias da compra, sem presença'};
+ const D=t.enc.filter(e=>e.date).map(e=>e.date).sort(),hoje=cuToday();
+ if(!D[0]||Math.round((new Date(D[0]+'T12:00:00')-new Date(hoje+'T12:00:00'))/864e5)>=7)return {p:100,why:'até 7 dias antes do primeiro encontro'};
+ return !D[1]||hoje<=D[1]?{p:50,why:'até o segundo encontro'}:{p:0,why:'passado o segundo encontro'};}
+function egCancM(tid,i){const t=egT(tid),a=t.alunos[i],pol=a.pago>0&&egPolPct(t,a);
+ egSheet('Cancelar matrícula',`<p class="callout">${esc(a.n)}. A vaga volta a ficar livre.${pol?'':' Não há pagamento a devolver.'}</p>${pol?rfEquipeCampo('egP',pol,a.pago,a.forma==='Dinheiro'?'Pago em dinheiro: fica pendente até ser marcado como devolvido.':''):''}${field({id:'egW',label:'Motivo',area:true,ph:'Ex.: mudança de cidade',max:200})}`,'Cancelar matrícula',sh=>{
+  if(pol)rfEquipeLigar(sh,'egP',pol,a.pago,'#egEr');
+  $('#egGo',sh).addEventListener('click',()=>{const why=cuVal(sh,'egW');let pc=0;
+   if(pol){const v=cuVal(sh,'egP'),m=rfEquipeErro(v,pol.p);if(m){egErr(sh,m);return;}pc=Number(v.replace(',','.'));}if(!why){egErr(sh,'Escreva o motivo.');return;}
+   a.st='ca';a.why=why;a.hist.unshift([cuToday(),'Matrícula cancelada'+(pc?' · devolução de '+pc+'% ('+rfReais(a.pago,pc)+') solicitada':'')]);egOk('Matrícula cancelada',a.n,tid);});},['egAluno',tid+'|'+i]);}
 function egReemb(tid,i){const t=egT(tid),a=t.alunos[i],f={forma:'Pix'};
  egSheet('Reembolso feito fora do sistema',`<p class="callout">${esc(a.n)}. Só registra o que já foi devolvido.</p>${field({id:'egV',label:'Valor (R$)',val:String(a.pago),im:'decimal'})}<div class="field"><label>Forma</label>${egChips('forma',f.forma,[['Pix','Pix'],['Dinheiro','Dinheiro'],['Transferência','Transferência'],['Maquininha','Maquininha']])}</div>${field({id:'egD',label:'Data',type:'date',val:cuToday()})}`,'Registrar reembolso',sh=>{
   egBind(sh,f);$('#egGo',sh).addEventListener('click',()=>{const v=Number(cuVal(sh,'egV').replace(',','.')),d=cuVal(sh,'egD')||cuToday();

@@ -217,7 +217,14 @@ const ensMail=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const ensDiasFila=p=>Math.max(0,ensDifDias(NOWD,p.since));
 /* matricula; sem vaga, o membro entra na fila de espera (devolve 'fila') */
 function ensMatricular(tid,n,forma,pago,ini){const t=ensTurmaBy(tid);if(ensOcup(t)>=t.vagas){S.ens.fila.push({id:ensId('f'),turma:tid,n,ph:'(11) 9'+String(7000+S.ens.seq*53).slice(0,4)+'-'+String(1000+S.ens.seq*91).slice(-4),em:ensMail(n),mot:'Pedido feito com a turma lotada',since:NOWD,sit:'espera',de:'',conv:''});return 'fila';}
- S.ens.alu.push({id:ensId('a'),turma:tid,n,sit:'ma',pago:!!pago,forma,ini:ini||0,apro:ensAproDe(n,t),notas:{}});return 'ok';}
+ S.ens.alu.push({id:ensId('a'),turma:tid,n,sit:'ma',pago:!!pago,pagoEm:pago?NOWD:'',forma,ini:ini||0,apro:ensAproDe(n,t),notas:{}});return 'ok';}
+/* política de reembolso da turma na data: o mínimo que a equipe devolve ao cancelar a matrícula (rfPct é o mesmo para o evento) */
+function ensPolPct(t,a){
+ const E=ensEncontrosDe(t.id),D=E.filter(e=>e.d&&!e.prova).map(e=>e.d).sort(),d1=D[0]||t.ini,d2=D[1];
+ if(a.pagoEm&&ensDifDias(NOWD,a.pagoEm)<=7&&!E.some(e=>e.pres&&e.pres[a.id]))return {p:100,why:'arrependimento: até 7 dias da compra, sem presença'};
+ if(!d1||NOWD<=ensAddD(d1,-7))return {p:100,why:'até 7 dias antes do primeiro encontro'};
+ return !d2||NOWD<=d2?{p:50,why:'até o segundo encontro'}:{p:0,why:'passado o segundo encontro'};
+}
 /* presença e progresso são derivados das chamadas já registradas */
 const ensRealizados=tid=>ensEncontrosDe(tid).filter(e=>e.st==='realizado'&&e.pres);
 function ensPresAl(a){const t=ensTurmaBy(a.turma);if(!t)return null;const r=ensRealizados(a.turma).filter(e=>ensCursa(t,a,e.mk));return r.length?Math.round(r.filter(e=>e.pres[a.id]).length/r.length*100):null;}
@@ -1190,8 +1197,16 @@ Object.assign(A,{
   openDlg(`${dlgHead(`Trancar a matrícula de ${esc(a.n.split(' ')[0])}?`,'O trancamento não mexe no pagamento: continua valendo o que foi pago.')}<div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" id="ensTrOk">Trancar</button></div>`,'sm');
   $('#ensTrOk').addEventListener('click',()=>{a.sit='tr';closeDlg();ensRe();toast(`Matrícula de ${a.n.split(' ')[0]} trancada`);});},
  ensReativar:v=>{const a=S.ens.alu.find(x=>x.id===v);a.sit='ma';ensRe();toast(`Matrícula de ${a.n.split(' ')[0]} reativada`);},
- ensCancelar:v=>{const a=S.ens.alu.find(x=>x.id===v);
-  confirmDel({title:`Cancelar a matrícula de ${esc(a.n.split(' ')[0])}?`,body:a.pago?'O valor pago é estornado pelo provedor. Acompanhe em Financeiro › Estornos.':'Não há pagamento a estornar.',label:'Cancelar matrícula',onConfirm:()=>{a.sit='ca';const t=ensTurmaBy(a.turma);if(a.pago&&t&&t.valor>0)fesNovo({n:a.n,o:t.n,ot:'Matrícula cancelada',v:t.valor,prov:true,how:'Pelo link do provedor',cc:'cc1'});ensRe();toast(`Matrícula de ${a.n.split(' ')[0]} cancelada`);}});},
+ ensCancelar:v=>{const a=S.ens.alu.find(x=>x.id===v),t=ensTurmaBy(a.turma),nm=a.n.split(' ')[0],total=a.pago&&t?t.valor:0;
+  const fim=(why,p)=>{a.sit='ca';a.cxWhy=why;const dv=Math.round(total*(p||0))/100;if(total>0){a.cxPct=p;if(dv>0)fesNovo({n:a.n,o:t.n,ot:'Matrícula cancelada',v:dv,prov:true,how:'Pelo link do provedor',cc:'cc1'});}ensRe();toast(`Matrícula de ${nm} cancelada`+(total>0?dv>0?` · devolução de ${R$(dv)} solicitada`:' sem devolução':''));};
+  if(!(total>0)){confirmDel({title:`Cancelar a matrícula de ${esc(nm)}?`,body:'Não há pagamento a estornar.',label:'Cancelar matrícula',why:'Ex.: mudança de cidade',onConfirm:why=>fim(why)});return;}
+  const pol=ensPolPct(t,a);
+  openDlg(`${dlgHead(`Cancelar a matrícula de ${esc(nm)}?`,'A vaga volta a ficar livre.')}<form id="ensCxF" class="fgrid one" novalidate>
+   ${rfEquipeCampo(pol,total,'O valor é estornado pelo provedor. Acompanhe em Financeiro › Estornos.')}
+   <label class="fld"><span class="fl">Motivo</span><input name="why" maxlength="200" placeholder="Ex.: mudança de cidade" autocomplete="off"><span class="err"></span></label>
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Voltar</button><button type="submit" class="btn pri">Cancelar matrícula</button></div></form>`,'sm');
+  const fm=$('#ensCxF');rfEquipeLigar(fm,pol.p,total);fm.addEventListener('submit',ev=>{ev.preventDefault();const bad=(el,m)=>{const fl=el.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent=m;};
+   const er=rfEquipeErro(fm.p.value,pol.p);if(er)return bad(fm.p,er);if(!fm.why.value.trim())return bad(fm.why,'Informe o motivo');closeDlg();fim(fm.why.value.trim(),+fm.p.value);});},
  ensFT:v=>{S.ensFT=v;ensRe();},
  ensFS:v=>{S.ensFS=v;ensRe();},
  /* Chamar: envia o convite; a pessoa fica "convidada, aguarda resposta" (o aceite é simulado por Aceitou / Recusou). Não depende de vaga, como na Integração */
