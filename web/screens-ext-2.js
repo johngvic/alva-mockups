@@ -405,7 +405,7 @@ function afcIgreja(g){
   cash:d.cxTot>0?{total:cxMoney(d.cxTot),boxes:d.cx.map(x=>({n:x.n,v:cxMoney(x.c)})),opts:[
    {k:'move',t:'Transferir para um caixa da igreja principal',s:'O saldo sai antes da inativação.',prop:true,to:['Caixa geral da igreja principal','Caixa de Missões da igreja principal']},
    {k:'wait',t:'Manter os caixas abertos para acertar depois',s:'Ficam “aguardando fechamento”: o Financeiro confere, fecha e devolve o saldo para a igreja.'}]}:null,
-  lost:['Eventos, cultos, turmas e pedidos cancelados não voltam','Dinheiro devolvido não é recobrado','Ministérios, casas, redes e mandatos continuam inativos','Cada acesso precisa ser dado de novo'],
+  lost:['Eventos, cultos, turmas e pedidos cancelados não voltam','Dinheiro devolvido não é recobrado','Ministérios, casas, redes e mandatos continuam inativos','Os participantes das casas são desvinculados e não voltam','Cada acesso precisa ser dado de novo'],
   ok:()=>d.devolver?`Inativar e devolver ${R$(d.devolver)}`:'Inativar igreja',
   onOk:st=>{g.off=true;admRe();toast(`${g.n} inativada${st.cash==='move'?' · saldo dos caixas transferido':''}`);}});
 }

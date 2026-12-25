@@ -231,7 +231,7 @@ const HA={
   $('#hpq').addEventListener('input',e=>{$('#hpick').innerHTML=candList(cand,e.target.value);});},
  hDoAddP:(v,b)=>{const s=$('input[name=pm]:checked');if(!s){toast('Escolha um membro');return;}const m=byId(s.value),c=hById(S.casa);b.classList.add('busy');setTimeout(()=>{c.ppl.push({id:c.id+'p'+Date.now(),n:m.n,tone:m.tone,role:'Participante',since:'set/2026'});closeDlg();render();toast(`${m.n.split(' ')[0]} adicionado(a) à casa`);},600);},
  hOff:()=>{closePops();afcCasa(hById(S.casa));},
- hOn:()=>{closePops();hById(S.casa).off=false;render();toast('Casa reativada · o que foi cancelado não volta');},
+ hOn:()=>{closePops();hById(S.casa).off=false;render();toast('Casa reativada · o que foi cancelado e os participantes desvinculados não voltam');},
  hDel:()=>{closePops();const c=hById(S.casa);confirmDel({title:`Excluir ${c.n}?`,body:`Os ${c.ppl.length} participantes ficam sem casa e os ${c.total} encontros registrados são apagados. Esta ação não pode ser desfeita.`,label:'Excluir casa',typed:c.n.split(' — ')[0],onConfirm:()=>{CASAS.splice(CASAS.indexOf(c),1);S.casa=null;render();toast(`${c.n} excluída`);}});},
  hAdd:()=>{const pool=MEMBERS.filter(m=>sxSitOf(m)==='ativo').map(m=>m.n);
  openDlg(`${dlgHead('Nova casa','Os participantes podem ser adicionados depois.')}
@@ -336,18 +336,22 @@ function caScope(c,m,o){const n=caFollow(c,m).length;
 
 
 
-/* ===== Antes de confirmar: inativar casa (GRP-UC-43; casa não tem caixa e os participantes continuam, GRP-P-58) ===== */
+/* ===== Antes de confirmar: inativar casa (GRP-UC-43 e GRP-P-67: os participantes saem; líder e anfitrião continuam) ===== */
+const caFut=c=>c.meets.filter(m=>!m.done&&!m.cancelled&&inDays(m.d)>=0).sort((a,b)=>a.d<b.d?-1:1);
+const caFica=(c,p)=>p.role!=='Participante'||c.leaders.includes(p.n)||p.n===c.host;
+const caSaem=c=>c.ppl.filter(p=>!caFica(c,p));
+function caInativar(c){c.off=true;caFut(c).forEach(m=>{m.cancelled=true;});c.ppl=c.ppl.filter(p=>caFica(c,p));}
 function afcCasa(c){
- const fut=c.meets.filter(m=>!m.done&&!m.cancelled&&inDays(m.d)>=0).sort((a,b)=>a.d<b.d?-1:1),rede=REDES.find(r=>r.casas.includes(c.id)),req=c.req||[];
+ const fut=caFut(c),saem=caSaem(c),ficam=c.ppl.filter(p=>caFica(c,p)),rede=REDES.find(r=>r.casas.includes(c.id)),req=c.req||[];
  const abrir=()=>{A.nav('casas');A.hOpen(c.id);};
  afcTela({title:`Inativar ${c.n}?`,sub:'A casa sai da lista ativa e da busca pública e não aceita novos pedidos.',
   blocks:[
    {tone:'cancel',t:'Encontros futuros cancelados',txt:'Quem participa recebe um único aviso',n:fut.length,items:fut.map(m=>({t:'Encontro da casa',s:dBR(m.d),go:abrir}))},
    {tone:'cancel',t:'Mensagens agendadas pelos líderes nesta casa',n:1,items:[{t:'Lembrete do próximo encontro',s:'Agendada por '+c.leader}]},
-   {tone:'access',t:'Perdem acesso à casa',txt:c.leaders.join(' e ')+': encontros, chamada e mensagens da casa',n:c.leaders.length},
-   {tone:'keep',t:'Continua',txt:'Os participantes continuam vinculados à casa inativada',n:c.ppl.length,items:c.ppl.map(p=>({t:p.n,s:p.role})),note:'Decisão em aberto na spec: se as pessoas devem sair da casa ao inativar.'},
+   {tone:'access',t:'Participantes desvinculados',txt:'Deixam de participar da casa; reativar não os traz de volta',n:saem.length,items:saem.map(p=>({t:p.n,s:p.role}))},
+   {tone:'keep',t:'Continuam na casa',txt:'Líder e anfitrião',n:ficam.length,items:ficam.map(p=>({t:p.n,s:p.role}))},
    {tone:'keep',t:'Também continua',txt:'Presença e histórico'+(req.length?`; ${afcPl(req.length,'pedido de entrada segue pendente','pedidos de entrada seguem pendentes')}`:'')+(rede?'; vínculo com '+rede.n:''),n:''}],
-  lost:['Os encontros cancelados não voltam: é preciso agendar de novo','Mensagens agendadas e acessos precisam ser refeitos'],
+  lost:['Os encontros cancelados não voltam: é preciso agendar de novo','Os participantes desvinculados não voltam ao reativar: é preciso adicionar de novo','Mensagens agendadas precisam ser refeitas'],
   ok:()=>fut.length?`Inativar e cancelar ${afcPl(fut.length,'encontro','encontros')}`:'Inativar casa',
-  onOk:()=>{c.off=true;fut.forEach(m=>{m.cancelled=true;});render();toast(`${c.n} inativada`);}});
+  onOk:()=>{caInativar(c);render();toast(`${c.n} inativada`);}});
 }

@@ -129,10 +129,10 @@ requestAnimationFrame(lpPaginate);
 
 /* ===== Antes de confirmar: tela única para inativar, cancelar ou excluir o que arrasta outras coisas (proposta, 25/12/2026) =====
    afcTela({title,sub,blocks:[{tone,t,txt,n,items:[{t,s,v,go}],note}],cash:{total,boxes:[{n,v}],opts:[{k,t,s,to:[nomes],prop}]},
-   pick:[{id,t,s,v,canCancel,why}],lost:[],lostT,why,blocked:{t,txt},ok:(st)=>texto,onOk(st)}) ; "Abrir" fecha a tela e chama item.go */
+   pick:[{id,t,s,v,canCancel,why}],choice:{legend,miss,opts:[{k,t,s}]},lost:[],lostT,why,blocked:{t,txt},ok:(st)=>texto,onOk(st)}) ; "Abrir" fecha a tela e chama item.go */
 const AFC_ICO={cancel:'x',money:'wallet',off:'pause',access:'lock',keep:'check',info:'info'};
 function afcTela(o){
- const st={why:'',cash:'',to:'',pick:{}};(o.pick||[]).forEach(p=>{st.pick[p.id]=p.canCancel?'':'keep';});
+ const st={why:'',cash:'',to:'',choice:'',pick:{}};(o.pick||[]).forEach(p=>{st.pick[p.id]=p.canCancel?'':'keep';});
  const gos=[];
  const item=it=>{let b='';if(it.go){gos.push(it.go);b=`<button type="button" class="lnk" data-afc-go="${gos.length-1}">Abrir</button>`;}
   return `<li><span class="afc-it"><b>${esc(it.t)}</b>${it.s?`<small>${esc(it.s)}</small>`:''}</span>${it.v?`<em>${esc(it.v)}</em>`:''}${b}</li>`;};
@@ -145,9 +145,10 @@ function afcTela(o){
  const pick=o.pick&&o.pick.length?`<div class="afc-picks"><p class="afc-lab">Escolha item por item</p>${o.pick.map(p=>`<div class="afc-pk"><span class="afc-it"><b>${esc(p.t)}</b><small>${esc(p.s)}</small></span>${p.v?`<em>${esc(p.v)}</em>`:''}
    <div class="afc-seg" role="group" aria-label="${esc(p.t)}"><button type="button" data-afc-pk="${p.id}|keep" aria-pressed="${!p.canCancel}">Manter</button><button type="button" data-afc-pk="${p.id}|cancel" aria-pressed="false" ${p.canCancel?'':'disabled'}>Cancelar</button></div>
    ${p.why?`<p class="afc-note">${esc(p.why)}</p>`:''}</div>`).join('')}<p class="afc-mail" hidden>${ic('mail',15,2)}<span>Quem mantém recebe o ingresso <b>por e-mail</b>: sem conta, ele não abre no app.</span></p></div>`:'';
+ const choice=o.choice?`<fieldset class="afc-cash"><legend>${esc(o.choice.legend)}</legend>${o.choice.opts.map(p=>`<label class="afc-op"><input type="radio" name="afcChoice" value="${p.k}"><span><b>${esc(p.t)}</b><small>${esc(p.s)}</small></span></label>`).join('')}</fieldset>`:'';
  openDlg(`<div class="afc"><p class="afc-eb">${ic('alert',14,2.4)}Antes de confirmar</p>${dlgHead(esc(o.title),o.sub?esc(o.sub):'')}
   ${o.blocked?`<div class="afc-block">${ic('lock',17,2)}<span><b>${esc(o.blocked.t)}</b><small>${esc(o.blocked.txt)}</small></span></div>`:''}
-  ${pick}${(o.blocks||[]).filter(b=>b.n!==0).map(block).join('')}${cash}
+  ${pick}${(o.blocks||[]).filter(b=>b.n!==0&&!b.when).map(block).join('')}${cash}${choice}${(o.blocks||[]).filter(b=>b.n!==0&&b.when).map(b=>`<div data-afc-when="${b.when}" hidden>${block(b)}</div>`).join('')}
   ${o.lost&&o.lost.length?`<div class="afc-lost"><p>${ic('alert',15,2.2)}<b>${esc(o.lostT||'Não volta se reativar')}</b></p><ul>${o.lost.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
   ${o.why&&!o.blocked?`<label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="afcWhy" rows="2" maxlength="200" placeholder="${esc(o.why)}"></textarea></label>`:''}
   <div class="afc-foot"><p class="afc-miss" aria-live="polite"></p><button type="button" class="btn sec" data-a="closeDlg">Desistir</button><button type="button" class="btn dang" id="afcOk"></button></div></div>`,'afc-dlg');
@@ -156,11 +157,13 @@ function afcTela(o){
   if(o.blocked)m=o.blocked.t;
   else if((o.pick||[]).some(p=>!st.pick[p.id]))m='Escolha manter ou cancelar em cada item';
   else if(o.cash&&!st.cash)m='Diga o que fazer com o dinheiro do caixa';
+  else if(o.choice&&!st.choice)m=o.choice.miss;
   else if(o.why&&!st.why.trim())m='Escreva o motivo para liberar';
   ok.disabled=!!m;miss.textContent=m;ok.textContent=typeof o.ok==='function'?o.ok(st):o.ok;
   root.querySelectorAll('[data-afc-to]').forEach(f=>{f.hidden=f.dataset.afcTo!==st.cash;if(!f.hidden)st.to=f.querySelector('select').value;});
+  root.querySelectorAll('[data-afc-when]').forEach(d=>{d.hidden=d.dataset.afcWhen!==st.choice;});
   const mail=root.querySelector('.afc-mail');if(mail)mail.hidden=!(o.pick||[]).some(p=>p.mail&&st.pick[p.id]==='keep');};
- root.addEventListener('change',e=>{if(e.target.name==='afcCash')st.cash=e.target.value;else if(e.target.tagName==='SELECT')st.to=e.target.value;paint();});
+ root.addEventListener('change',e=>{if(e.target.name==='afcCash')st.cash=e.target.value;else if(e.target.name==='afcChoice')st.choice=e.target.value;else if(e.target.tagName==='SELECT')st.to=e.target.value;paint();});
  root.addEventListener('input',e=>{if(e.target.id==='afcWhy'){st.why=e.target.value;paint();}});
  root.addEventListener('click',e=>{const g=e.target.closest('[data-afc-go]'),p=e.target.closest('[data-afc-pk]');
   if(g){closeDlg();gos[+g.dataset.afcGo]();render();return;}
