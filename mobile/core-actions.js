@@ -82,7 +82,7 @@ const A={
  identityRefuse:()=>reasonSheet({title:'Recusar os obrigatórios?',callout:'Sem aceitar, o acesso permanece bloqueado. O motivo fica registrado com a recusa.',ph:'Ex.: quero ler com calma antes de aceitar',btn:'Recusar',who:'a igreja',done:'Recusado',run:async why=>{await closeSheet();$$('#sTerms [data-required="true"]').forEach(b=>b.setAttribute('aria-checked','false'));$('#identityAccept').disabled=true;$('#identityRefusal').hidden=false;}}),
  identityAccept:()=>{if(!mobileTermsAccepted())return;S.termsPending=false;ensureChurch();go(orgPending()?'orgTerm':'home');toast('success','Termos aceitos','Demonstração');},
  orgTermSw:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');$('#orgAccept').disabled=!orgAllReq();if(orgAllReq())$('#orgRefusal').hidden=true;},
- orgRefuse:()=>{$$('#sOrg [data-required="true"]').forEach(b=>b.setAttribute('aria-checked','false'));$('#orgAccept').disabled=true;$('#orgRefusal').hidden=false;},
+ orgRefuse:()=>reasonSheet({title:'Recusar os obrigatórios?',callout:'Sem aceitar, o acesso permanece bloqueado. O motivo fica registrado com a recusa.',ph:'Ex.: quero conversar com a secretaria antes',btn:'Recusar',who:'a igreja',done:'Recusado',run:async why=>{await closeSheet();$$('#sOrg [data-required="true"]').forEach(b=>b.setAttribute('aria-checked','false'));$('#orgAccept').disabled=true;$('#orgRefusal').hidden=false;}}),
  orgAccept:()=>{if(!orgAllReq())return;$$('#sOrg [data-a="orgTermSw"]').forEach(b=>{if(b.getAttribute('aria-checked')!=='true')return;const T=ORG_TERMS.find(x=>x.k===b.dataset.v);if(T&&!orgHas(T))ORG_ACC[T.k].unshift({v:T.V[0].v,d:'30/09/2026'});});ensureChurch();S.hist=[];S.view='membro';S.screen=canGestao()?'profile':'home';render();toast('success','Termos da igreja aceitos','Demonstração');},
  identityExit:()=>go('welcome'),
  orgRead:v=>{const [k,n]=String(v).split('|'),T=ORG_TERMS.find(x=>x.k===k),x=T&&T.V.find(y=>y.v===+n);if(!x)return;const a=(ORG_ACC[k]||[]).find(y=>y.v===+n);sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${esc(T.nome)} · versão ${n}</h3><p class="foot">${a?'Aceito em '+a.d:'Você ainda não aceitou esta versão'}</p></div>${orgSheet(T,x)}<button class="btn primary block" data-a="closeSheet">Fechar</button></div>`);},
@@ -184,6 +184,7 @@ const F={
   if(!p){setErr('lPass','Informe sua senha.');ok=false;}
   if(!ok)return;const btn=$('button[type=submit]',f);await busy(btn,1100);
   if(p.toLowerCase()==='errada'){setErr('lPass','E-mail ou senha incorretos');toast('error','E-mail ou senha incorretos','Tente de novo ou entre com código por e-mail.');return;}
+  const lgn={bloqueada:'LGN-01',revogado:'LGN-02',inativo:'LGN-03',indisponivel:'LGN-04'}[p.toLowerCase()];if(lgn){S.email=e;S.lgn=lgn;go('loginMotivo');return;} /* demonstração: senhas que simulam a recusa */
   S.email=e;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}else if(isNewAcct(e)){S.user={first:S.newAcct.first,name:S.newAcct.name};S.role='membro';}else{S.user={first:'Rafael',name:'Rafael Pereira'};S.role='membro';}
   go('church');},
  async sendCode(f){const e=val('cEmail');if(!e){setErr('cEmail','Informe seu e-mail.');return;}if(!EMAIL_RE.test(e)){setErr('cEmail','Digite um e-mail válido, como nome@email.com.');return;}

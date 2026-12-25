@@ -37,9 +37,13 @@ WRH_ITEMS.forEach(it=>{Object.defineProperties(it,{
  s:{get(){const b=it.qty<it.min;return WRH_KIND[it.kind]+' · '+it.cat+' · '+it.qty+' no estoque'+(it.kind==='emp'?' · '+wrhAvail(it)+' disponíveis':'')+(b?' · Abaixo do mínimo':'');},enumerable:true},
  d:{get(){return [['SKU',it.sku],['Categoria',it.cat],['Tipo',WRH_KIND[it.kind]],['Quantidade',String(it.qty)],...(it.kind==='emp'?[['Emprestado agora',String(wrhOut(it))],['Disponível agora',String(wrhAvail(it))]]:[]),['Mínimo',String(it.min)+(it.qty<it.min?' · abaixo':'')]];},enumerable:true}});});
 function wrhItemExtra(it){const ed=can('almox','editar'),l=WRH_LOANS.filter(x=>x.item===it.n&&['ab','pr','ag'].includes(x.st));
+ const tg=ed?(it.st==='at'&&l.length?'<p class="callout">Item com empréstimo aberto ou agendado não pode ser inativado.</p>':`<button class="btn ${it.st==='at'?'danger':'primary'} md block" data-a="wrhItemTg" data-v="${it.id}">${it.st==='at'?'Inativar item':'Reativar item'}</button>`):'';
  return (ed&&it.st==='at'?`<button class="btn outline md block" data-a="wrhAdj" data-v="${it.id}">Ajustar estoque</button>`:'')
   +(ed&&it.st==='at'&&it.kind==='emp'?`<button class="btn primary md block" data-a="wrhNew" data-v="${it.id}">Emprestar</button>`:'')
-  +(l.length?`<div class="stack g2"><p class="eb2">Empréstimos abertos e agendados</p><div class="vl">${l.map(x=>wrhRow(x)).join('')}</div></div>`:'');}
+  +(l.length?`<div class="stack g2"><p class="eb2">Empréstimos abertos e agendados</p><div class="vl">${l.map(x=>wrhRow(x)).join('')}</div></div>`:'')+tg;}
+Object.assign(A,{wrhItemTg:id=>{const it=WRH_ITEMS.find(x=>x.id===id),done=(st,t)=>{it.st=st;wrhMov('Item',it.n,t);softRender();toast('success',t,it.n);A.lsOpen(id);};
+ if(it.st!=='at'){closeSheet().then(()=>done('at','Item reativado'));return;}
+ vsConfirm('Inativar '+esc(it.n)+'?','Ele sai das reservas de sala e de novos empréstimos. O histórico continua.','Inativar',()=>{closeSheet().then(()=>done('in','Item inativado'));});}});
 /* empréstimos */
 S.wrh={tab:'ab'};
 function wrhRow(l){return `<button class="vr tap" data-q="${esc(l.item+' '+l.who)}" data-a="wrhOpen" data-v="${l.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(l.item)} × ${l.q}</span><span class="vs">${esc(l.who)} · devolve ${cuFmt(l.until)}, ${l.tm}${l.st==='pr'?' · devolveu '+l.back:''}</span></span>${wrhTag(l)}</button>`;}
@@ -114,5 +118,8 @@ LSD.almox={
  'Itens':{noun:'itens',ST:{at:['ok','Ativo'],in:['off','Inativo']},acts:[],extra:wrhItemExtra,rows:WRH_ITEMS},
  'Empréstimos':{custom:wrhLoans,newFlow:()=>A.wrhNew('')},
  'Movimentações':{custom:wrhMovBody}};
-gMod('almox')[5]=['Visão geral','Itens','Empréstimos','Movimentações'];
+/* categorias: só inativar e reativar (criar e editar ficam na web) */
+LSD.almox['Categorias']={noun:'categorias',noAdd:1,ro:1,ST:{at:['ok','Ativa'],of:['off','Inativa']},acts:[['Inativar','of',['at']],['Reativar','at',['of']]],
+ rows:[...new Set(WRH_ITEMS.map(i=>i.cat))].map((c,i)=>{const n=WRH_ITEMS.filter(x=>x.cat===c).length,s=n+(n===1?' item':' itens');return {id:'wcat'+i,n:c,s,st:'at',d:[['Itens',String(n)]]};})};
+gMod('almox')[5]=['Visão geral','Itens','Empréstimos','Movimentações','Categorias'];
 Object.defineProperty(GPEND,'almox',{configurable:true,enumerable:true,get:()=>[['Empréstimos em atraso',WRH_LOANS.filter(wrhLate).length],['Solicitações das reservas',WRH_LOANS.filter(l=>l.st==='ag').length],['Itens abaixo do mínimo',WRH_ITEMS.filter(i=>i.st==='at'&&i.qty<i.min).length]].filter(x=>x[1]>0)});

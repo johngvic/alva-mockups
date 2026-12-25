@@ -10,9 +10,10 @@ LS_READY.push('conteudo','comunicacao','secretaria');
  * e Inativar / Reativar. Cadastro, edição, arquivos, visibilidade e dono, montar trilha e aulas ficam na web. */
 const CN_VIS={pub:'Pública',int:'Interna',res:'Restrita'};
 let _cnN=0;
+const CN_APR={an:['warning','Em análise'],aj:['info','Ajuste pedido'],in:['off','Inativado pelo Ensino']};
 function cnMk(o){const r=Object.assign({id:'cn'+(++_cnN),st:'at',vis:'int',own:'',sub:'',det:[],ini:0,conc:0,files:0,coms:[],usos:[],trail:null,trailT:'',cert:false,inJ:false,prog:null},o);
  Object.defineProperties(r,{
-  s:{get(){return [r.sub,CN_VIS[r.vis]+(r.own?' · '+r.own:'')].filter(Boolean).join(' · ')},enumerable:true},
+  s:{get(){return [r.sub,CN_VIS[r.vis]+(r.own?' · '+r.own:''),r.apr?CN_APR[r.apr][1]:''].filter(Boolean).join(' · ')},enumerable:true},
   d:{get(){return [...r.det,['Visibilidade',CN_VIS[r.vis]],['Ministério dono',r.own||'—'],['Arquivos',String(r.files)],['Situação',r.st==='at'?'Ativo':'Inativo']];},enumerable:true}});
  return r;}
 const cnC=(a,t,w)=>[a,t,w];
@@ -61,7 +62,8 @@ function cnExtra(r){const ed=can('conteudo','editar'),isCurso=r.trailT==='Aulas'
  const coms=r.coms.length?`<div class="stack g2"><p class="eb2">Comentários</p><div class="vl">${r.coms.map((c,i)=>`<div class="vr" style="flex-wrap:wrap;gap:6px"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(c[0])} <small class="vs">${c[2]}</small></span><span class="vs" style="white-space:normal">${esc(c[1])}</span></span>${ed?`<button class="link" data-a="cnDelCom" data-v="${r.id}|${i}">Apagar</button>`:''}</div>`).join('')}</div></div>`:'';
  const bk=S.cn.back;S.cn.back=null;if(bk)S.cn.last=bk;
  const back=bk?`<button class="btn outline md block" data-a="cnBack">Voltar</button>`:'';
- return trail+coms+(ed?`<button class="btn ${r.st==='at'?'outline':'primary'} md block" data-a="cnToggle" data-v="${r.id}">${r.st==='at'?'Inativar':'Reativar'}</button>`:'')+back;}
+ const apr=r.apr&&(r.apr==='an'||ed)?`<div class="stack g2"><p class="eb2">Aprovação do Ensino</p>${vsTag(CN_APR[r.apr][0],CN_APR[r.apr][1])}${r.apr!=='an'&&r.aprWhy?`<p class="callout">${esc(r.aprWhy)}</p>`:''}</div>`:'';
+ return apr+trail+coms+(ed?`<button class="btn ${r.st==='at'?'outline':'primary'} md block" data-a="cnToggle" data-v="${r.id}">${r.st==='at'?'Inativar':'Reativar'}</button>`:'')+back;}
 Object.assign(A,{
  cnGo:v=>{const [to,from]=v.split('|'),dst=Object.keys(LSD.conteudo).find(s=>LSD.conteudo[s].rows.some(x=>x.id===to));
   S.cn.back={sec:S.gsec,id:from};closeSheet().then(()=>{S.gmod='conteudo';A.ovGo(dst);setTimeout(()=>A.lsOpen(to),350);});},
@@ -79,3 +81,4 @@ Object.assign(A,{
 });
 {const ST={at:['ok','Ativo'],in:['off','Inativo']},mk=(noun,rows)=>({noun,ST,acts:[],extra:cnExtra,rows});
  LSD.conteudo={'Pregações':mk('pregações',cnPregs),'Vídeos':mk('vídeos',cnVids),'Músicas':mk('músicas',cnSongs),'Séries':mk('séries',cnSeries),'Jornadas':mk('jornadas',cnJorn),'Cursos':mk('cursos',cnCursos),'Material de apoio':mk('arquivos',cnMats)};}
+[[cnVids[1],'an'],[cnSongs[0],'an'],[cnMats[0],'aj','Trocar a capa: a imagem não é da igreja.'],[cnPregs[2],'in','Trecho com citação sem fonte.']].forEach(([r,apr,why])=>{if(!r)return;r.apr=apr;r.aprWhy=why||'';});

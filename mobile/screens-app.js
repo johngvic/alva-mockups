@@ -26,7 +26,7 @@ V.home=()=>{const up=upcoming();const r=ROLES[S.role];return{sb:'var(--ink)',tab
  </div>`};};
 
 /* dia da integração no convite ao visitante: só com os pedidos abertos */
-const igDayTxt=()=>{const g=itgCur();return g&&g.day&&todayKey>=g.open[0]&&todayKey<=g.open[1]?`<p><b>${g.day.d}</b> · ${g.day.h}<br>${esc(g.day.p)}</p>`:'';};
+const igDayTxt=()=>{const g=itgCur();return g&&g.day&&todayKey>=g.open[0]&&todayKey<=g.open[1]?`<p>Integração ${esc(g.n)} · pedidos de ${g.from} a ${g.to}<br><b>${g.day.d}</b> · ${g.day.h}<br>${esc(g.day.p)}</p>${g.day.map?'<button type="button" class="link" data-a="openMap" style="color:inherit;padding-left:0">Como chegar</button>':''}`:'';};
 
 /* agenda */
 const MK={petroleo:'var(--mk-menta)',damasco:'var(--mk-warn)',ambar:'var(--mk-warn)',rosado:'var(--mk-rosa)',salvia:'var(--mk-menta)',brasa:'var(--pal-brasa)',menta:'var(--mk-menta)',oceano:'var(--mk-oceano)',vinho:'var(--mk-vinho)',lima:'var(--mk-lima)',laranja:'var(--pal-laranja)',ceu:'var(--mk-oceano)'};

@@ -28,9 +28,13 @@ function mtgRow(k,r,m){const pres=m.st==='re'&&m.att?Object.values(m.att).filter
 /* o bloco que entra na ficha */
 function mtgBlock(k,r){const ed=can(MTG_MOD[k],'editar'),f=S.mtg.f,l=mtgList(r),n=s=>l.filter(m=>m.st===s).length;S.mtg.cur={k,id:r.id};
  const list=l.filter(m=>m.st===f).sort((a,b)=>f==='ag'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
- return `<div class="stack g3"><p class="eb2">Encontros</p>${ed?`<div class="row g3"><button class="btn primary md grow" data-a="mtgSched" data-v="${k}|${r.id}">Agendar</button><button class="btn outline md grow" data-a="mtgReg" data-v="${k}|${r.id}">Registrar</button></div>`:''}
+ return `<div class="stack g3"><p class="eb2">Encontros</p>${ed&&YE_SER[r.id]?yeNote(YE_SER[r.id]):''}${ed?`<div class="row g3"><button class="btn primary md grow" data-a="mtgSched" data-v="${k}|${r.id}">Agendar</button><button class="btn outline md grow" data-a="mtgReg" data-v="${k}|${r.id}">Registrar</button></div>`:''}
   ${vsChips('mtgF',f,[['ag','Agendados',n('ag')],['re','Realizados',n('re')],['ca','Cancelados',n('ca')]])}
   ${list.length?`<div class="vl">${list.map(m=>mtgRow(k,r,m)).join('')}</div>`:vsEmpty('Nenhum encontro '+({ag:'agendado',re:'realizado',ca:'cancelado'})[f],f==='ag'?'Use Agendar para marcar o próximo.':'')}</div>`;}
+
+/* séries que terminam em 31/12: aviso só para consulta, sem Renovar (casa, rede, ministério, discipulado e caso) */
+const YE_SER={g1:'Encontro da casa, toda quarta',r1:'Encontro de supervisão, mensal',mnm8:'Ensaio do Louvor, toda quinta',cd1:'Discipulado, quinzenal',cau1:'Acompanhamento, semanal'};
+const yeNote=(s,onde)=>`<div class="svc-note warn"><span>${ic('alert',16,2)}</span><div><b>Série que termina em 31/12</b><span>${esc(s)}. O ano seguinte se agenda ${onde||'em "Agendar"'}.</span></div></div>`;
 
 /* ---------- regras (testáveis) ---------- */
 function mtgSchedSave(k,r,o){if(!o.date||o.date<cuToday())return 'Escolha uma data a partir de hoje.';if(!o.time)return 'Informe a hora.';if(!o.mode)return 'Escolha presencial ou remoto.';
@@ -158,7 +162,7 @@ function cmCasaExtra(r){const ed=can('comunidade','editar'),leaderTel=r.tel;
  const pend=r.reqs.length?`<div class="stack g2"><p class="eb2">Pedidos para entrar</p><div class="vl">${r.reqs.map((q,i)=>`<div class="vr" style="flex-wrap:wrap;gap:8px"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(q[0])}</span><span class="vs">pediu ${q[1]}</span></span>${ed?`<span class="row g2"><button class="btn primary sm" data-a="cmReqOk" data-v="${r.id}|${i}">Aceitar</button><button class="btn outline sm" data-a="cmReqNo" data-v="${r.id}|${i}">Recusar</button></span>`:''}</div>`).join('')}</div></div>`:'';
  const maps=`<a class="btn outline md block" href="https://maps.google.com/?q=${encodeURIComponent(r.addr)}" target="_blank" rel="noopener">Ver no mapa</a>`;
  const ppl=`<div class="stack g2"><div class="row between" style="align-items:center"><p class="eb2">Participantes${r.lotada?' · lotada':''}</p>${ed?`<button class="link" data-a="cmAddP" data-v="${r.id}">Adicionar</button>`:''}</div>${fndBox('cmPl','Buscar participante')}<div class="vl" id="cmPl">${r.ppl.map((p,i)=>`<div class="vr" data-q="${esc(p.n)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(p.n)}</span><span class="vs">desde ${p.since}</span></span>${p.role!=='Participante'?vsTag('info',p.role):''}${ed&&p.role==='Participante'?`<button class="link" data-a="cmRmP" data-v="${r.id}|${i}" aria-label="Tirar ${esc(p.n)}">Tirar</button>`:''}</div>`).join('')}</div></div>`;
- return (leaderTel?cuBtns(leaderTel):'')+maps+pend+mtgBlock('casa',r)+msgBlock('casa:'+r.id,'comunidade')+ppl;}
+ return (leaderTel?cuBtns(leaderTel):'')+maps+pend+mtgBlock('casa',r)+msgBlock('casa:'+r.id,'comunidade')+ppl+cmoBtn('comunidade','cmoCasa',r,'casa');}
 function cmAddPSheet(id){const r=CM_CASAS.find(x=>x.id===id),pool=dvgInt().filter(n=>!r.ppl.some(p=>p.n===n));
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar participante</h3><p class="callout">${r.lotada?esc(r.n)+' está lotada ('+r.ppl.length+' de '+r.cap+'). Dá para adicionar mesmo assim. ':''}Só entram membros integrados.</p></div>${fndBox('cmAp','Buscar pelo nome')}<div class="vl" id="cmAp">${pool.map(n=>`<button class="vr tap" data-q="${esc(n)}" data-a="cmAddPGo" data-v="${id}|${esc(n)}"><span class="grow vn">${esc(n)}</span><span class="vs">Adicionar</span></button>`).join('')||vsEmpty('Ninguém para adicionar','Todos os membros integrados já participam.')}</div><button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);}
 Object.assign(A,{
@@ -171,17 +175,75 @@ Object.assign(A,{
  cmGoCasa:id=>{closeSheet().then(()=>{S.gmod='comunidade';A.ovGo('Casas de Apascentamento');setTimeout(()=>A.lsOpen(id),350);});}
 });
 /* ---------- Redes: ficha ---------- */
-function cmRedeExtra(r){return cuBtns(r.tel)+`<div class="stack g2"><p class="eb2">Casas da rede</p><div class="vl">${cmCasasOf(r).map(c=>`<button class="vr tap" data-a="cmGoCasa" data-v="${c.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(c.n)}</span><span class="vs">${esc(c.leaders.join(' e ')||'Sem líder')} · ${c.ppl.length} pessoas${mtgPct(c)!==null?' · presença '+mtgPct(c)+'%':''}</span></span>${vsTag(c.st==='at'?'ok':'off',c.st==='at'?'Ativa':'Inativa')}</button>`).join('')}</div></div>`+mtgBlock('rede',r);}
+function cmRedeExtra(r){return cuBtns(r.tel)+`<div class="stack g2"><p class="eb2">Casas da rede</p><div class="vl">${cmCasasOf(r).map(c=>`<button class="vr tap" data-a="cmGoCasa" data-v="${c.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(c.n)}</span><span class="vs">${esc(c.leaders.join(' e ')||'Sem líder')} · ${c.ppl.length} pessoas${mtgPct(c)!==null?' · presença '+mtgPct(c)+'%':''}</span></span>${vsTag(c.st==='at'?'ok':'off',c.st==='at'?'Ativa':'Inativa')}</button>`).join('')}</div></div>`+mtgBlock('rede',r)+cmoBtn('comunidade','cmoRede',r,'rede');}
 /* ---------- Ministérios: ficha ---------- */
 function cmMinExtra(r){const ed=can('ministerios','editar');
  return (r.tel?cuBtns(r.tel):'')+`<div class="stack g2"><div class="row between" style="align-items:center"><p class="eb2">Membros</p>${ed&&r.st==='at'?`<button class="link" data-a="cmAddM" data-v="${r.id}">Adicionar</button>`:''}</div>${fndBox('cmMl','Buscar membro')}<div class="vl" id="cmMl">${r.ppl.map((p,i)=>`<div class="vr" data-q="${esc(p.n+' '+p.role)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(p.n)}</span><span class="vs">${esc(p.role)}</span></span>${ed&&p.role!=='Líder'?`<button class="link" data-a="cmRmM" data-v="${r.id}|${i}" aria-label="Tirar ${esc(p.n)}">Tirar</button>`:''}</div>`).join('')||vsEmpty('Nenhum membro','Use Adicionar para incluir alguém.')}</div>${r.total>r.ppl.length?`<p class="vs">Mostrando ${r.ppl.length} de ${r.total}. A lista completa fica na web.</p>`:''}</div>`
-  +sclMinBlock(r)+qdBlock(r.n,'min:'+r.id)+cxBlock(r.n,'min:'+r.id)+msgBlock('min:'+r.n,'ministerios')+(r.times.length?`<div class="stack g2"><p class="eb2">Times</p><div class="vl">${r.times.map(t=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(t[0])}</span><span class="vs">líder ${esc(t[1])} · ${t[2]} pessoas</span></span></div>`).join('')}</div></div>`:'');}
+  +sclMinBlock(r)+qdBlock(r.n,'min:'+r.id)+cxBlock(r.n,'min:'+r.id)+msgBlock('min:'+r.n,'ministerios')+(r.times.length?`<div class="stack g2"><p class="eb2">Times</p><div class="vl">${r.times.map(t=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(t[0])}</span><span class="vs">líder ${esc(t[1])} · ${t[2]} pessoas</span></span></div>`).join('')}</div></div>`:'')+cmoCt(r)+cmoBtn('ministerios','cmoMin',r,'ministério');}
 function cmAddMSheet(id){const r=CM_MINS.find(x=>x.id===id),pool=dvgInt().filter(n=>!r.ppl.some(p=>p.n===n));
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar ao ministério</h3><p class="callout">${esc(r.n)}. Só entram membros integrados.</p></div>${field({id:'cmFn',label:'Função',val:'Membro',ph:'Ex.: Voz, Recepção'})}${fndBox('cmAm','Buscar pelo nome')}<div class="vl" id="cmAm">${pool.map(n=>`<button class="vr tap" data-q="${esc(n)}" data-a="cmAddMGo" data-v="${id}|${esc(n)}"><span class="grow vn">${esc(n)}</span><span class="vs">Adicionar</span></button>`).join('')||vsEmpty('Ninguém para adicionar','Todos os membros integrados já estão no ministério.')}</div><button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);}
 Object.assign(A,{
  cmAddM:id=>cmAddMSheet(id),
  cmAddMGo:v=>{const [id,n]=v.split('|'),r=CM_MINS.find(x=>x.id===id);if(r.ppl.some(p=>p.n===n))return;const fn=(($('#cmFn')||{}).value||'').trim()||'Membro';r.ppl.push({n,role:fn});r.total++;closeSheet().then(()=>{softRender();toast('success','Adicionado ao ministério',n.split(' ')[0]+' · '+fn);A.lsOpen(id);});},
  cmRmM:v=>{const [id,i]=v.split('|'),r=CM_MINS.find(x=>x.id===id),p=r.ppl[+i];vsConfirm('Tirar '+esc(p.n.split(' ')[0])+' do ministério?',esc(p.n)+' sai de '+esc(r.n)+' e dos times do ministério.','Tirar',()=>{r.ppl.splice(+i,1);r.total=Math.max(0,r.total-1);softRender();closeSheet().then(()=>{toast('success','Tirado do ministério',p.n);A.lsOpen(id);});});}
+});
+/* ---------- Inativar e reativar (Tiago, 25/12/2026): ministério, casa e rede também no app, com "Antes de confirmar" igual ao da web. Administrar ---------- */
+const cmoBtn=(mod,act,r,t)=>can(mod,'excluir')?`<button class="btn ${r.st==='at'?'danger':'primary'} md block" data-a="${act}" data-v="${r.id}">${r.st==='at'?'Inativar':'Reativar'} ${t}</button>`:'';
+const cmoPl=(n,s,p)=>n+' '+(n===1?s:p);
+const cmoFut=r=>mtgList(r).filter(m=>m.st==='ag'&&m.date>=cuToday());
+const cmoFica=(c,p)=>p.role!=='Participante'||c.leaders.includes(p.n)||p.n===c.host;
+const cmoSaem=c=>c.ppl.filter(p=>!cmoFica(c,p));
+function cmoCasaOff(c){c.st='in';cmoFut(c).forEach(m=>{m.st='ca';});c.ppl=c.ppl.filter(p=>cmoFica(c,p));c.count=c.ppl.length;}
+const cmoDone=(r,t,m)=>{softRender();toast('success',t,m||r.n);A.lsOpen(r.id);};
+function cmoCasaAfc(c){const fut=cmoFut(c),saem=cmoSaem(c),ficam=c.ppl.filter(p=>cmoFica(c,p)),req=c.reqs.length;
+ afcTela({title:`Inativar ${c.n}?`,sub:'A casa sai da lista ativa e da busca pública e não aceita novos pedidos.',
+  blocks:[{tone:'cancel',t:'Encontros futuros cancelados',txt:'Quem participa recebe um único aviso',n:fut.length,items:fut.map(m=>({t:'Encontro da casa',s:cuFmt(m.date)+' · '+m.time}))},
+   {tone:'cancel',t:'Mensagens agendadas pelos líderes nesta casa',txt:'São canceladas'},
+   {tone:'access',t:'Participantes desvinculados',txt:'Deixam de participar da casa; reativar não os traz de volta',n:saem.length,items:saem.map(p=>({t:p.n,s:p.role}))},
+   {tone:'keep',t:'Continuam na casa',txt:'Líder e anfitrião',n:ficam.length,items:ficam.map(p=>({t:p.n,s:p.role}))},
+   {tone:'keep',t:'Também continua',txt:'Presença e histórico'+(req?'; '+cmoPl(req,'pedido de entrada segue pendente','pedidos de entrada seguem pendentes'):'')}],
+  lost:['Os encontros cancelados não voltam: é preciso agendar de novo','Os participantes desvinculados não voltam ao reativar','Mensagens agendadas precisam ser refeitas'],
+  ok:fut.length?'Inativar e cancelar '+cmoPl(fut.length,'encontro','encontros'):'Inativar casa',
+  onOk:()=>{cmoCasaOff(c);cmoDone(c,'Casa inativada');}});}
+function cmoRedeAfc(r){const casas=cmCasasOf(r).filter(c=>c.st==='at'),fut=cmoFut(r),futC=casas.flatMap(c=>cmoFut(c).map(m=>({t:c.n,s:cuFmt(m.date)}))),saem=casas.flatMap(c=>cmoSaem(c).map(p=>({t:p.n,s:c.n}))),nC=cmoPl(casas.length,'casa','casas'),li=casas.map(c=>({t:c.n,s:cmoPl(c.ppl.length,'participante','participantes')}));
+ afcTela({title:`Inativar ${r.n}?`,sub:'A rede sai da lista ativa.',
+  blocks:[{tone:'cancel',t:'Encontros da rede cancelados',txt:'Os líderes convidados são avisados',n:fut.length,items:fut.map(m=>({t:'Encontro de supervisão',s:cuFmt(m.date)}))},
+   {tone:'cancel',t:'Mensagens agendadas pelo supervisor na rede',txt:'São canceladas'},
+   {tone:'access',t:'Perde acesso à rede',txt:r.sup+': visão e gestão da rede'},
+   {when:'off',tone:'off',t:'Casas inativadas',txt:'Saem da lista ativa e da busca pública',n:casas.length,items:li},
+   {when:'off',tone:'cancel',t:'Encontros futuros das casas cancelados',txt:'Quem participa recebe um único aviso por casa',n:futC.length,items:futC},
+   {when:'off',tone:'access',t:'Participantes desvinculados das casas',txt:'Líderes e anfitriões continuam; reativar não traz ninguém de volta',n:saem.length,items:saem},
+   {when:'keep',tone:'keep',t:'Casas mantidas, sem rede',txt:'Encontros, líderes e participantes não mudam',n:casas.length,items:li}],
+  choice:casas.length?{legend:'O que fazer com as casas da rede?',miss:'Escolha o que fazer com as casas',opts:[{k:'off',t:'Inativar as casas',s:nC+'; '+cmoPl(saem.length,'participante será desvinculado','participantes serão desvinculados')},{k:'keep',t:'Manter as casas',s:nC+(casas.length===1?' continua funcionando, sem rede':' continuam funcionando, sem rede')}]}:null,
+  lost:['Os encontros cancelados não voltam','Reativar a rede não reativa casas nem as vincula de novo','Mensagens agendadas precisam ser refeitas'],
+  ok:st=>st.choice==='off'?'Inativar a rede e '+nC:'Inativar rede',
+  onOk:st=>{r.st='in';fut.forEach(m=>{m.st='ca';});if(st.choice==='off')casas.forEach(cmoCasaOff);else if(st.choice==='keep'){casas.forEach(c=>{c.rede='';});r.casas=r.casas.filter(id=>!casas.some(c=>c.id===id));}cmoDone(r,'Rede inativada');}});}
+/* o ministério que responde por um módulo, ou com evento futuro pago, não inativa (mesmos impedimentos da web) */
+const CMO_MOD={Cafeteria:'a Cafeteria',Zeladoria:'a Zeladoria',Infantil:'o Kids'};
+function cmoMinAfc(r){const evs=AGE.filter(e=>e.min===r.n&&e.st!=='ca'&&(!e.date||e.date>=cuToday()||e.rec)),pagos=evs.filter(e=>AGR.some(x=>x.ev===e.id&&x.pay==='pg'&&x.st!=='ca')),
+  meets=cmoFut(r),scl=SCL.filter(s=>s.min===r.n&&s.st!=='ca'&&s.dates.some(d=>d.date>=cuToday())),saldo=cxOf(r.n).filter(c=>c.st==='ab').reduce((a,c)=>a+cxTot(c).avail,0);
+ const blocked=CMO_MOD[r.n]?{t:'Antes, troque o ministério responsável por '+CMO_MOD[r.n],txt:'Um ministério que responde por um módulo não pode ser inativado. A troca é feita na web (Configurações › Módulos e ministérios).'}
+  :pagos.length?{t:cmoPl(pagos.length,'evento futuro com inscrição paga','eventos futuros com inscrição paga'),txt:'Cancele o evento (o que devolve o dinheiro) antes de inativar. Nada é alterado enquanto isso.'}:null;
+ afcTela({title:`Inativar o Ministério de ${r.n}?`,sub:'Ele sai do app, das escalas e da agenda.',blocked,
+  blocks:[{tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Salas liberadas, inscrições canceladas e inscritos avisados',n:evs.length,items:evs.map(e=>({t:e.n,s:e.st==='tt'?'Previsão':cuFmt(e.date)}))},
+   {tone:'cancel',t:'Reuniões e escalas futuras canceladas',txt:'Quem estava convidado ou escalado é avisado',n:meets.length+scl.length,items:[...meets.map(m=>({t:'Reunião do ministério',s:cuFmt(m.date)})),...scl.map(s=>({t:s.n,s:'Escala'}))]},
+   {tone:'off',t:'Times e vínculos encerrados',txt:r.total+(r.total===1?' participante deixa':' participantes deixam')+' o ministério; os vínculos com conteúdo também saem',n:r.times.length,items:r.times.map(t=>({t:t[0],s:'Líder: '+t[1]}))},
+   {tone:'access',t:'Perde acesso',txt:(r.lead?r.lead+' deixa de liderar; ':'')+'os acessos por área do ministério são retirados'},
+   ...(saldo>0&&!blocked?[{tone:'info',t:'Há dinheiro no caixa',txt:'Há '+cxR(saldo)+' no caixa. Ele fica aguardando fechamento no Financeiro'}]:[]),
+   {tone:'keep',t:'Continua',txt:'Os membros seguem na igreja; presença, reuniões passadas e a biblioteca de conteúdo ficam'}],
+  lost:['Reuniões, eventos e escalas cancelados não voltam','Times, participantes e líderes precisam ser montados de novo','Acessos por área precisam ser dados de novo'],
+  ok:evs.length?'Inativar e cancelar '+cmoPl(evs.length,'evento','eventos'):'Inativar ministério',
+  onOk:()=>{r.st='in';evs.forEach(e=>{e.st='ca';e.why='Ministério inativado';AGR.filter(x=>x.ev===e.id&&x.st!=='ca').forEach(x=>{x.st='ca';});});meets.forEach(m=>{m.st='ca';});scl.forEach(s=>{s.st='ca';});r.ppl.length=0;r.total=0;r.lead='';r.times.length=0;cmoDone(r,'Ministério inativado');}});}
+/* conteúdo do ministério: consulta por tipo; Inativar e Reativar o item de que ele é dono (Editar no ministério); pregação não tem a ação */
+const cmoCt=r=>{const l=Object.entries(LSD.conteudo||{}).flatMap(([sec,c])=>(c.rows||[]).filter(x=>x.own===r.n).map(x=>({sec,x})));
+ return `<div class="stack g2"><p class="eb2">Conteúdo</p>${l.length?`<div class="vl">${l.map(({sec,x})=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(x.n)}</span><span class="vs">${esc(sec)} · ${x.st==='at'?'Ativo':'Inativo'}</span></span>${can('ministerios','editar')&&r.st==='at'&&sec!=='Pregações'?`<button class="link" data-a="cmoCtTg" data-v="${r.id}|${x.id}">${x.st==='at'?'Inativar':'Reativar'}</button>`:''}</div>`).join('')}</div>`:'<p class="vs">Nenhum conteúdo deste ministério.</p>'}</div>`;};
+Object.assign(A,{
+ cmoCasa:id=>{const c=CM_CASAS.find(x=>x.id===id);closeSheet().then(()=>{if(c.st==='at')cmoCasaAfc(c);else{c.st='at';cmoDone(c,'Casa reativada');}});},
+ cmoRede:id=>{const r=CM_REDES.find(x=>x.id===id);closeSheet().then(()=>{if(r.st==='at')cmoRedeAfc(r);else{r.st='at';cmoDone(r,'Rede reativada');}});},
+ cmoMin:id=>{const r=CM_MINS.find(x=>x.id===id);closeSheet().then(()=>{if(r.st==='at')cmoMinAfc(r);else{r.st='at';cmoDone(r,'Ministério reativado');}});},
+ cmoCtTg:v=>{const [mid,cid]=v.split('|'),x=Object.values(LSD.conteudo).flatMap(c=>c.rows||[]).find(y=>y.id===cid);if(!x)return;
+  if(x.st!=='at'){x.st='at';softRender();toast('success','Reativado',x.n);A.lsOpen(mid);return;}
+  vsConfirm('Inativar '+esc(x.n)+'?','Os usos existentes permanecem; o conteúdo deixa de aparecer no app. Dá para reativar depois.','Inativar',()=>{x.st='in';closeSheet().then(()=>{softRender();toast('success','Inativado',x.n);A.lsOpen(mid);});});}
 });
 /* ---------- as seções ---------- */
 LSD.comunidade={

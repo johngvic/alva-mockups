@@ -34,7 +34,7 @@ const EVENTS=[
  {id:'e8',y:2026,m:10,d:3,t:'Culto de Jovens',h:'19h30',p:'Templo Sede',cat:'Jovens',tone:'lima',g:'lima',n:128},
  {id:'e9',y:2026,m:10,d:4,t:'Culto de Celebração',h:'18h30',p:'Templo Sede',cat:'Culto',tone:'brasa',g:'aurora',n:198},
  {id:'e10',y:2026,m:10,d:11,t:'Culto de Celebração',h:'18h30',p:'Templo Sede',cat:'Culto',tone:'brasa',g:'aurora',n:120},
- {id:'e11',y:2026,m:10,d:18,t:'Conferência Anual 2026',h:'19h',p:'Templo Sede',cat:'Conferência',tone:'laranja',g:'brasa',n:640,range:'18 a 20 de outubro',sign:true},
+ {id:'e11',y:2026,m:10,d:18,t:'Conferência Anual 2026',h:'19h',p:'Centro de Convenções Aurora',addr:'Av. Paulista, 1500 · São Paulo',map:true,cat:'Conferência',tone:'laranja',g:'brasa',n:640,range:'18 a 20 de outubro',sign:true},
  {id:'e12',y:2026,m:10,d:25,t:'Batismo nas Águas',h:'10h',p:'Templo Sede',cat:'Batismo',tone:'ceu',g:'mar',n:32,sign:true}
 ];
 const evKey=e=>e.y*10000+e.m*100+e.d;

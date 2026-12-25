@@ -82,8 +82,8 @@ function finRes(){const te=FIN_ENT.reduce((a,x)=>a+x[1],0),ts=FIN_SAI.reduce((a,
 LSD.zeladoria['Resultados']={custom:zlRes};LSD.almox['Resultados']={custom:wrhRes};LSD.secretaria['Resultados']={custom:secRes};
 LSD.espacos={'Visão geral':{custom:spcEsp},'Salas':LSD.espacos['Salas'],'Reservas':LSD.espacos['Reservas'],'Resultados':{custom:spcRes}};
 LSD.financeiro['Visão geral']={custom:()=>finSplit().rest};LSD.financeiro['Resultados']={custom:finRes};
-gMod('zeladoria')[5]=['Visão geral','Trabalhos','Fornecedores','Resultados'];
-gMod('almox')[5]=['Visão geral','Itens','Empréstimos','Movimentações','Resultados'];
+gMod('zeladoria')[5]=['Visão geral','Trabalhos','Fornecedores','Categorias','Resultados'];
+gMod('almox')[5]=['Visão geral','Itens','Empréstimos','Movimentações','Categorias','Resultados'];
 gMod('secretaria')[5]=['Visão geral','Atos','Documentos','Cargos e mandatos','Resultados'];
 gMod('espacos')[5]=['Visão geral','Salas','Reservas','Resultados'];
 gMod('financeiro')[5]=[...gMod('financeiro')[5].filter(s=>s!=='Resultados'),'Resultados'];

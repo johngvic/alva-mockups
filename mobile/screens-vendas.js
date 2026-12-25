@@ -54,7 +54,7 @@ function vsOverview(k){const st=VS[k],sales=vsSalesIn(k),m=vsSum(sales),low=st.i
 function vsItemRows(k){const st=VS[k],q=norm2(S.vs.q),l=st.items.filter(i=>(S.vs.cat==='all'||i.cat===S.vs.cat)&&(!q||norm2(i.name).includes(q)));
  return l.length?`<div class="vl">${l.map(i=>{const s=vsStock(i);return `<button class="vr tap ${i.active?'':'dim'}" data-a="vsItem" data-v="${i.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(i.name)}</span><span class="vs">${esc(vsCat(k,i.cat).name)} · ${vsMoney(i.price)}</span></span>${vsTag(s[1],s[0])}</button>`;}).join('')}</div>`:vsEmpty('Nenhum item','Tente outra busca ou categoria.');}
 const norm2=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function vsItems(k){const st=VS[k];return `${vsHead(st.items.length+' itens',vsAdd(k,'vsItemNew','Novo item'))}${vsSearch('vsQ','Buscar item',S.vs.q)}${vsChips('vsCat',S.vs.cat,[['all','Todas'],...st.cats.map(c=>[c.id,c.name])])}<div id="vsList">${vsItemRows(k)}</div>`;}
+function vsItems(k){const st=VS[k];return `${vsHead(st.items.length+' itens',vsAdd(k,'vsItemNew','Novo item'))}${vsSearch('vsQ','Buscar item',S.vs.q)}${vsChips('vsCat',S.vs.cat,[['all','Todas'],...st.cats.map(c=>[c.id,c.name])])}<button class="link" data-a="vsCats" style="align-self:flex-start">Categorias</button><div id="vsList">${vsItemRows(k)}</div>`;}
 
 /* ---- Vendas ---- */
 const vsDesc=s=>s.lines.map(l=>l.qty+'× '+vsItem(vsK(),l.item).name).join(', ');
@@ -86,11 +86,23 @@ const vsConfirm=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="sta
 function vsItemSheet(id){const k=vsK(),it=vsItem(k,id),s=vsStock(it);
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${esc(it.name)}</h3><p class="callout">${esc(vsCat(k,it.cat).name)} · ${vsMoney(it.price)}${it.barcode?' · cód. '+it.barcode:''}</p></div>
  <div class="vk"><div><b>${it.stock}</b><span>Em estoque</span></div><div><b>${it.min}</b><span>Mínimo</span></div><div>${vsTag(s[1],it.active?(it.stock<=0?'Sem estoque':it.stock<=it.min?'Baixo':'Em dia'):'Inativo')}<span style="margin-top:8px">Situação</span></div></div>
- ${can(k,'editar')&&it.active?`<button class="btn primary md block" data-a="vsAdj" data-v="${id}">Ajustar estoque</button>`:can(k,'editar')?'<p class="callout">Item inativo: reativar é na web.</p>':'<p class="callout">Você só pode ver este item.</p>'}<p class="vs">Editar o item, mudar o preço e inativar ficam na web.</p></div>`);}
+ ${can(k,'editar')&&it.active?`<button class="btn primary md block" data-a="vsAdj" data-v="${id}">Ajustar estoque</button>`:can(k,'editar')?'':'<p class="callout">Você só pode ver este item.</p>'}${can(k,'editar')?`<button class="btn ${it.active?'danger':'primary'} md block" data-a="vsItemTg" data-v="${id}">${it.active?'Inativar item':'Reativar item'}</button>`:''}<p class="vs">Editar o item e mudar o preço ficam na web.</p></div>`);}
+/* inativar e reativar item e categoria (Tiago, 25/12/2026): também no app; criar e editar categoria ficam na web */
+function vsCatsSheet(){const k=vsK(),st=VS[k];
+ sheet(`<div class="stack g5"><h3 class="t2">Categorias</h3><div class="vl">${st.cats.map(c=>{const n=st.items.filter(i=>i.cat===c.id).length;return `<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(c.name)}</span><span class="vs">${n} ${n===1?'item':'itens'} · ${c.off?'Inativa':'Ativa'}</span></span>${can(k,'editar')?`<button class="link" data-a="vsCatTg" data-v="${c.id}">${c.off?'Reativar':'Inativar'}</button>`:''}</div>`;}).join('')}</div><p class="vs">Criar e editar categoria fica na web.</p><button class="tlink" data-a="closeSheet">Fechar</button></div>`);}
+Object.assign(A,{
+ vsCats:()=>vsCatsSheet(),
+ vsItemTg:id=>{const k=vsK(),it=vsItem(k,id),done=t=>{softRender();toast('success',t,it.name);vsItemSheet(id);};
+  if(!it.active){it.active=true;done('Item reativado');return;}
+  vsConfirm('Inativar '+esc(it.name)+'?','Ele deixa de ser vendido no balcão, no totem e no app. As vendas já feitas continuam.','Inativar',()=>{it.active=false;closeSheet().then(()=>done('Item inativado'));});},
+ vsCatTg:id=>{const c=VS[vsK()].cats.find(x=>x.id===id),done=t=>{softRender();toast('success',t,c.name);vsCatsSheet();};
+  if(c.off){c.off=false;done('Categoria reativada');return;}
+  vsConfirm('Inativar '+esc(c.name)+'?','Ela deixa de ser oferecida em item novo. Os itens que já a usam continuam como estão.','Inativar',()=>{c.off=true;closeSheet().then(()=>done('Categoria inativada'));});}
+});
 /* cadastro rápido de item (nome, preço, categoria, estoque e mínimo); o resto do cadastro fica na web */
-function vsItemForm(){const k=vsK(),st=VS[k];S.vs.fcat=st.cats[0].id;
+function vsItemForm(){const k=vsK(),st=VS[k],cats=st.cats.filter(c=>!c.off);S.vs.fcat=(cats[0]||st.cats[0]).id;
  sheet(`<div class="stack g5"><h3 class="t2">Novo item</h3>${field({id:'viN',label:'Nome',val:'',ph:'Ex.: Pão de queijo'})}${field({id:'viP',label:'Preço (R$)',val:'',ph:'0,00',im:'decimal'})}${field({id:'viB',label:'Código de barras (opcional)',val:'',ph:'6 a 14 números',im:'numeric'})}
- <div class="field"><label>Categoria</label>${vsChips('vsFcat',S.vs.fcat,st.cats.map(c=>[c.id,c.name]))}</div>
+ <div class="field"><label>Categoria</label>${vsChips('vsFcat',S.vs.fcat,cats.map(c=>[c.id,c.name]))}</div>
  <div class="row g3">${field({id:'viS',label:'Estoque inicial',val:'0',im:'numeric'})}${field({id:'viM',label:'Mínimo',val:'10',im:'numeric'})}</div>
  <p class="vs">Foto, descrição e Vender no totem ficam na web.</p>
  <div class="row g3"><button class="btn outline md grow" data-a="closeSheet">Cancelar</button><button class="btn primary md grow" id="viOk">Salvar</button></div></div>`,sh=>$('#viOk',sh).addEventListener('click',()=>{
@@ -106,8 +118,13 @@ function vsSaleSheet(id){const k=vsK(),s=VS[k].sales.find(x=>x.id===id),can2=can
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Venda ${s.id}</h3><p class="callout">${s.day===VS_DAY?'Hoje':s.day+' set'}, ${s.time} · ${s.method}</p></div>
  <div class="vl">${s.lines.map(l=>`<div class="vr"><span class="grow vn">${l.qty}× ${esc(vsItem(k,l.item).name)}</span><b>${vsMoney(l.qty*l.price)}</b></div>`).join('')}<div class="vr"><span class="grow"><b>Total</b></span><b class="vamt">${vsMoney(s.total)}</b></div></div>
  <div class="vl"><div class="vr"><span class="vs" style="min-width:104px">Origem</span><span class="grow" style="text-align:right">${s.or}${s.pdv?' · '+s.pdv:''}</span></div>${s.voucher?`<div class="vr"><span class="vs" style="min-width:104px">Cupom</span><span class="grow" style="text-align:right">${esc(s.voucher.code)} · − ${vsMoney(s.vd)}</span></div>`:''}</div>${s.pays&&s.pays.length>1?`<p class="eb2">Pagamentos · ${s.pays.length} formas</p><div class="vl">${s.pays.map(x=>`<div class="vr"><span class="grow">${x.method}</span><b>${vsMoney(x.amount)}</b></div>`).join('')}</div>`:''}${s.divs?`<p class="callout">Divergência registrada: ${esc(s.divs.join(' · '))} A equipe confere na web.</p>`:''}
- ${s.status==='cancelled'?`<p class="callout">Venda cancelada. O estoque foi devolvido.</p>`:''}
+ ${s.status==='cancelled'?`<p class="callout">Venda cancelada. O estoque foi devolvido.</p>${vsReembBox(k,s)}`:''}
  ${can2?`<button class="btn danger md block" data-a="vsSaleCancel" data-v="${id}">Cancelar venda</button>`:s.status==='completed'?'<p class="callout">Você só pode consultar esta venda.</p>':''}</div>`);}
+/* venda cancelada paga no balcão (dinheiro, Pix ou maquininha avulsa), ou estorno do provedor que falhou: registrar a devolução feita à mão (Editar) */
+function vsReembBox(k,s){const balcao=s.or!=='App'&&s.or!=='Totem';if(!balcao&&!s.refundFail)return '';const r=s.back,ed=can(k,'editar');
+ return (r?`<div class="vl"><div class="vr"><span class="vs" style="min-width:104px">Reembolsado</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${cuFmt(r.date)} · ${r.forma}${r.obs?' · '+esc(r.obs):''} · por ${esc(r.by)}</span></div></div>`:`<p class="callout">${s.refundFail?'O estorno do provedor falhou.':'O dinheiro ainda não foi marcado como devolvido.'}</p>`)
+  +(ed?`<button class="btn ${r?'outline':'primary'} md block" data-a="vsReemb" data-v="${s.id}">${r?'Editar o reembolso':'Marcar como reembolsado'}</button>`:'');}
+Object.assign(A,{vsReemb:id=>{const s=VS[vsK()].sales.find(x=>x.id===id);finDevSheet('Marcar como reembolsado','Venda '+s.id+' · '+vsMoney(s.total),d=>{s.back=Object.assign(d,{by:(S.user&&S.user.name)||'Equipe'});closeSheet().then(()=>{softRender();toast('success','Reembolso registrado',s.id);vsSaleSheet(id);});},s.back,['Dinheiro','Pix','Cartão']);}});
 function vsSaleNew(){const k=vsK(),st=VS[k];S.vs.cart={};S.vs.pay='Pix';
  sheet(`<div class="stack g5"><h3 class="t2">Venda rápida</h3>${st.items.length>4?vsSearch('vsRq','Buscar item',''):''}<div class="vl vsel" id="vsRl">${st.items.filter(i=>i.active&&i.stock>0).map(i=>`<div class="vr" data-n="${esc(norm2(i.name))}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(i.name)}</span><span class="vs">${vsMoney(i.price)} · ${i.stock} un.</span></span><span class="vstep"><button type="button" data-a="vsQty" data-v="${i.id}|-1" aria-label="Menos">−</button><b id="q-${i.id}">0</b><button type="button" data-a="vsQty" data-v="${i.id}|1" aria-label="Mais">+</button></span></div>`).join('')}</div>
  ${vsChips('vsPay','Pix',VPAY.map(p=>[p,p]))}<div class="row between" style="align-items:center"><span class="callout">Total</span><b class="t2" id="vsTot">R$ 0,00</b></div>

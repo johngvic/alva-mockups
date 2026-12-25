@@ -42,7 +42,7 @@ const GMENU=[
  ['g','Pessoas','users',[['Integração','pessoas',['Visão geral · Integração','Integração']],['Membros','pessoas',['Visão geral · Membros','Membros']],['Devocional','pessoas',['Visão geral · Devocional','Devocional']]]],
  ['g','Comunidade','home',[['Casas de Apascentamento','comunidade',['Visão geral · Casas de Apascentamento','Casas de Apascentamento']],['Redes de casa','comunidade',['Visão geral · Redes de casa','Redes de casa']],['Ministérios','ministerios',['Visão geral · Ministérios','Ministérios']]]],
  ['g','Cuidado','heart',[['Discipulado','cuidado',['Visão geral · Discipulado','Discipulado','Resumo']],['Acompanhamento','cuidado',['Visão geral · Acompanhamento','Acompanhamento']],['Pedidos de oração','cuidado',['Visão geral · Pedidos de oração','Pedidos de oração']]]],
- ['m','kids'],['m','conteudo'],
+ ['m','kids'],['m','ensino'],['m','conteudo'],
  ['g','Agenda','ticket',[['Eventos','agenda',['Visão geral · Eventos','Eventos']],['Cultos','agenda',['Visão geral · Cultos','Cultos']],['Apresentações','agenda',['Visão geral · Apresentações','Apresentações']],['Batismos','agenda',['Visão geral · Batismos','Batismos']],['Consagrações','agenda',['Visão geral · Consagrações','Consagrações']],['Casamentos','agenda',['Visão geral · Casamentos','Casamentos']],['Escalas','agenda',['Visão geral · Escalas','Escalas']],['Inscrições','agenda',['Visão geral · Inscrições','Inscrições','Resultados · Inscrições']]]],
  ['m','espacos'],['m','zeladoria'],['m','almox'],['m','cafe'],['m','rest'],['m','shop'],['m','social'],['m','secretaria'],['m','financeiro'],['m','comunicacao'],['m','admin']
 ];
@@ -79,6 +79,7 @@ V.gSecao=()=>{const m=gMod(S.gmod);return{sb:'var(--ink)',tabs:'gMods',amb:'grup
 V.gMais=()=>({sb:'var(--ink)',tabs:'gMais',amb:'mais',html:`${appHead(`<div class="mhead">${pavM(S.user.name,'ceu','lg')}<span class="stack" style="align-items:flex-start;gap:2px"><span class="t2">${esc(S.user.name)}</span><span class="callout">${S.church.name} · Gestão</span></span></div>`)}
  <div class="pad stack g8" style="padding-top:16px">
   ${vswitch('membro')}
+  <button class="btn outline block md" data-a="gServico">Pedir um serviço à Zeladoria</button>
   <section class="mgrp"><p class="eb2" style="margin-bottom:4px">Conta</p>
    <button class="mrow" data-a="switchChurch"><span class="chdot" style="background:${MK[S.church.tone==='ceu'?'oceano':S.church.tone]}"></span><span class="grow stack" style="gap:1px"><span class="chm">Igreja atual</span><span class="mt">${S.church.name.replace('Alva ','')}</span></span><span class="mm hotline">Trocar</span><span class="ma" aria-hidden="true">${ic('swap',16,2)}</span></button>
   </section>
@@ -187,7 +188,7 @@ const pgK=l=>`<div class="vk${l.length%3?' k2':''}">${l.map(([v,t,s])=>`<div><b>
 const pgAtt=l=>`<section class="stack g3"><p class="eb2">Precisam de atenção</p>${l.filter(Boolean).join('')||rsOk('Tudo em dia','Nada esperando você agora.')}</section>`;
 const PGW={};
 const pgWeb=(tone,t,s,rows,where)=>{PGW[t]={t,rows,where};return rsAtt(tone,t,s,'pgWeb',t);};
-const PEND_SEC={'Pedidos de integração':'Integração','Pedidos para entrar nas casas':'Casas de Apascentamento','Chamadas pendentes':'Casas de Apascentamento','Casos aguardando triagem':'Acompanhamento','Casos urgentes':'Acompanhamento','Discipulados atrasados':'Discipulado','Pedidos sem sua oração':'Pedidos de oração','Pedidos de cerimônia para decidir':'Batismos','Pessoas sem resposta nas escalas':'Escalas','Escalas para aprovar':'Escalas','Pagamentos de inscrição pendentes':'Inscrições'};
+const PEND_SEC={'Pedidos de integração':'Integração','Pedidos para entrar nas casas':'Casas de Apascentamento','Chamadas pendentes':'Casas de Apascentamento','Casos aguardando triagem':'Acompanhamento','Casos urgentes':'Acompanhamento','Discipulados atrasados':'Discipulado','Pedidos sem sua oração':'Pedidos de oração','Pedidos de cerimônia para decidir':'Batismos','Pessoas sem resposta nas escalas':'Escalas','Escalas para aprovar':'Escalas','Pagamentos de inscrição pendentes':'Inscrições','Encontros a resolver':'Planejamento','Itens do Ensino em análise':'Aprovação','Alunos aguardando pagamento':'Turmas'};
 const GGROUP={pessoas:'Pessoas',comunidade:'Comunidade',ministerios:'Comunidade',cuidado:'Cuidado',agenda:'Agenda'};
 const gItemOf=(mod,sec)=>{const gi=GMENU.findIndex(e=>e[0]==='g'&&e[3].some(x=>x[1]===mod&&x[2].includes(sec)));return gi<0?null:gi+'|'+GMENU[gi][3].findIndex(x=>x[1]===mod&&x[2].includes(sec))+'|'+sec;};
 const pgGoSec=(mod,sec)=>{if(S.screen==='gModulo'&&S.gmod===mod&&S.gpage&&S.gpage.includes(sec)){S.gtab=gMod(mod)[5].indexOf(sec);softRender();}else gToSec(mod,sec);};

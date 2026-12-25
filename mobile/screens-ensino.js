@@ -37,6 +37,17 @@ const ensMin=75,ensNotaMin=7,ensHoje='07/12';
 /* desconto por quantidade: [a partir de N pessoas, %], do maior para o menor */
 const ensFaixas=[[4,15],[2,10]];
 const ensVouchers=[{code:'ENSINO12',type:'pct',disc:12}];
+/* turma já começada (sem matrícula nem fila) e matrículas trancada, transferida e cancelada (ENS-P-47, 130) */
+ensTurmas.push({id:'bib',t:'Panorama Bíblico 2026 — Sábado',curso:'Panorama Bíblico',d:'Um passeio por toda a Bíblia, livro a livro.',ini:'12/09/2026',fim:'27/03/2027',preco:300,vagas:30,left:6,matr:[],g:'mar',comecou:true,mods:ensModsAT,ag:[ensEnc('09/01','09:00','Poesia e sabedoria','Davi Melo',false),ensEnc('23/01','09:00','Poesia e sabedoria','Davi Melo',false)]});
+ensMeus.push({id:'x4',t:'Hermenêutica 2026',per:'05/08/2026 a 09/12/2026',n:3,done:1,pago:true,pres:80,cert:false,st:'tr',saiu:'10/10',certMods:['Módulo I'],enc:[ensEncQ('p','23/09','19:30','Contexto histórico','Ana Costa',false),ensEncQ('p','07/10','19:30','Gêneros literários','Ana Costa',false)]},
+ {id:'x5',t:'Teologia 2026 — Tarde',per:'10/03/2026 a 15/12/2026',n:4,done:2,pago:true,pres:88,cert:false,st:'tf',saiu:'02/06',nova:'x1',certMods:['Módulo I'],enc:[ensEncQ('p','19/05','15:00','Cristologia','Rodrigo Alves',false),ensEncQ('p','26/05','15:00','Cristologia','Rodrigo Alves',false)]},
+ {id:'x6',t:'Finanças no Lar 2026',per:'03/02/2026 a 24/02/2026',n:2,done:1,pago:true,pres:50,cert:false,st:'ca',saiu:'12/02',certMods:['Módulo I'],enc:[]});
+ensMeus.find(x=>x.id==='x1').certMods=['Módulo I'];
+const ENS_ST={tr:['warn','Trancada'],tf:['warn','Transferida'],ca:['warn','Cancelada']};
+const ensReemb='Cancelando até 7 dias antes do primeiro encontro, volta 100%. Depois disso e até o segundo encontro, 50%. Passado o segundo encontro, não há devolução.';
+const ensPrecoDe=m=>(ensTurmas.find(t=>'m-'+t.id===m.id)||{preco:m.id==='x3'?600:1000}).preco;
+/* quanto volta se eu cancelar agora: só quem pagou; antes do primeiro encontro volta tudo */
+const ensVolta=m=>!m.pago?0:!m.done&&m.pres==null?ensPrecoDe(m):0;
 S.ens={t:'manha',m:'x1',who:['me'],vc:'',vcTxt:'',ult:null,prova:'p3',resp:{}};
 const ensTurmaOf=()=>ensTurmas.find(x=>x.id===S.ens.t)||ensTurmas[0];
 const ensMeuOf=()=>ensMeus.find(x=>x.id===S.ens.m)||ensMeus[0];
@@ -47,7 +58,8 @@ const ensFaixaTxt='A partir de 2 pessoas, 10% de desconto. A partir de 4, 15%.';
 V.ensino=()=>sub('Cursos e turmas','Ensino da igreja',`
  <section class="stack g3"><p class="eb2">Cursos abertos</p>${ensTurmas.map(t=>{const full=t.left===0;return `<article class="card" style="overflow:hidden"><div class="gr-${t.g}" style="height:10px"></div><div class="stack g3" style="padding:16px 18px 18px"><div class="row between g3" style="align-items:flex-start"><div class="stack" style="gap:2px"><span class="t3">${esc(t.t)}</span><span class="it-sub">${esc(t.curso)}</span><span class="it-sub">${ensPer(t)} · ${brl(t.preco)}</span></div>${full?status('warning','Lotada'):t.left<20?status('warning',t.left+(t.left===1?' vaga':' vagas')):''}</div><p class="it-sub" style="margin:0">Pix ou cartão, no provedor${full?'':' · '+t.left+(t.left===1?' vaga restante':' vagas restantes')+' de '+t.vagas}</p>${full?`<button class="btn outline md block" data-a="ensFila" data-v="${t.id}">Entrar na fila de espera</button><button type="button" class="tlink" data-a="ensAbrir" data-v="${t.id}">Ver turma</button>`:`<button class="btn primary md block split" data-a="ensAbrir" data-v="${t.id}"><span>Ver turma</span><span class="meta">${brl(t.preco)}</span></button>`}</div></article>`;}).join('')}
   <p class="foot" style="margin:0">A matrícula é confirmada quando o pagamento é confirmado.</p></section>
- <section class="stack g3"><p class="eb2">Meus cursos</p><div class="list">${ensMeus.map(m=>`<button class="item" data-a="ensMeu" data-v="${m.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">${m.per}</span><span class="it-sub">${ensFeitosTxt(m)}${m.cert?' · Certificado disponível':''}</span>${m.prox?`<span class="it-sub">Próximo encontro: ${m.prox.d} · ${m.prox.h} · ${esc(m.prox.a)}</span><span class="it-sub">${esc(m.prox.p)} · ${ensOnde(m.prox)}</span>`:'<span class="it-sub">Curso concluído · sem próximos encontros</span>'}</span>${ensPagoSt(m.pago)}${ic('chevR',16,2.25)}</button>`).join('')}</div></section>`);
+ <button class="btn outline md block" data-a="ensPag">Meus pagamentos</button>
+ <section class="stack g3"><p class="eb2">Meus cursos</p><div class="list">${ensMeus.map(m=>`<button class="item" data-a="ensMeu" data-v="${m.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">${m.per}</span><span class="it-sub">${m.st?ENS_ST[m.st][1]+' · ':''}${ensFeitosTxt(m)}${m.cert?' · Certificado disponível':''}</span>${m.prox?`<span class="it-sub">Próximo encontro: ${m.prox.d} · ${m.prox.h} · ${esc(m.prox.a)}</span><span class="it-sub">${esc(m.prox.p)} · ${ensOnde(m.prox)}</span>`:'<span class="it-sub">Curso concluído · sem próximos encontros</span>'}</span>${ensPagoSt(m.pago)}${ic('chevR',16,2.25)}</button>`).join('')}</div></section>`);
 
 /* ---------- pessoas que podem ser matriculadas: eu e os familiares vinculados ---------- */
 const ensPessoas=()=>[{id:'me',n:S.me.nome,rel:'Você'},...S.me.fam.map(p=>({id:p.id,n:p.n,rel:p.rel,pend:p.pend}))];
@@ -61,7 +73,8 @@ V.ensTurma=()=>{const t=ensTurmaOf(),full=t.left===0,eu=t.matr.includes('me'),ja
   <section class="stack g3"><p class="eb2">Módulos e professores</p><div class="list">${t.mods.map((m,i)=>`<div class="item" style="cursor:default"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${i+1}. ${esc(m.n)}</span><span class="it-sub">${esc(m.p)} · ${m.e} ${m.e===1?'encontro':'encontros'}</span></span></div>`).join('')}</div></section>
   <section class="stack g3"><p class="eb2">Agenda</p><div class="list">${t.ag.map(e=>`<div class="item" style="cursor:default"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${e.d} · ${e.h} · ${esc(e.a)}</span><span class="it-sub">${esc(e.p)}</span><span class="it-sub">${ensOnde(e)}</span></span></div>`).join('')}</div></section>
   ${ja.length?`<section class="stack g3"><p class="eb2">Já matriculados</p><div class="kv">${ja.map(p=>`<div class="kr"><span>${esc(p.n)}</span><span>${esc(p.rel)}</span></div>`).join('')}</div></section>`:''}
-  ${full?`<div class="stack g2"><button class="btn primary block" data-a="ensFila" data-v="${t.id}">Entrar na fila de espera</button><p class="foot" style="margin:0">Se abrir uma vaga, você é avisado.</p></div>`
+  <section class="stack g3"><p class="eb2">Contato</p><a class="btn outline md block" href="https://wa.me/5511970001234" target="_blank" rel="noopener">Falar pelo WhatsApp</a><a class="btn outline md block" href="https://alva.app/ensino/${t.id}" target="_blank" rel="noopener">Ver o material de apresentação</a></section>
+  ${t.comecou?'<p class="callout" style="margin:0">As matrículas encerraram: o primeiro encontro desta turma já aconteceu.</p>':full?`<div class="stack g2"><button class="btn primary block" data-a="ensFila" data-v="${t.id}">Entrar na fila de espera</button><p class="foot" style="margin:0">Se abrir uma vaga, você é avisado.</p></div>`
    :`<div class="stack g2"><button class="btn primary block split" data-a="ensMatr" data-v="${t.id}"><span>${eu?'Matricular familiares':'Matricular'}</span><span class="meta">${brl(t.preco)}</span></button><p class="foot" style="margin:0">Para você e para sua família. ${ensFaixaTxt}</p></div>`}`);};
 
 /* ---------- matrícula: para quem, desconto (quantidade ou voucher, o maior) e pagamento ---------- */
@@ -88,6 +101,7 @@ V.ensMatr=()=>{const g=S.ens,c=ensCalc(),{t}=c,ids=c.who.map(p=>p.id);
   <section class="stack g3"><p class="eb2">Pagamento</p><div class="svc-note"><span>${ic('lock',16,2)}</span><div><b>Você vai concluir o pagamento com Pix ou cartão no ambiente seguro do provedor.</b><span>Parcelamento conforme o provedor.</span></div></div></section>
   <div class="kv"><div class="kr"><span>${c.n} × ${brl(t.preco)}</span><span>${brl(c.bruto)}</span></div>${c.disc?`<div class="kr"><span style="flex:1">${esc(c.rotulo)}</span><span style="white-space:nowrap">− ${brl(c.disc)}</span></div>`:''}<div class="kr"><span style="color:var(--ink);font-weight:600">Total</span><span>${brl(c.total)}</span></div></div>
   ${c.vc&&c.qt?`<p class="foot" style="margin:0">Cupom e desconto por quantidade não somam. Valeu o maior: ${esc(c.rotulo)}.</p>`:''}`:''}
+  <div class="svc-note"><span>${ic('alert',16,2)}</span><div><b>Política de reembolso</b><span>${ensReemb}</span></div></div>
   <button class="btn primary block" data-a="ensConfirmar" ${c.n?'':'disabled'}>${c.n?'Ir para o pagamento · '+brl(c.total):'Escolha para quem'}</button>
   <p class="foot" style="margin:0">A matrícula é confirmada quando o provedor confirmar o pagamento.</p>`);};
 
@@ -167,16 +181,24 @@ const ensEncontros=m=>(m.enc||[]).length?`<section class="stack g3"><p class="eb
 const ensEncOf=v=>{const [id,i]=v.split('|');return ensMeus.find(x=>x.id===id).enc[+i];};
 
 V.ensMeu=()=>{const m=ensMeuOf(),p=Math.round((m.provas?m.provas.filter(ensModAprov).length:m.done)/m.n*100),ok=m.pres!=null&&m.pres>=ensMin;
+ const fora=!!m.st;
  return sub(m.t,m.per,`
-  <div class="kv"><div class="kr"><span>Pagamento</span>${ensPagoSt(m.pago)}</div></div>
-  ${m.pago?'':payWait('agenda','A matrícula é confirmada quando o pagamento é confirmado.')}
+  <div class="kv">${fora?`<div class="kr"><span>Situação</span>${ST2(...ENS_ST[m.st])}</div><div class="kr"><span>Desde</span><span>${m.saiu}</span></div>`:''}<div class="kr"><span>Pagamento</span>${ensPagoSt(m.pago)}</div></div>
+  ${m.st==='tr'?'<p class="callout" style="margin:0">Matrícula trancada. O histórico, o material e as gravações ficam disponíveis até o dia em que você saiu. Para voltar, fale com a equipe do Ensino.</p>':m.st==='tf'?`<p class="callout" style="margin:0">Você foi transferido para outra turma. O material e as gravações desta ficam até o dia em que você saiu.</p><button class="btn primary block" data-a="ensMeu" data-v="${m.nova}">Ir para a turma nova</button>`:m.st==='ca'?'<p class="callout" style="margin:0">Matrícula cancelada. Ficam o histórico e os certificados de módulo; o material e as gravações saem.</p>':''}
+  ${m.pago||fora?'':payWait('agenda','A matrícula é confirmada quando o pagamento é confirmado.')}
   <article class="card"><div class="stack g3" style="padding:16px"><div class="row between"><span class="callout">${ensFeitosTxt(m)}</span><b style="font-variant-numeric:tabular-nums">${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div></div></article>
   <div class="kv"><div class="kr"><span>Presença</span><span>${m.pres==null?'—':m.pres+'%'}</span></div><div class="kr"><span>Mínimo para o certificado</span><span>${ensMin}%</span></div>${m.pres==null?'':`<div class="kr"><span>Situação</span>${ok?ST2('ok','Mínimo atingido'):ST2('warn','Abaixo do mínimo')}</div>`}</div>
   ${m.cert?`<div class="svc-note ok"><span>${ic('award',16,2)}</span><div><b>Certificado disponível</b><span>Seu certificado de conclusão já foi emitido.</span></div></div><button class="btn secondary block" data-a="sub" data-v="documentos">Ver em Meus documentos</button>`
    :`<div class="svc-note"><span>${ic('award',16,2)}</span><div><b>Certificado em andamento</b><span>Fica disponível ao concluir os módulos, com presença mínima de ${ensMin}%${m.provas?' e as notas liberadas pelo professor':''}.</span></div></div>`}
-  ${ensEncontros(m)}
-  ${ensProvas(m)}
-  <button class="btn outline block" data-a="ensConteudo">Ver conteúdo do curso</button>`);};
+  ${(m.certMods||[]).length?`<section class="stack g3"><p class="eb2">Certificados de módulo</p><div class="list">${m.certMods.map(c=>`<button class="item" data-a="sub" data-v="documentos"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${c}</span><span class="it-sub">Ver em Meus documentos</span></span></button>`).join('')}</div></section>`:''}
+  ${m.st==='ca'?'':ensEncontros(m)}
+  ${fora?'':ensProvas(m)}
+  ${m.st==='ca'?'':'<button class="btn outline block" data-a="ensConteudo">Ver conteúdo do curso</button>'}
+  ${fora||m.cert?'':`<button class="btn outline block" data-a="ensCancelar" data-v="${m.id}">Cancelar matrícula</button>`}`);};
+V.ensPag=()=>{const l=ensMeus.map(m=>({m,v:ensPrecoDe(m)}));
+ return sub('Meus pagamentos','Cursos e turmas',`
+  <div class="list">${l.map(({m,v})=>`<div class="item" style="cursor:default"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">${brl(v)}${m.reemb?' · devolução de '+brl(m.reemb)+' solicitada':''}</span></span>${ensPagoSt(m.pago)}</div>`).join('')}</div>
+  ${ensMeus.some(m=>!m.pago&&!m.st)?payWait('agenda','Há uma reserva aberta: a vaga fica guardada até o prazo do link.'):''}`);};
 
 Object.assign(A,{
  ensAbrir:v=>{S.ens.t=v;go('ensTurma');},
@@ -191,6 +213,8 @@ Object.assign(A,{
   if(ids.includes('me'))ensMeus.unshift({id:'m-'+t.id,t:t.t,per:ensPer(t),n:t.mods.length,done:0,pago:true,pres:null,cert:false,prox:t.ag[0],enc:t.ag.map(e=>({...e,q:'f'}))});
   S.screen='ensConfirma';$('#overlay').innerHTML='';render();},
  ensIrMeus:()=>{go('ensino');},
+ ensPag:()=>{go('ensPag');},
+ ensCancelar:id=>{const m=ensMeus.find(x=>x.id===id),v=ensVolta(m);vsConfirm('Cancelar a matrícula?',(v?'Volta '+brl(v)+' pelo mesmo meio de pagamento.':m.pago?'Pelo prazo do reembolso, não há devolução.':'Nada foi pago: a cobrança é cancelada.')+' O acesso ao material sai e a vaga volta a ficar livre.','Cancelar matrícula',()=>{m.st='ca';m.saiu=ensHoje;if(v)m.reemb=v;closeSheet().then(()=>{softRender();toast('info','Matrícula cancelada',v?'Devolução de '+brl(v)+' solicitada.':m.t);});});},
  ensFila:v=>{S.ens.t=v;toast('info','Fila de espera','Você será avisado se abrir uma vaga na turma.');},
  ensMeu:v=>{S.ens.m=v;go('ensMeu');},
  ensConteudo:()=>{A.openCourse('fund');},

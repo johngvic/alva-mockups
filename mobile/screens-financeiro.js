@@ -22,7 +22,8 @@ Object.assign(LSD,{financeiro:{
     {id:'fl4',...{n:"Campanha Retiro Jovens",s:"12 set · + R$ 5.300,00",st:'ok',d:[['Data e valor',"12 set · + R$ 5.300,00"],['Conta','Conta principal'],['Categoria',"Doações"],['Lançado por',"Rafael Pereira"],['Competência',"Set/2026"]]}},
     {id:'fl5',...{n:"Material de limpeza",s:"10 set · − R$ 340,00",st:'ok',d:[['Data e valor',"10 set · − R$ 340,00"],['Conta','Conta principal'],['Categoria',"Manutenção"],['Lançado por',"Rafael Pereira"],['Competência',"Set/2026"]]}},
     {id:'fl6',...{n:"Manutenção ar-condicionado",s:"5 set · − R$ 1.200,00",st:'ok',lock:1,d:[['Data e valor',"5 set · − R$ 1.200,00"],['Conta','Conta principal'],['Categoria',"Manutenção"],['Lançado por',"Rafael Pereira"],['Competência',"Ago/2026 · mês fechado"]]}}]},
- 'Contas a pagar e a receber':{noun:'contas',add:'Nova conta',ST:{pe:['info','Em aberto'],at:['danger','Atrasada'],pg:['ok','Quitada']},acts:[['Dar baixa','pg',['pe','at']]],
+ 'Contas a pagar e a receber':{noun:'contas',add:'Nova conta',ST:{pe:['info','Em aberto'],at:['danger','Atrasada'],pg:['ok','Quitada'],ca:['off','Cancelada']},acts:[['Dar baixa','pg',['pe','at']]],
+  extra:r=>(r.st==='pe'||r.st==='at')&&can('financeiro','editar')?(/já (baixado|recebido)/.test((r.d.find(x=>x[0]==='Repetição ou parcela')||['',''])[1])?'<p class="vs">Conta com baixa não pode ser cancelada.</p>':`<button class="btn danger md block" data-a="finCtCan" data-v="${r.id}">Cancelar conta</button>`):'',
   rows:FIN([
     ['Energia elétrica','A pagar · Vence 28 set · R$ 640,00','at','Todo mês'],
     ['Fornecedor gráfica — banners','A pagar · Vence 30 set · R$ 890,00','pe','Não repete'],
@@ -48,8 +49,8 @@ Object.assign(LSD,{financeiro:{
   /* FIN-P-92: fechar o mês exige a revisão completa; isso fica no painel web */
   extra:r=>r.st==='ab'?'<p class="callout">Fechar o mês exige a revisão completa do fechamento e é feito no painel web.</p>':'',
   rows:pg([['Setembro de 2026','Resultado parcial · + R$ 23.620,00','ab'],['Agosto de 2026','Resultado · + R$ 19.870,00','fe'],['Julho de 2026','Resultado · + R$ 21.040,00','fe']],'ff')},
- 'Contas financeiras':{noun:'contas',add:'Nova conta',fields:[['n','Nome da conta',''],['s','Banco e saldo','']],ST:{at:['ok','Ativa'],of:['off','Inativa']},acts:[['Inativar','of',['at']],['Reativar','at',['of']]],noDel:r=>!/^x\d{9,}$/.test(r.id),rows:pg([['Conta principal','Banco do Brasil · R$ 41.200,00','at'],['Conta de eventos','Banco do Brasil · R$ 5.320,00','at'],['Caixa físico','Dinheiro · R$ 1.800,00','at']],'fc')},
- 'Plano e centros de custo':{noun:'cadastros',add:'Novo cadastro',ST:{at:['ok','Ativo']},acts:[],
+ 'Contas financeiras':{noun:'contas',add:'Nova conta',fields:[['n','Nome da conta',''],['s','Banco e saldo','']],ST:{at:['ok','Ativa'],of:['off','Inativa']},acts:[['Inativar','of',['at'],'excluir'],['Reativar','at',['of'],'excluir']],noDel:r=>!/^x\d{9,}$/.test(r.id),rows:pg([['Conta principal','Banco do Brasil · R$ 41.200,00','at'],['Conta de eventos','Banco do Brasil · R$ 5.320,00','at'],['Caixa físico','Dinheiro · R$ 1.800,00','at']],'fc')},
+ 'Plano e centros de custo':{noun:'cadastros',add:'Novo cadastro',ST:{at:['ok','Ativo'],of:['off','Inativo']},acts:[['Inativar','of',['at'],'excluir'],['Reativar','at',['of'],'excluir']],
   rows:FIN([['Dízimos','Conta do plano · Receita · 1.01'],['Ofertas','Conta do plano · Receita · 1.02'],['Pessoal','Conta do plano · Despesa · 2.01'],['Aluguel e manutenção','Conta do plano · Despesa · 2.02'],['Geral','Centro de custo · Rafael Pereira'],['Cultos','Centro de custo · Davi Melo'],['Cafeteria','Centro de custo · Giovanna Martins'],['Eventos','Centro de custo · Ana Costa'],['Ministério Kids','Centro de custo · Camila Pereira'],['Missões','Centro de custo · Marcos Lima']],'fo',([n,s])=>({n,s,st:'at',k:s.startsWith('Centro')?'cc':'plano',d:[['Cadastro',s.split(' · ')[0]],['Detalhe',s.split(' · ').slice(1).join(' · ')]]}))},
  'Contatos':{noun:'contatos',add:'Novo contato',av:1,fields:[['n','Nome',''],['s','Tipo','']],ST:{at:['ok','Ativo']},acts:[],rows:pg([['Enel','Fornecedor · energia','at'],['Climatec','Fornecedor · manutenção','at'],['Papelaria Central','Fornecedor · material','at']],'ft')},
  'Mensagens':{noun:'mensagens',add:'Nova mensagem',fields:[['n','Assunto',''],['s','Para','']],ST:{nv:['warning','Nova'],rs:['ok','Respondida']},acts:[['Marcar como respondida','rs',['nv']]],rows:pg([['Dúvida sobre o informe','Camila Pereira','nv'],['Comprovante de doação','Paulo Alves','rs']],'fm')}
@@ -57,6 +58,42 @@ Object.assign(LSD,{financeiro:{
 },admin:{
  'Usuários e permissões':{noun:'usuários',add:'Convidar usuário',av:1,fields:[['n','Nome',''],['s','E-mail','']],ST:{at:['ok','Ativo'],cv:['warning','Convidado'],su:['danger','Suspenso']},acts:[],sheet:'usr',rows:[]}
 }});
+
+/* ---- Estornos (FIN-ADM-08 e 09): totais por situação (Devolvido, no mês), filtros e busca; marcar como devolvido só Pendente ou Falhou ---- */
+const FEST={fa:['danger','Falhou'],pe:['warning','Pendente'],an:['info','Em andamento'],de:['ok','Devolvido']};
+const finEst=[['es1','Tiago Lima','Inscrição · Conferência Anual 2026',80,'fa',-2,'O provedor recusou o estorno: cartão encerrado'],['es2','Renata Dias','Cafeteria · venda no balcão em dinheiro',24,'pe',-1,'Venda de balcão: devolver pessoalmente'],['es3','Mariana Costa','Loja · pedido #A1028',118,'an',-1,''],['es4','Felipe Andrade','Curso · Teologia 2027',120,'de',-6,''],['es5','Ana Clara Lima','Inscrição · Retiro de Jovens',60,'de',-41,'']].map(([id,who,what,v,st,off,why])=>({id,who,what,v,st,off,why,back:''}));
+S.est={f:'todos',q:''};
+const finEstRows=()=>{const q=norm2(S.est.q),l=finEst.filter(x=>(S.est.f==='todos'||x.st===S.est.f)&&(!q||norm2(x.who+' '+x.what).includes(q)));return l.length?`<div class="vl">${l.map(x=>`<button class="vr tap" data-a="finEstOpen" data-v="${x.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(x.who)}</span><span class="vs">${esc(x.what)} · ${brl(x.v)}</span></span>${vsTag(FEST[x.st][0],FEST[x.st][1])}</button>`).join('')}</div>`:vsEmpty('Nenhum estorno','Troque o filtro ou a busca.');};
+function finEstBody(){const mes=cuToday().slice(0,7),tot=k=>brl(finEst.filter(x=>x.st===k&&(k!=='de'||cuISO(x.off).slice(0,7)===mes)).reduce((a,x)=>a+x.v,0));
+ return pgK([[tot('fa'),'Falhou'],[tot('pe'),'Pendente'],[tot('an'),'Em andamento'],[tot('de'),'Devolvido no mês']])+vsSearch('finEstQ','Buscar por nome ou origem',S.est.q)+vsChips('finEstF',S.est.f,[['todos','Todos'],...Object.entries(FEST).map(([k,v])=>[k,v[1]])])+`<div id="finEstL">${finEstRows()}</div>`;}
+function finEstSheet(id){const x=finEst.find(y=>y.id===id),ed=can('financeiro','editar')&&(x.st==='pe'||x.st==='fa');
+ sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(x.who)}</h3>${vsTag(FEST[x.st][0],FEST[x.st][1])}</div><div class="vl">${[['Origem',x.what],['Valor',brl(x.v)],['Pedido em',cuFmt(cuISO(x.off))],...(x.why?[['Observação',x.why]]:[]),...(x.back?[['Devolvido',x.back]]:[])].map(([a,v])=>`<div class="vr"><span class="vs" style="min-width:104px">${a}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>
+  <div class="stack g3">${ed?`<button class="btn primary md block" data-a="finEstDev" data-v="${id}">Marcar como devolvido</button>`:''}<button class="tlink" data-a="closeSheet">Fechar</button></div></div>`);}
+/* a mesma folha registra uma devolução feita à mão (estorno e venda cancelada): data (hoje), forma e observação opcional */
+function finDevSheet(title,msg,onSave,cur,formas){const l=formas||['Dinheiro','Pix','Transferência','Maquininha'],f={forma:cur&&cur.forma||l[0]};
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div>${field({id:'fdD',label:'Data',type:'date',val:cur&&cur.date||cuToday()})}<div class="field"><label>Forma</label><div class="vchips" role="group">${l.map(n=>`<button type="button" data-fd="${n}" aria-pressed="${n===f.forma}">${n}</button>`).join('')}</div></div>${field({id:'fdO',label:'Observação (opcional)',val:cur&&cur.obs||'',max:200})}<div class="otpmsg" id="fdE" role="alert" style="min-height:0"></div><div class="stack g3"><button type="button" class="btn primary block" id="fdGo">Salvar</button><button type="button" class="tlink" data-a="closeSheet">Voltar</button></div></div>`,sh=>{
+  sh.querySelectorAll('[data-fd]').forEach(b=>b.addEventListener('click',()=>{f.forma=b.dataset.fd;sh.querySelectorAll('[data-fd]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+  $('#fdGo',sh).addEventListener('click',()=>{const date=cuVal(sh,'fdD')||cuToday();if(date>cuToday()){$('#fdE',sh).textContent='A data não pode ser futura.';return;}onSave({date,forma:f.forma,obs:cuVal(sh,'fdO')});});});}
+/* ---- Contas a receber de cartão e online: agrupadas por operadora e data prevista; baixa de vários com seleção e soma, abatendo os estornos ---- */
+const FCARD={pr:['info','Prevista'],cf:['warning','Confirmada pela operadora'],rc:['ok','Recebida no banco']};
+const finCardG=[{id:'g1',op:'Stone',off:1,st:'cf',items:[{id:'k1',d:'Cafeteria · crédito',v:186,est:0},{id:'k2',d:'Loja · débito',v:129,est:29}]},
+ {id:'g2',op:'Mercado Pago',off:3,st:'pr',items:[{id:'k3',d:'Inscrições · Conferência Anual',v:640,est:0},{id:'k4',d:'Curso · Teologia',v:120,est:120}]},
+ {id:'g3',op:'Stone',off:-2,st:'rc',items:[{id:'k5',d:'Cafeteria · crédito',v:214,est:0}]}];
+S.fcard={sel:[]};
+const finCardItems=()=>finCardG.flatMap(g=>g.items.map(i=>({g,i})));
+function finCardSheet(){const ed=can('financeiro','editar'),sel=finCardItems().filter(x=>S.fcard.sel.includes(x.i.id)),bruto=sel.reduce((a,x)=>a+x.i.v,0),est=sel.reduce((a,x)=>a+x.i.est,0);
+ sheet(`<div class="stack g5"><h3 class="t2">Cartão e cobrança online</h3>${finCardG.map(g=>`<div class="stack g2"><div class="row between" style="align-items:center;gap:8px;flex-wrap:wrap"><p class="eb2">${g.op} · ${cuFmt(cuISO(g.off))} · ${brl(g.items.reduce((a,i)=>a+i.v-i.est,0))}</p>${vsTag(FCARD[g.st][0],FCARD[g.st][1])}</div><div class="vl">${g.items.map(i=>{const zero=i.est>=i.v;return `<div class="vr">${ed&&g.st!=='rc'&&!zero?`<button type="button" class="btn ${S.fcard.sel.includes(i.id)?'primary':'outline'} sm" data-a="finCardSel" data-v="${i.id}" aria-pressed="${S.fcard.sel.includes(i.id)}" aria-label="Selecionar ${esc(i.d)}">${ic('check',16,2.4)}</button>`:''}<span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(i.d)}</span><span class="vs">${zero?'Cancelado por estorno · original '+brl(i.v):i.est?'Original '+brl(i.v)+' · estornado '+brl(i.est)+' · saldo '+brl(i.v-i.est):brl(i.v)}</span></span></div>`;}).join('')}</div></div>`).join('')}
+  ${sel.length?`<p class="callout">${sel.length} selecionado${sel.length>1?'s':''}: a receber ${brl(bruto)}${est?' − estorno '+brl(est):''} = depósito de ${brl(bruto-est)}.</p><button class="btn primary md block" data-a="finCardPay">Dar baixa nos selecionados</button>`:''}<button class="tlink" data-a="closeSheet">Fechar</button></div>`);}
+Object.assign(A,{
+ finEstF:v=>{S.est.f=v;softRender();},finEstOpen:id=>finEstSheet(id),
+ finEstDev:id=>{const x=finEst.find(y=>y.id===id);finDevSheet('Marcar como devolvido',esc(x.who)+' · '+brl(x.v),d=>{x.st='de';x.off=-cuDays(d.date);x.back=cuFmt(d.date)+' · '+d.forma+(d.obs?' · '+d.obs:'');closeSheet().then(()=>{softRender();toast('success','Devolução registrada',x.who);});});},
+ finCard:()=>{S.fcard.sel=[];finCardSheet();},
+ finCardSel:id=>{const s=S.fcard.sel;S.fcard.sel=s.includes(id)?s.filter(x=>x!==id):[...s,id];finCardSheet();},
+ finCardPay:()=>{const sel=finCardItems().filter(x=>S.fcard.sel.includes(x.i.id));sel.forEach(({g,i})=>{g.items.splice(g.items.indexOf(i),1);let r=finCardG.find(y=>y.op===g.op&&y.st==='rc'&&y.off===0);if(!r){r={id:'g'+Date.now()+g.op,op:g.op,off:0,st:'rc',items:[]};finCardG.push(r);}r.items.push(i);});
+  finCardG.splice(0,finCardG.length,...finCardG.filter(g=>g.items.length));S.fcard.sel=[];finCardSheet();toast('success','Baixa registrada',sel.length+(sel.length===1?' conta recebida':' contas recebidas'));}
+});
+phone.addEventListener('input',e=>{if(e.target.id!=='finEstQ')return;S.est.q=e.target.value;const l=$('#finEstL');if(l)l.innerHTML=finEstRows();});
+LSD.financeiro['Estornos']={custom:finEstBody};
 
 /* ---- Administração (Tiago, 08/11/2026): usuário Ativo, Convidado ou Suspenso; um papel por pessoa (ADR-0012) e nível por módulo.
  * Criar papéis e o acesso de organização ficam na web (segurança). No app: suspender e reativar o acesso (Administrar) e revogar ou restabelecer um visitante. ---- */

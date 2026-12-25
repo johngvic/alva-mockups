@@ -11,7 +11,7 @@ const agDay=iso=>sclDate(iso);
 /* eventos, cultos e datas de cerimônia (as datas andam junto com o dia de hoje) */
 function agMk(o){const e=Object.assign({min:'—',where:'',time:'',rec:'',ppl:[],vagas:0,paid:false,ck:false,prev:''},o);e.date=e.d0==null?'':cuISO(e.d0);e.date2=e.d1==null?'':cuISO(e.d1);return e;}
 const AGE=[
- agMk({id:'ev1',n:'Conferência Anual 2026',t:'conf',st:'cf',d0:12,d1:14,time:'19:00',where:'Templo',min:'Eventos',vagas:120,paid:true,ck:true}),
+ agMk({id:'ev1',n:'Conferência Anual 2026',t:'conf',st:'cf',d0:12,d1:14,time:'19:00',where:'Centro de Convenções Aurora',addr:'Av. Paulista, 1500 · São Paulo',map:true,min:'Eventos',vagas:120,paid:true,ck:true}),
  agMk({id:'ev2',n:'Conferência de Missões',t:'conf',st:'cf',d0:20,time:'09:00',where:'Auditório',min:'Eventos',vagas:60,paid:false,ck:true}),
  agMk({id:'ev3',n:'Retiro de Jovens 2026',t:'ret',st:'tt',prev:'dezembro',min:'Jovens e Adolescentes',vagas:60,paid:true}),
  agMk({id:'cu1',n:'Culto de Celebração',t:'cul',st:'cf',d0:0,time:'10:00 e 18:30',where:'Templo',rec:'Todo domingo'}),
@@ -52,7 +52,7 @@ AGE.forEach(e=>{Object.defineProperties(e,{
  d:{get(){return [['Tipo',AG_TYPE[e.t]],['Quando',e.st==='tt'?'Previsão para '+e.prev:(e.rec?e.rec+' · '+e.time:agDay(e.date)+(e.date2?' a '+agDay(e.date2):'')+' · '+e.time)],['Onde',e.where||'A definir ao confirmar a data'],...(e.min!=='—'?[['Ministério',e.min]]:[]),...(e.vagas?[['Vagas',String(e.vagas)]]:[])];},enumerable:true}});});
 /* escalas de uma data (somente leitura aqui; a linha abre a escala) */
 function agScales(e){if(e.t!=='cul'&&e.t!=='conf'&&e.t!=='ret'&&e.t!=='esp')return '';
- const l=SCL.filter(s=>s.dates.some(d=>d.title===e.n&&d.date>=cuToday())).map(s=>({s,d:s.dates.filter(d=>d.title===e.n&&d.date>=cuToday()).sort((a,b)=>a.date.localeCompare(b.date))[0]}));
+ const l=SCL.filter(s=>s.st!=='ca'&&s.dates.some(d=>d.title===e.n&&d.date>=cuToday())).map(s=>({s,d:s.dates.filter(d=>d.title===e.n&&d.date>=cuToday()).sort((a,b)=>a.date.localeCompare(b.date))[0]}));
  return `<div class="stack g2"><p class="eb2">Escalas</p>${l.length?`<div class="vl">${l.map(({s,d})=>{const c=sclCount(s);return `<button class="vr tap" data-a="sclOpen" data-v="${s.id}|"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(s.n)}</span><span class="vs">${agDay(d.date)} · ${c.ac} de ${c.tot} aceitaram</span></span>${vsTag(SCL_ST[s.st][0],SCL_ST[s.st][1])}</button>`;}).join('')}</div>`:'<p class="vs">Nenhuma escala para esta data.</p>'}</div>`;}
 /* ficha do evento especial: faixa de inscritos e os atalhos da porta */
 function agEvExtra(r){const ed=can('agenda','editar');let h='';
@@ -62,8 +62,9 @@ function agEvExtra(r){const ed=can('agenda','editar');let h='';
   h+=`<div class="vk"><div><b>${ins.length}/${r.vagas}</b><span>Inscritos</span></div><div><b>${prev?AG_BRL(rec).replace(',00',''):'Gratuito'}</b><span>${prev?'Arrecadado de '+AG_BRL(prev).replace(',00',''):'Sem valor'}</span></div><div><b>${pen.length}</b><span>Pagamentos pendentes</span></div></div>`;
   if(ed)h+=`<div class="row g3"><button class="btn outline md grow" data-a="evCk" data-v="${r.id}">Check-in</button><button class="btn outline md grow" data-a="evTk" data-v="${r.id}">Ingressos</button></div>`;
   h+=`<div class="row g3"><button class="btn outline md block" data-a="evVch" data-v="${r.id}">${ic('ticket',18,2)}Cupons · ${(typeof EVV!=='undefined'&&EVV[r.id]||[]).length}</button></div>`;}
+ if(r.addr)h+=`<div class="vl"><div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(r.where)}</span><span class="vs">${esc(r.addr)}</span></span>${r.map?'<button class="link" data-a="openMap">Como chegar</button>':''}</div></div>`;
  if(r.st==='tt')h+='<p class="callout">Evento em previsão. Confirmar a data e o local é feito na web.</p>';
- return h+agScales(r)+(r.t==='cul'||r.vagas?qdBlock(r.id,'')+cxBlock(r.id,''):'')+agCancelBtn(r);}
+ return h+agScales(r)+(r.t==='cul'||r.vagas?qdBlock(r.id,'')+cxBlock(r.id,''):'')+(ed&&r.st!=='tt'?msgBlock('ev:'+r.id,'agenda'):'')+agCancelBtn(r);}
 /* cerimônias: pessoas do dia, com as decisões */
 function agCerExtra(r){const ok=r.st==='cf';
  if(r.st==='ca')return `<p class="callout">Data cancelada. Motivo: ${esc(r.why||'—')}</p>`;
@@ -73,10 +74,11 @@ function agCerExtra(r){const ok=r.st==='cf';
 function agNext(e){let d=e.date;for(let i=0;i<60&&(d<cuToday()||(e.skip||[]).includes(d));i++){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+7);d=agcIso(x.getFullYear(),x.getMonth()+1,x.getDate());}return d;}
 const agCer=e=>['apr','bat','con','cas'].includes(e.t);
 function agCancelBtn(e){if(!can('agenda','excluir')||e.st==='ca')return '';
- return `<button class="btn danger md block" data-a="agCancel" data-v="${e.id}">${e.rec?'Cancelar o culto de '+agDay(agNext(e)):agCer(e)?'Cancelar esta data':'Cancelar evento'}</button>`;}
+ return `<button class="btn danger md block" data-a="agCancel" data-v="${e.id}">${e.rec?'Cancelar o culto (data ou série)':agCer(e)?'Cancelar esta data':'Cancelar evento'}</button>`;}
 function agCancel(id){const e=agOf(id),regs=agRegs(e).filter(x=>x.st!=='ca'),pg=regs.filter(x=>x.pay==='pg'),tot=pg.reduce((a,x)=>a+x.val,0),balcao=pg.filter(x=>/balcão/.test(x.fm)).length;
- const ppl=e.ppl.filter(p=>p.st==='pe'||p.st==='cf'),scl=SCL.filter(s=>s.dates.some(d=>d.title===e.n&&d.date>=cuToday())),saldo=cxOf(e.id).filter(c=>c.st==='ab').reduce((a,c)=>a+cxTot(c).avail,0),kind=e.rec?'culto':agCer(e)?'data':'evento';
- afcTela({title:`Cancelar ${e.n}?`,sub:e.rec?`Só a data de ${agDay(agNext(e))}. Cancelar a série fica na web.`:'Continua na lista com o selo Cancelado e não pode ser reativado.',
+ const ppl=e.ppl.filter(p=>p.st==='pe'||p.st==='cf'),scl=SCL.filter(s=>s.st!=='ca'&&s.dates.some(d=>d.title===e.n&&d.date>=cuToday())),saldo=cxOf(e.id).filter(c=>c.st==='ab').reduce((a,c)=>a+cxTot(c).avail,0),kind=e.rec?'culto':agCer(e)?'data':'evento';
+ afcTela({title:`Cancelar ${e.n}?`,sub:e.rec?'Cancele só a próxima data ou a série inteira.':'Continua na lista com o selo Cancelado e não pode ser reativado.',
+  choice:e.rec?{legend:'O que cancelar?',miss:'Escolha a data ou a série',opts:[{k:'data',t:'Só a data de '+agDay(agNext(e)),s:'A série continua nas próximas semanas'},{k:'ser',t:'A série inteira',s:'Nenhuma data futura acontece e a sala é liberada'}]}:null,
   blocks:[
    {tone:'cancel',t:'Inscrições canceladas',txt:'Ingressos deixam de valer; os inscritos são avisados com o motivo',n:regs.length,items:regs.map(x=>({t:x.n,s:x.pay==='pg'?'Pago':x.pay==='pe'?'Pendente: a cobrança é cancelada':'Gratuita',v:x.pay==='pg'?AG_BRL(x.val):''}))},
    {tone:'cancel',t:'Saem desta data',txt:'Quem foi confirmado é avisado; pedidos pendentes são encerrados',n:ppl.length},
@@ -85,11 +87,11 @@ function agCancel(id){const e=agOf(id),regs=agRegs(e).filter(x=>x.st!=='ca'),pg=
    ...(saldo>0?[{tone:'info',t:'Há dinheiro no caixa',txt:`Há ${cxR(saldo)} neste caixa, resolva. Ele fica aguardando fechamento no Financeiro`}]:[]),
    {tone:'off',t:'Lembretes e certificados',txt:'Os lembretes param; certificados já emitidos são revogados'},
    {tone:'keep',t:'Continua',txt:'O histórico das compras, com a situação do reembolso'}],
-  lost:[e.rec?'A data cancelada não volta':'O que foi cancelado não pode ser reativado',...(tot?['Dinheiro devolvido não é recobrado']:[])],
+  lost:[e.rec?'O que for cancelado não volta':'O que foi cancelado não pode ser reativado',...(tot?['Dinheiro devolvido não é recobrado']:[])],
   why:'Ex.: chuva forte, o local ficou indisponível',
-  ok:tot?`Cancelar e devolver ${AG_BRL(tot)}`:'Cancelar '+kind,
-  onOk:async st=>{e.why=st.why.trim();if(e.rec){e.skip=[...(e.skip||[]),agNext(e)];}else{e.st='ca';regs.forEach(x=>{x.st='ca';if(x.pay==='pg')x.pay='rr';});ppl.forEach(p=>p.st='ca');}
-   softRender();toast('info',e.rec?'Data cancelada':'Cancelado',e.n);A.lsOpen(id);}});}
+  ok:s=>tot?`Cancelar e devolver ${AG_BRL(tot)}`:!e.rec?'Cancelar '+kind:s.choice==='ser'?'Cancelar a série':'Cancelar a data',
+  onOk:async st=>{const soData=e.rec&&st.choice!=='ser';e.why=st.why.trim();if(soData){e.skip=[...(e.skip||[]),agNext(e)];}else{e.st='ca';regs.forEach(x=>{x.st='ca';if(x.pay==='pg')x.pay='rr';});ppl.forEach(p=>p.st='ca');}
+   softRender();toast('info',soData?'Data cancelada':e.rec?'Série cancelada':'Cancelado',e.n);A.lsOpen(id);}});}
 function agPersSheet(id,i){const r=agOf(id),p=r.ppl[i],ed=can('agenda','editar'),btns=[];
  if(ed&&r.st==='cf'){
   if(p.st==='pe'){btns.push(`<button class="btn primary md block" data-a="agPAct" data-v="${id}|${i}|cf">Confirmar</button>`,`<button class="btn outline md block" data-a="agPAct" data-v="${id}|${i}|re">Recusar</button>`);}
@@ -101,8 +103,21 @@ function agPersSheet(id,i){const r=agOf(id),p=r.ppl[i],ed=can('agenda','editar')
 function agRegExtra(r){const ed=can('agenda','editar'),e=agOf(r.ev);if(!ed||r.st==='ca')return '';const b=[];
  if(r.st==='cf')b.push(r.ck?`<button class="btn outline md block" data-a="agRegCk" data-v="${r.id}">Desfazer check-in</button>`:`<button class="btn primary md block" data-a="agRegCk" data-v="${r.id}">Fazer check-in</button>`);
  if(r.pay==='pe')b.push(`<button class="btn primary md block" data-a="agRegPay" data-v="${r.id}">Marcar como pago</button>`,`<button class="btn outline md block" data-a="agRegLink" data-v="${r.id}">Reenviar link de pagamento</button>`);
- return b.length?`<div class="stack g3">${b.join('')}</div>`:'';}
+ b.push(`<button class="btn danger md block" data-a="agRegCancel" data-v="${r.id}">Cancelar compra</button>`);
+ return `<div class="stack g3">${b.join('')}</div>`;}
+/* cancelar compra (Tiago, 25/12/2026): paga pede percentual de reembolso (padrão 100%) e motivo; pendente ou gratuita cancela sem cobrança */
+function agRegCancel(id){const r=AGR.find(x=>x.id===id),pg=r.pay==='pg';
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Cancelar a compra</h3><p class="callout">${esc(r.n)} · ${esc(r.tk)}. ${pg?'A compra inteira é cancelada e o ingresso deixa de valer.':'Nada foi cobrado: o ingresso deixa de valer.'}</p></div>
+  ${pg?field({id:'agPc',label:'Percentual a reembolsar (%)',val:'100',im:'numeric',max:3})+field({id:'agPw',label:'Motivo',area:true,ph:'Ex.: a pessoa não poderá ir',max:200}):''}
+  <div class="otpmsg" id="agPe" role="alert" style="min-height:0"></div>
+  <div class="stack g3"><button type="button" class="btn dangerfill block" id="agPgo">Cancelar a compra</button><button type="button" class="tlink" data-a="closeSheet">Desistir</button></div></div>`,sh=>{
+  $('#agPgo',sh).addEventListener('click',()=>{const er=$('#agPe',sh);let pc=0,why='';
+   if(pg){pc=Number($('#agPc',sh).value.replace(',','.'));why=$('#agPw',sh).value.trim();if(!(pc>=0&&pc<=100)){er.textContent='Informe um percentual de 0 a 100.';return;}if(!why){er.textContent='Escreva o motivo.';return;}}
+   r.st='ca';if(pg&&pc>0)r.pay='rr';r.why=why;r.s=r.v.evento+' · '+r.tk+' · Cancelada'+(pg&&pc>0?' · Reembolso solicitado':'');
+   r.d=r.d.filter(x=>x[0]!=='Check-in').map(x=>x[0]==='Pagamento'&&pg&&pc>0?['Pagamento','Reembolso solicitado · '+pc+'% de '+AG_BRL(r.val)]:x).concat(why?[['Motivo',why]]:[]);
+   closeSheet().then(()=>{softRender();toast('info','Compra cancelada',r.n);});});});}
 Object.assign(A,{
+ agRegCancel:id=>{closeSheet().then(()=>agRegCancel(id));},
  agCancel:id=>{closeSheet().then(()=>agCancel(id));},
  agPers:v=>{const [id,i]=v.split('|');agPersSheet(id,+i);},
  agPAct:v=>{const [id,i,act]=v.split('|'),r=agOf(id),p=r.ppl[+i];
@@ -110,11 +125,16 @@ Object.assign(A,{
   if(act==='co'){p.st='co';closeSheet().then(()=>{softRender();toast('success','Marcado como realizado',p.n);A.lsOpen(id);});return;}
   if(act==='ca'){vsConfirm('Cancelar '+esc(p.n.split(' ')[0])+'?',esc(p.n)+' deixa a lista e a vaga volta a ficar livre.','Cancelar',()=>{p.st='ca';closeSheet().then(()=>{softRender();toast('info','Cancelado',p.n);A.lsOpen(id);});});return;}
   reasonSheet({title:'Recusar pedido',callout:esc(p.n)+' · '+esc(r.n)+' · '+agDay(r.date),ph:'Ex.: faltam documentos; que tal a próxima data?',btn:'Recusar',who:p.n.split(' ')[0],done:'Recusado',run:async why=>{p.st='re';p.why=why;await closeSheet();softRender();toast('info','Pedido recusado',p.n.split(' ')[0]+' vê o motivo no app.');A.lsOpen(id);}});},
- agRegCk:id=>{const x=AGR.find(y=>y.id===id);x.ck=x.ck?'':new Date().toTimeString().slice(0,5);closeSheet().then(()=>{softRender();toast('success',x.ck?'Check-in feito':'Check-in desfeito',x.n);A.lsOpen(id);});},
+ agRegCk:id=>{const x=AGR.find(y=>y.id===id),done=()=>closeSheet().then(()=>{softRender();toast('success',x.ck?'Check-in feito':'Check-in desfeito',x.n);A.lsOpen(id);});
+  if(!x.ck){x.ck=new Date().toTimeString().slice(0,5);done();return;}
+  reasonSheet({title:'Desfazer o check-in?',callout:esc(x.n)+' · entrou às '+x.ck,ph:'Ex.: entrada marcada na pessoa errada',btn:'Desfazer',who:'a equipe',done:'Desfeito',run:async why=>{x.ck='';x.ckWhy=why;await done();}});},
  agRegPay:id=>{const x=AGR.find(y=>y.id===id);
   sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Marcar como pago</h3><p class="callout">${esc(x.n)} · ${esc(x.tk)} · ${AG_BRL(x.val)}</p></div>
    <div class="vl">${['Pix','Cartão','Dinheiro'].map(f=>`<button class="vr tap" data-a="agRegPayGo" data-v="${id}|${f}"><span class="grow vn">${f}</span><span class="vs">Pago no balcão</span></button>`).join('')}</div><button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);},
- agRegPayGo:v=>{const [id,f]=v.split('|'),x=AGR.find(y=>y.id===id);x.pay='pg';x.st='cf';x.fm=f+' (balcão)';closeSheet().then(()=>{softRender();toast('success','Pagamento registrado',x.n.split(' ')[0]+' · '+f);A.lsOpen(id);});},
+ agRegPayGo:v=>{const [id,f,mq]=v.split('|'),x=AGR.find(y=>y.id===id),mqs=egMaqs();
+  if(f==='Cartão'&&mqs.length&&!mq){sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Maquininha</h3><p class="callout">Escolha a maquininha que recebeu.</p></div><div class="vl">${mqs.map(m=>`<button class="vr tap" data-a="agRegPayGo" data-v="${id}|Cartão|${m.id}"><span class="grow vn">${esc(m.n)}</span></button>`).join('')}</div><button class="tlink" data-a="agRegPay" data-v="${id}">Voltar</button></div>`);return;}
+  if(f==='Cartão'&&!mqs.length)toast('info','Sem maquininha cadastrada','O recebimento será baixado à mão no Financeiro.');
+  x.pay='pg';x.st='cf';x.fm=f+' (balcão)';closeSheet().then(()=>{softRender();toast('success','Pagamento registrado',x.n.split(' ')[0]+' · '+f);A.lsOpen(id);});},
  agRegLink:id=>{const x=AGR.find(y=>y.id===id);toast('success','Link reenviado',x.n.split(' ')[0]+' recebe o link de pagamento.');}
 });
 /* calendário: o que acontece nos próximos dias (consulta) */
@@ -155,6 +175,8 @@ Object.assign(A,{agCf:v=>{S.ag=S.ag||{};S.ag.cf=v;softRender();}});
   'Calendário':{custom:agCalBody},
   'Inscrições':{noun:'inscrições',av:1,ST:{cf:['ok','Confirmada'],pe:['warning','Pendente'],ca:['off','Cancelada']},acts:[],extra:agRegExtra,rows:AGR}});
  delete LSD.agenda['Integrações'];}
+/* Cultos e Eventos: mesmo aviso de fim de ano, só consulta */
+['Eventos','Cultos'].forEach(s=>{LSD.agenda[s].head=()=>can('agenda','editar')&&cuToday().slice(5)>='11-01'?yeNote(s==='Cultos'?'Culto de Celebração e Culto de Jovens':'Escola Bíblica de Férias, semanal','em "Novo evento", na web'):'';});
 /* pendências saem dos dados */
 Object.defineProperty(GPEND,'agenda',{configurable:true,enumerable:true,get:()=>[['Pedidos de cerimônia para decidir',AGE.reduce((a,e)=>a+(e.st==='cf'?agPendN(e):0),0)],['Pessoas sem resposta nas escalas',SCL.filter(s=>s.st==='aw').reduce((a,s)=>a+sclCount(s).pe,0)],['Escalas para aprovar',SCL.filter(s=>s.st==='aw'&&sclApprovable(s)).length,3],['Pagamentos de inscrição pendentes',AGR.filter(x=>x.pay==='pe'&&x.st!=='ca').length]].filter(x=>x[1]>0)});
 

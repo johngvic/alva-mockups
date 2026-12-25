@@ -18,6 +18,7 @@ const GMODS=[
  ['ministerios','Ministérios','users','menta',3,['Ministérios']],
  ['cuidado','Cuidado','heart','rosado',3,['Discipulado','Acompanhamento','Pedidos de oração']],
  ['kids','Kids','baby','ambar',3,['Visão geral','Salas','Planejamento','Escalas']],
+ ['ensino','Ensino','book','ceu',4,['Visão geral','Cursos','Turmas','Fila de espera','Planejamento','Escalas','Aprovação']],
  ['conteudo','Conteúdo','layers','oceano',5,['Pregações','Vídeos','Músicas','Séries','Jornadas','Cursos','Material de apoio']],
  ['agenda','Agenda','calendar','laranja',4,['Eventos','Cultos','Apresentações','Batismos','Consagrações','Casamentos','Calendário','Escalas','Inscrições']],
  ['espacos','Espaços','building','salvia',4,['Salas','Reservas']],
@@ -48,7 +49,7 @@ const APPSEC={
  'agenda|Eventos':{noAdd:1,ro:1},'agenda|Cultos':{noAdd:1,ro:1},'agenda|Apresentações':{noAdd:1,ro:1},'agenda|Batismos':{noAdd:1,ro:1},'agenda|Consagrações':{noAdd:1,ro:1},'agenda|Casamentos':{noAdd:1,ro:1},'agenda|Escalas':{noAdd:1},'agenda|Inscrições':{noAdd:1,ro:1},
  'espacos|Salas':{noAdd:1,ro:1},
  'almox|Itens':{noAdd:1,ro:1},
- 'zeladoria|Fornecedores':{noAdd:1,ro:1,acts:[]},
+ 'zeladoria|Fornecedores':{noAdd:1,ro:1},'zeladoria|Categorias':{noAdd:1,ro:1},
  'secretaria|Atos':{noAdd:1,ro:1},'secretaria|Documentos':{noAdd:1,ro:1},'secretaria|Cargos e mandatos':{noAdd:1,ro:1,acts:[]},
  'financeiro|Lançamentos':{canEdit:r=>!r.lock&&r.st==='pe',editLabel:()=>'Editar'}, /* corrigir lançamento aprovado fica no web */
  'financeiro|Contas a pagar e a receber':{noAdd:1,ro:1},'financeiro|Caixas e vendas':{noAdd:1,ro:1},

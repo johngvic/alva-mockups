@@ -59,12 +59,17 @@ Object.assign(A,{
  evCkQr:id=>{sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">QR do Print Agent</h3><p class="callout">${esc(CK.pa)} · ${esc(lsRow(id).n)}</p></div>
   <div class="qr ckqr">${qrSVG('ALVA-PA-'+CK.pa+'-'+id)}</div><p class="vs" style="text-align:center;white-space:normal">Quem se inscreveu lê este QR com o app do Alva e a etiqueta sai sozinha. O QR muda a cada 2 minutos, por isso fica numa tela e não impresso na parede.</p>
   <button class="btn outline md block" data-a="evCk" data-v="${id}">Voltar ao check-in</button></div>`);},
- evCkT:iid=>{const x=LSD.agenda['Inscrições'].rows.find(y=>y.id===iid);x.ck=x.ck?'':new Date().toTimeString().slice(0,5);const b=$('#ck-'+iid);if(b){b.className='btn '+(x.ck?'primary':'outline')+' sm';b.textContent=x.ck?'Presente':'Check-in';b.previousElementSibling.lastElementChild.textContent=x.ck?'Presente':'Aguardando';}
+ evCkT:iid=>{const x=LSD.agenda['Inscrições'].rows.find(y=>y.id===iid);
+  if(x.ck){const ev=AGE.find(e=>e.n===x.v.evento);reasonSheet({title:'Desfazer o check-in?',callout:esc(x.n)+' · entrou às '+x.ck,ph:'Ex.: entrada marcada na pessoa errada',btn:'Desfazer',who:'a equipe',done:'Desfeito',run:async why=>{x.ck='';x.ckWhy=why;await closeSheet();toast('info','Check-in desfeito',x.n);if(ev)ckSheet(ev.id);}});return;}
+  x.ck=x.ck?'':new Date().toTimeString().slice(0,5);const b=$('#ck-'+iid);if(b){b.className='btn '+(x.ck?'primary':'outline')+' sm';b.textContent=x.ck?'Presente':'Check-in';b.previousElementSibling.lastElementChild.textContent=x.ck?'Presente':'Aguardando';}
   const l=insOf({n:x.v.evento}),n=$('#ckN'),bar=$('#ckBar'),c=l.filter(y=>y.ck).length;if(n)n.textContent=c+' de '+l.length+' entradas';if(bar)bar.style.width=(l.length?Math.round(c/l.length*100):0)+'%';},
  evTk:id=>{const r=lsRow(id),l=tkOf(r.n);
   sheet(`<div class="stack g5"><h3 class="t2">Ingressos</h3><p class="callout">${esc(r.n)}</p>
-  ${l.length?`<div class="vl">${l.map(t=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(t.n)}</span><span class="vs">R$ ${t.p} · ${t.s} de ${t.q} vendidos</span></span>${vsTag(t.s>=t.q?'off':'ok',t.s>=t.q?'Esgotado':'À venda')}</div>`).join('')}</div>`:vsEmpty('Sem ingressos','Os ingressos são criados na web.')}
-  <button class="btn outline md block" data-a="lsOpen" data-v="${id}">Voltar</button><p class="vs">Criar, inativar e excluir ingresso fica na web.</p></div>`);}
+  ${l.length?`<div class="vl">${l.map(t=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(t.n)}</span><span class="vs">R$ ${t.p} · ${t.s} de ${t.q} vendidos</span></span>${vsTag(t.off||t.s>=t.q?'off':'ok',t.off?'Inativo':t.s>=t.q?'Esgotado':'À venda')}${can('agenda','editar')?`<button class="link" data-a="evTkOff" data-v="${id}|${esc(t.n)}">${t.off?'Reativar':'Inativar'}</button>`:''}</div>`).join('')}</div>`:vsEmpty('Sem ingressos','Os ingressos são criados na web.')}
+  <button class="btn outline md block" data-a="lsOpen" data-v="${id}">Voltar</button><p class="vs">Criar, editar e excluir ingresso fica na web.</p></div>`);},
+ evTkOff:v=>{const [id,n]=v.split('|'),t=tkOf(lsRow(id).n).find(x=>x.n===n);if(!t)return;
+  if(t.off){t.off=false;toast('success','Ingresso reativado',t.n);A.evTk(id);return;}
+  vsConfirm('Inativar '+esc(t.n)+'?','Ele deixa de ser vendido. Quem já comprou continua inscrito.','Inativar',()=>{t.off=true;closeSheet().then(()=>{toast('info','Ingresso inativado',t.n);A.evTk(id);});});}
 
 });
 }

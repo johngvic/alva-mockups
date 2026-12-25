@@ -1,8 +1,8 @@
 /* ===== Espaços no app administrativo (Tiago, 08/11/2026) =====
  * Spec: a sala é Ativa ou Inativa; a reserva nasce Confirmada e fica Confirmada ou Cancelada (não existe aprovação). O estado de tempo
  * (Próxima, Em andamento, Realizada) é calculado. Quem só consulta vê "Reserva" e "Detalhes restritos".
- * O app consulta a agenda e as salas, reserva, remarca e cancela. Cadastro da sala, uso fixo, itens do almoxarifado na reserva,
- * desativar e histórico ficam na web. */
+ * O app consulta a agenda e as salas, reserva, remarca, cancela e desativa ou reativa a sala. Cadastro da sala, uso fixo, itens do
+ * almoxarifado na reserva e histórico ficam na web. */
 const SPC_ST={at:['ok','Ativa'],in:['off','Inativa']};
 const SPC=[
  {id:'sp1',n:'Templo',cap:800,loc:'Térreo',st:'at',feat:['Som','Projetor','Ar-condicionado'],fixed:[[0,'10:00','12:00','Culto de Celebração'],[0,'18:00','20:30','Culto de Celebração']]},
@@ -53,6 +53,18 @@ SPC.forEach(r=>{Object.defineProperties(r,{
  s:{get(){return 'Comporta '+r.cap+' · '+r.loc+(r.feat.length?' · '+r.feat.join(', '):'');},enumerable:true},
  d:{get(){const nx=spcNextOf(r);return [['Capacidade',r.cap+' pessoas'],['Localização',r.loc],['Características',r.feat.join(', ')||'—'],['Próxima reserva',nx?agDay(nx.date)+' · '+nx.from+'–'+nx.to+' · '+spcLabel(nx):'Sem reservas'],['Usos fixos',r.fixed.length?r.fixed.map(f=>sclWd[f[0]]+' '+f[1]+'–'+f[2]+' · '+f[3]).join('; '):'Nenhum']];},enumerable:true}});});
 const spcNextOf=sp=>RSV.filter(r=>r.sp===sp.id&&r.st==='cf'&&spcTemporal(r)[1]!=='Realizada').sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from))[0]||null;
+/* desativar e reativar a sala (Tiago, 25/12/2026): também no app, para quem tem Administrar; desativar cancela as reservas futuras */
+const spcOffBtn=r=>can('espacos','excluir')?`<button class="btn ${r.st==='at'?'danger':'primary'} md block" data-a="spcRoomOff" data-v="${r.id}">${r.st==='at'?'Desativar sala':'Reativar sala'}</button>`:'';
+function spcOffAfc(r){const fut=RSV.filter(x=>x.sp===r.id&&x.st==='cf'&&spcTemporal(x)[1]!=='Realizada').sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)),done=(t)=>{softRender();toast('success',t,r.n);A.lsOpen(r.id);};
+ afcTela({title:`Desativar ${r.n}?`,sub:'Ela sai da lista de reservas.',
+  blocks:[{tone:'cancel',t:'Reservas futuras canceladas',txt:'Cada solicitante é avisado',n:fut.length,items:fut.map(x=>({t:x.purpose||'Reserva',s:cuFmt(x.date)+' · '+x.from+' às '+x.to+(x.who?' · '+x.who:'')}))},
+   {tone:'cancel',t:'Empréstimos agendados dessas reservas',txt:'São cancelados no almoxarifado',n:fut.filter(x=>x.items&&x.items.length).length},
+   {tone:'off',t:'No Kids, o Espaço fica indisponível',txt:'Sai dos seletores; nada é reescrito'},
+   {tone:'keep',t:'Continua',txt:'O cadastro da sala, os usos fixos e o histórico'}],
+  lost:fut.length?['As reservas e os empréstimos cancelados não voltam: reativar só devolve a sala']:[],
+  ok:fut.length?'Desativar e cancelar '+fut.length+(fut.length===1?' reserva':' reservas'):'Desativar sala',
+  onOk:()=>{r.st='in';fut.forEach(x=>{x.st='ca';x.why='Sala desativada';});done('Sala desativada');}});}
+Object.assign(A,{spcRoomOff:id=>{const r=SPC.find(x=>x.id===id);closeSheet().then(()=>{if(r.st==='at')spcOffAfc(r);else{r.st='at';softRender();toast('success','Sala reativada',r.n);A.lsOpen(id);}});}});
 function spcSalaExtra(r){const ed=can('espacos','editar'),l=RSV.filter(x=>x.sp===r.id&&x.st==='cf'&&spcTemporal(x)[1]!=='Realizada').sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)).slice(0,4);
  return (ed&&r.st==='at'?`<button class="btn primary md block" data-a="spcNew" data-v="${r.id}">Reservar</button>`:'')
   +(l.length?`<div class="stack g2"><p class="eb2">Próximas reservas</p><div class="vl">${l.map(x=>`<button class="vr tap" data-a="spcOpen" data-v="${x.id}|sala:${r.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${agDay(x.date)} · ${x.from}–${x.to}</span><span class="vs">${esc(spcLabel(x))}</span></span>${spcTag(x)}</button>`).join('')}</div></div>`:'');}
@@ -107,7 +119,7 @@ Object.assign(A,{
 });
 /* as seções */
 LSD.espacos={
- 'Salas':{noun:'salas',ST:SPC_ST,acts:[],extra:spcSalaExtra,rows:SPC},
+ 'Salas':{noun:'salas',ST:SPC_ST,acts:[],extra:r=>spcSalaExtra(r)+spcOffBtn(r),rows:SPC},
  'Reservas':{custom:spcResBody,newFlow:()=>A.spcNew('')}};
 Object.defineProperty(GPEND,'espacos',{configurable:true,enumerable:true,get:()=>[]});
 LEDE_DYN['espacos|Reservas']=()=>{const n=RSV.filter(r=>r.date===cuToday()&&r.st==='cf').length;return n?n+(n===1?' reserva hoje':' reservas hoje'):'Nenhuma reserva hoje';};
