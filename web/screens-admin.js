@@ -2,17 +2,13 @@
 /* Cuidado deixou de ser um módulo: cada parte tem o seu (17/10/2026) */
 const CUI=['Discipulado','Acompanhamento','Pedidos de oração'];
 const AREAS_P=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Eventos','Conteúdo','Financeiro','Administração'];
-/* Matriz de papéis (Tiago, 14/11/2026): 3 níveis por papel e por módulo — Nenhum, Ver, Editar, Administrar (mesma régua do acesso por área).
- * Ver só consulta; Editar é o dia a dia (criar, editar, cancelar o que é seu); Administrar é o crítico (excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior:
- * a lista guarda os níveis acumulados (Nenhum=[], Ver=['Ver'], Editar=['Ver','Editar'], Administrar=todos), então o tamanho da lista é o nível. */
+/* lista acumulada de níveis, usada pelos domínios e pelo perfil (Nenhum=[], Ver, Editar, Administrar) */
 const ACTS=['Ver','Editar','Administrar'];
 const MX_LVLS=['Nenhum',...ACTS];
 const mxLvlOf=p=>MX_LVLS[Math.min(p.length,ACTS.length)];
-const mxLvlSet=n=>ACTS.slice(0,MX_LVLS.indexOf(n));
-const MX_LVLC={Nenhum:['Sem acesso','var(--ink-soft)','var(--line)'],Ver:['Só consulta','var(--ink-muted)','var(--surface-2)'],Editar:['Dia a dia: cria, edita e cancela o que é seu','var(--st-ace)','var(--st-ace-bg)'],Administrar:['Crítico: exclui, aprova, rejeita, concede acesso e encerra','var(--st-rec)','var(--st-rec-bg)']};
-const ROLES={Administrador:['st-rec'],Pastor:['st-ace'],Líder:['st-ace'],Secretaria:['st-int'],Voluntário:['st-sol']};
+const ROLES={Administrador:['st-rec'],Pastor:['st-ace'],Tesoureiro:['st-int'],'Recepção':['st-sol'],'Comunicação':['st-ace'],'Apoio administrativo':['st-int'],'Cantina e loja':['st-sol']};
 const IGREJAS=[{id:'g1',n:'Alva Sede — Centro',rede:'n1',main:true,lead:'Pr. Eduardo Nunes'},{id:'g2',n:'Alva Zona Norte',rede:'n1',lead:'Pr. Marcelo Reis'},{id:'g3',n:'Alva Campinas',rede:'n2',lead:'Pra. Helena Prado'}];
-const ORG={id:'o1',n:'Igreja Alva',label:'Rede',admins:['u1','u3','u5'],co:'BR',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo'};
+const ORG={id:'o1',n:'Igreja Alva',label:'Rede',co:'BR',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo'};
 const ORGS=[{id:'o1',n:'Igreja Alva'},{id:'o2',n:'Comunidade Esperança'}];
 const NETS=[{id:'n1',n:'Rede São Paulo',sup:'Rodrigo Alves',main:false,meets:[]},{id:'n2',n:'Rede Interior',sup:'Camila Duarte',main:false,meets:[]}];
 /* Log de acessos: toda entrada numa organização/igreja fica registrada; SuperAdmin e SuperOperator precisam justificar (motivo e protocolo); o administrador da organização não. */
@@ -26,18 +22,71 @@ const ACCESS_LOG=[
 ];
 function logAccess(target,reason,protocol){const role=S.platformRole||null,actor=role==='SuperOperator'?'André Rocha':role==='SuperAdmin'?'Tiago Borges':ME.n;
  ACCESS_LOG.unshift({actor,role,target,reason:reason||'',protocol:protocol||'',at:new Date().toLocaleDateString('pt-BR')+' · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});}
+/* ---------- Usuários e acesso ----------
+ * Proposta em validação (25/12/2026). Os PAPÉIS são criados só na organização e valem em todas as igrejas: papel = nome + módulos (sem nível).
+ * O NÍVEL (Ver, Editar, Admin) é da pessoa, um para tudo, com ajuste linha a linha e módulo avulso. O ALCANCE vem de onde se adiciona:
+ * na igreja, só ela; na organização, todas, onde o módulo estiver habilitado. "Administrador" é pronto: tudo, sem nível, não se edita. */
+const MODS=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro'];
+/* RPERM guarda os módulos do papel (lista cheia = o papel tem o módulo); os arquivos de domínio acrescentam os módulos deles (MODS.push). */
+const RPERM={};const rp=o=>Object.fromEntries(MODS.map(m=>[m,o[m]||[]]));
+const acxRp=l=>rp(Object.fromEntries(l.map(m=>[m,ACTS.slice()])));
+RPERM.Administrador=acxRp(MODS);
+RPERM.Pastor=acxRp(['Membros','Integração',...CUI,'Casas e redes','Ministérios','Agenda e eventos','Conteúdo']);
+RPERM.Tesoureiro=acxRp(['Financeiro']);
+RPERM['Recepção']=acxRp(['Membros','Integração','Agenda e eventos','Espaços']);
+RPERM['Comunicação']=acxRp(['Agenda e eventos','Conteúdo','Comunicação']);
+RPERM['Apoio administrativo']=acxRp(['Membros','Agenda e eventos','Espaços']);
+RPERM['Cantina e loja']=acxRp(['Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social']);
+const ACX_ADM='Administrador';
+const ACX_LV=['Ver','Editar','Admin'];
+const ACX_LVT={Ver:'Só consulta.',Editar:'Dia a dia: cria e altera.',Admin:'Tudo no módulo, inclusive excluir, aprovar e dar acesso.'};
+const ACX_IDS=['g1','g2','gj','g3'];/* na ordem de CHURCHES */
+const ACX_OFF={g1:['Mercado Social'],g2:['Restaurante','Loja','Mercado Social'],gj:['Cafeteria','Restaurante','Loja','Mercado Social','Almoxarifado'],g3:['Restaurante','Mercado Social']};
+const acxGid=()=>ACX_IDS[S.church||0]||'g1';
+const acxIsOrg=()=>!!S.plat&&S.scope==='org';
+const acxChName=id=>(IGREJAS.find(g=>g.id===id)||{}).n||(CHURCHES[ACX_IDS.indexOf(id)]||{}).n||id;
+const acxG=(role,lv='Editar',adj={},extra={})=>({role,lv,adj,extra});
+const ACX_GRP=[['Pessoas e cuidado',['Membros','Integração',...CUI,'Disciplina','Devocional']],['Comunidade',['Casas e redes','Ministérios','Kids','Ensino']],['Operação',['Agenda e eventos','Espaços','Zeladoria','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social']],['Comunicação',['Conteúdo','Comunicação']],['Gestão',['Financeiro','Secretaria']]];
+const acxGroups=()=>{const l=ACX_GRP.map(([t,ms])=>[t,ms.filter(m=>MODS.includes(m))]),rest=MODS.filter(m=>!ACX_GRP.some(g=>g[1].includes(m)));return rest.length?[...l,['Outros',rest]]:l;};
+const acxSorted=()=>acxGroups().flatMap(g=>g[1]);
+const acxRoleMods=r=>acxSorted().filter(m=>r===ACX_ADM||((RPERM[r]||{})[m]||[]).length);
+/* nome do módulo no cadastro Módulos e ministérios */
+const acxKey=m=>m==='Agenda e eventos'?'Agenda':CUI.includes(m)?'Cuidado':m;
+const acxOn=(m,gid)=>!(MODMAP.some(x=>x[0]===acxKey(m))&&!MODMIN[acxKey(m)])&&!(ACX_OFF[gid]||[]).includes(m);
+/* linhas módulo → nível de um acesso: do papel, ajustada ou avulsa */
+function acxLines(g){if(g.role===ACX_ADM)return acxSorted().map(m=>({m,lv:'Admin',src:'papel'}));
+ const rm=acxRoleMods(g.role);
+ return acxSorted().filter(m=>rm.includes(m)||g.extra[m]).map(m=>{if(!rm.includes(m))return {m,lv:g.extra[m],src:'avulso'};const own=g.adj[m]||g.extra[m];return {m,lv:own||g.lv,src:own&&own!==g.lv?'aj':'papel'};});}
+function acxSetLv(g,m,v){if(!acxRoleMods(g.role).includes(m)){g.extra[m]=v;return;}delete g.extra[m];if(v===g.lv)delete g.adj[m];else g.adj[m]=v;}
+/* o que a pessoa enxerga numa igreja: organização + igreja, vale o maior nível */
+function acxEff(u,gid){const out={};[u.org,u.ch[gid]].forEach(g=>g&&acxLines(g).forEach(l=>{if(!out[l.m]||ACX_LV.indexOf(l.lv)>ACX_LV.indexOf(out[l.m]))out[l.m]=l.lv;}));return out;}
+const acxPerm=u=>{const e=acxEff(u,acxGid());return Object.fromEntries(MODS.map(m=>[m,e[m]?ACTS.slice(0,ACX_LV.indexOf(e[m])+1):[]]));};
+const acxMainGrant=u=>{const local=u.ch[acxGid()];if(!acxIsOrg()&&local&&!(u.org&&u.org.role===ACX_ADM))return local;return u.org||Object.values(u.ch)[0]||null;};
 let _uid=0;
-const U=(n,e,role,igs,perm,last,tone)=>({id:'u'+(++_uid),n,e,role,igs,cur:igs[0],perm,last,tone,active:true});
-const PM=o=>{const p={};AREAS_P.forEach(a=>p[a]=o[a]||[]);return p;};
-const ALL=PM(Object.fromEntries(AREAS_P.map(a=>[a,ACTS])));
+const U=(n,e,org,ch,last,tone)=>{const u={id:'u'+(++_uid),n,e,org:org||null,ch:ch||{},last,tone,active:true};
+ Object.defineProperties(u,{
+  role:{get:()=>(acxMainGrant(u)||{}).role||'Sem papel',set:()=>{}},
+  igs:{get:()=>u.org?IGREJAS.map(g=>g.id):Object.keys(u.ch)},
+  cur:{get:()=>u.org?'g1':Object.keys(u.ch)[0]||'g1'},
+  perm:{get:()=>acxPerm(u)}});
+ return u;};
 const USERS=[
- U('Rafael Pereira','rafael@alvaigreja.com.br','Administrador',['g1','g2','g3'],ALL,'agora','ceu'),
- U('Ana Lima','ana.lima@alvaigreja.com.br','Líder',['g1','g2'],PM({Membros:['Ver','Editar'],'Casas e redes':['Ver','Editar'],Ministérios:['Ver','Editar'],Eventos:['Ver']}),'há 2 h','rosado'),
- U('Marcos Souza','marcos@alvaigreja.com.br','Pastor',['g1','g2'],PM({Membros:['Ver','Editar'],Integração:['Ver','Editar'],...Object.fromEntries(CUI.map(m=>[m,ACTS])),'Casas e redes':['Ver'],Ministérios:['Ver'],Eventos:['Ver']}),'ontem','salvia'),
- U('Juliana Prado','juliana@alvaigreja.com.br','Voluntário',['g1'],PM({Eventos:['Ver','Editar'],Kids:['Ver']}),'há 3 dias','lima'),
- U('Patrícia Oliveira','patricia@alvaigreja.com.br','Secretaria',['g1','g2'],PM({Membros:ACTS,Integração:ACTS,Eventos:['Ver','Editar'],Financeiro:['Ver']}),'hoje','damasco'),
- U('Diego Martins','diego@alvaigreja.com.br','Líder',['g3'],PM({'Casas e redes':['Ver','Editar'],Ministérios:['Ver','Editar'],Eventos:ACTS}),'convite enviado','menta'),
+ U('Rafael Pereira','rafael@alvaigreja.com.br',acxG(ACX_ADM,'Admin'),{},'agora','ceu'),
+ U('Patrícia Oliveira','patricia@alvaigreja.com.br',acxG(ACX_ADM,'Admin'),{},'hoje','damasco'),
+ U('Marcos Souza','marcos@alvaigreja.com.br',acxG('Pastor','Editar'),{},'ontem','salvia'),
+ U('Juliana Prado','juliana@alvaigreja.com.br',null,{g1:acxG('Recepção','Ver')},'há 3 dias','lima'),
+ U('Helena Duarte','helena@alvaigreja.com.br',acxG('Tesoureiro','Admin'),{},'há 5 h','menta'),
+ U('Ana Lima','ana.lima@alvaigreja.com.br',null,{g1:acxG('Pastor','Editar',{Membros:'Admin'},{Financeiro:'Ver'}),g2:acxG('Recepção','Editar')},'há 2 h','rosado'),
+ U('Lucas Teixeira','lucas@alvaigreja.com.br',null,{g1:acxG('Cantina e loja','Editar',{Almoxarifado:'Admin'})},'há 1 dia','ceu'),
+ U('Diego Martins','diego@alvaigreja.com.br',null,{g1:acxG('Comunicação','Editar'),g3:acxG('Pastor','Admin')},'há 2 dias','menta'),
+ U('Bruno Carvalho','bruno@alvaigreja.com.br',null,{g1:acxG('Apoio administrativo','Editar')},'convite enviado','salvia'),
 ];
+const acxLive=()=>USERS.filter(u=>!u.revoked);
+const acxPeople=scope=>acxLive().filter(u=>scope==='org'?u.org:u.ch[scope]||u.org).sort((a,b)=>scope==='org'?0:(a.ch[scope]?0:1)-(b.ch[scope]?0:1));
+const acxRolePeople=r=>acxLive().filter(u=>[u.org,...Object.values(u.ch)].some(g=>g&&g.role===r));
+const acxOrgAdmins=()=>acxLive().filter(u=>u.org&&u.org.role===ACX_ADM);
+const acxLastAdmin=u=>!!u.org&&u.org.role===ACX_ADM&&acxOrgAdmins().length<2;
+const idProtected=r=>r===ACX_ADM;
 const LOG=[
  {u:'Rafael Pereira',a:'Excluiu',e:'Membro',x:'Bruno Carvalho',d:'2026-09-18',t:'09:12'},
  {u:'Ana Lima',a:'Editou',e:'Ministério',x:'Louvor',d:'2026-09-18',t:'08:40'},
@@ -51,72 +100,189 @@ const AUD_VB={Excluiu:'deleted',Editou:'changed',Adicionou:'created',Aprovou:'ap
 const audHash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');};
 const ACOL={Excluiu:'var(--st-rec)',Editou:'var(--st-ace)',Adicionou:'var(--st-int)',Aprovou:'var(--st-int)',Transferiu:'var(--st-sol)',Alterou:'var(--st-ace)'};
 const LGPD=[{id:'l1',n:'Ricardo Santos',type:'Exportação de dados',st:'concluido',d:'2026-09-10',done:'2026-09-11'},{id:'l2',n:'Fernanda Lima',type:'Exclusão de conta',st:'pendente',d:'2026-09-15'}];
-Object.assign(S,{user:null,uq:'',atab:'log',aq:'',af:'todas'});
+Object.assign(S,{user:null,uq:'',atab:'log',aq:'',af:'todas',acxTab:'',acxSub:null,pltOrgId:null});
 const uById=id=>USERS.find(u=>u.id===id),gById=id=>IGREJAS.find(g=>g.id===id);
 const uAv=(u,c='')=>`${pav(u.n,u.tone,`${c}`)}`;
-const rPill=r=>`<span class="stp" style="--c:var(--${ROLES[r][0]});--b:var(--${ROLES[r][0]}-bg)"><i></i>${r}</span>`;
-const permCount=u=>AREAS_P.reduce((a,k)=>a+u.perm[k].length,0);
+const rPill=r=>{const c=(ROLES[r]||['st-sol'])[0];return `<span class="stp" style="--c:var(--${c});--b:var(--${c}-bg)"><i></i>${esc(r)}</span>`;};
 const dBRs=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`;};
 const admHead=(t,sub,act)=>`<header class="ph rise"><div><p class="eb">${S.plat&&S.scope==='org'?'Organização':'Administração'}</p><h1>${t}</h1><p class="lede">${sub}</p></div><div class="pact">${act||''}</div></header>`;
 
-/* ---------- Usuários ---------- */
-const MODS=['Membros','Integração',...CUI,'Casas e redes','Ministérios','Kids','Ensino','Agenda e eventos','Espaços','Almoxarifado','Cafeteria','Restaurante','Loja','Mercado Social','Conteúdo','Comunicação','Financeiro'];
-const RPERM={};const rp=o=>Object.fromEntries(MODS.map(m=>[m,o[m]||[]]));
-RPERM.Administrador=rp(Object.fromEntries(MODS.map(m=>[m,ACTS])));
-RPERM.Pastor=rp({Membros:ACTS,Integração:ACTS,...Object.fromEntries(CUI.map(m=>[m,ACTS])),'Casas e redes':ACTS,Ministérios:ACTS,Kids:['Ver'],Ensino:['Ver'],'Agenda e eventos':['Ver','Editar'],Conteúdo:['Ver','Editar'],Comunicação:['Ver','Editar'],Financeiro:['Ver']});
-RPERM['Líder']=rp({Membros:['Ver'],'Casas e redes':['Ver','Editar'],Ministérios:['Ver','Editar'],'Agenda e eventos':['Ver','Editar'],Espaços:['Ver','Editar'],Almoxarifado:['Ver','Editar']});
-RPERM.Secretaria=rp({Membros:ACTS,Integração:ACTS,'Agenda e eventos':ACTS,Espaços:ACTS,Comunicação:['Ver','Editar'],Financeiro:['Ver']});
-RPERM['Voluntário']=rp({'Agenda e eventos':['Ver'],Kids:['Ver'],Ensino:['Ver'],Espaços:['Ver']});
-/* Módulos e ministérios: cada módulo pertence a um ministério. Módulo sem ministério não é usado (some do menu) e não recebe acesso por área. Escolher o ministério não dá acesso a ninguém. */
+/* Módulos e ministérios: cada módulo pertence a um ministério. Módulo sem ministério não é usado (some do menu) e não recebe acesso. Escolher o ministério não dá acesso a ninguém. */
 const MODMAP=[['Integração','userplus','integracao'],['Cuidado','heart','cuidado'],['Kids','baby','kids'],['Ensino','book','ensino'],['Agenda','calendar','agenda'],['Espaços','building','espacos'],['Loja','bag','shop'],['Mercado Social','cart','social'],['Almoxarifado','box','almox'],['Cafeteria','coffee','cafe'],['Restaurante','chef','rest'],['Conteúdo','layers','conteudo'],['Comunicação','megaphone','comunicacao'],['Financeiro','wallet','financeiro'],['Secretaria','file','secretaria']];
 const MODAREAS=MODMAP.map(m=>m[0]);
 const MODMIN={'Integração':'Integração','Cuidado':'Pastoral','Kids':'Kids','Ensino':'Ensino','Agenda':'Eventos','Espaços':'Zeladoria','Loja':'Eventos','Mercado Social':'Mercado Social','Almoxarifado':'Almoxarifado','Cafeteria':'Cafeteria','Restaurante':'Cozinha','Conteúdo':'Mídia','Comunicação':'Comunicação','Secretaria':'Secretaria','Financeiro':'Financeiro'};
 const modOn=nav=>{const m=MODMAP.find(x=>x[2]===nav);return !m||!!MODMIN[m[0]];};
+/* acessos gravados pelos mandatos da Secretaria (os mandatos não dão permissão nestas telas) */
 const SAREAS=[['Almoxarifado','box'],['Casas e redes','home'],['Ministérios','users'],['Integração','userplus'],['Financeiro','wallet']];
 const SPERM={Visualizar:['Só consulta','eye','var(--ink-muted)','var(--surface-2)'],Editar:['Cria e altera','pen','var(--st-ace)','var(--st-ace-bg)'],Admin:['Administra a área — pode conceder acesso','shield','var(--st-rec)','var(--st-rec-bg)']};
 let _scid=0;const SC=(area,who,perm)=>({id:'sc'+(++_scid),area,who,perm});
 const SCOPES=[SC('Almoxarifado','Lucas Teixeira','Admin'),SC('Integração','Helena Duarte','Editar')];
-Object.assign(S,{utab:'users',mxRole:'Administrador',mxDraft:null});
-const spPill=p=>`<span class="stp" style="--c:${SPERM[p][2]};--b:${SPERM[p][3]}"><i></i>${p}</span>`;
+
+/* ---------- peças ---------- */
+const acxTag=(t,c='')=>`<span class="acx-tag ${c}">${t}</span>`;
+const acxRoleTag=g=>`${rPill(g.role)}${g.role===ACX_ADM?'':`<span class="acx-lv">${g.lv}</span>`}`;
+const acxTabs=(list,cur)=>`<div class="utabs rise" style="--d:2" role="tablist">${list.map(t=>`<button role="tab" class="${cur===t[0]?'on':''}" aria-selected="${cur===t[0]}" data-a="acxTab" data-v="${t[0]}">${t[1]}${t[2]!==undefined?`<small class="cnt">${t[2]}</small>`:''}</button>`).join('')}</div>`;
+const ACX_SRC={papel:'do papel',aj:'ajustado',avulso:'avulso, fora do papel',org:'da organização'};
+/* uma linha módulo → nível; attr liga o seletor (edição), sem attr é só leitura */
+function acxLine(l,scope,attr,rm){const off=scope!=='org'&&!acxOn(l.m,scope),n=IGREJAS.filter(g=>acxOn(l.m,g.id)).length;
+ const extra=off?' · não habilitado nesta igreja':scope==='org'&&n<IGREJAS.length?` · habilitado em ${n} de ${IGREJAS.length} igrejas`:'';
+ return `<div class="acx-line ${off?'off':''}"><span class="acx-mod"><b>${esc(l.m)}</b><small><span class="acx-src ${l.src}">${ACX_SRC[l.src]}</span>${extra}</small></span>
+  ${attr?`<select class="acx-sel" aria-label="Nível em ${esc(l.m)}" ${attr} ${off?'disabled':''}>${ACX_LV.map(v=>`<option ${v===l.lv?'selected':''}>${v}</option>`).join('')}</select>`:`<span class="acx-lv">${l.lv}</span>`}
+  ${rm&&l.src==='avulso'?`<button type="button" class="ibtn sm" ${rm} aria-label="Tirar ${esc(l.m)}">${ic('x',13,2.2)}</button>`:''}</div>`;}
+/* "+ Adicionar módulo" com o que está fora do papel */
+function acxAddSel(g,attr){const has=acxLines(g).map(l=>l.m),rest=acxSorted().filter(m=>!has.includes(m));
+ return rest.length?`<select class="acx-sel acx-add" aria-label="Adicionar módulo fora do papel" ${attr}><option value="">+ Adicionar módulo fora do papel</option>${rest.map(m=>`<option>${esc(m)}</option>`).join('')}</select>`:'';}
+
+/* ---------- Usuários: lista ---------- */
+function acxRow(u,scope){const g=scope==='org'?u.org:u.ch[scope]||u.org,st=idStatus(u);
+ const from=scope==='org'?'':!u.ch[scope]?acxTag(ic('building',11,2)+'da organização','org'):u.org?acxTag('+ organização','org'):'';
+ return `<button class="acx-row" data-a="uOpen" data-v="${u.id}">${uAv(u)}<span class="acx-who"><b>${esc(u.n)}</b><small>${esc(u.e)}</small><span class="acx-tags">${acxRoleTag(g)}${from}${st!=='Ativo'?idStatusPill(u):''}</span></span><span class="acx-go">${ic('chevR',16)}</span></button>`;}
+function acxList(scope){const q=norm(S.uq||''),base=acxPeople(scope).filter(u=>!q||norm(u.n+' '+u.e+' '+acxRoleTagText(u,scope)).includes(q)),list=base.filter(u=>!S.idStatusFilter||idStatus(u)===S.idStatusFilter),cnt=t=>t?base.filter(u=>idStatus(u)===t).length:base.length;
+ return `<section class="card mtab acx-list"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="uq" placeholder="Buscar nome, e-mail ou papel" value="${esc(S.uq||'')}" autocomplete="off"></label>${admChips('idStatusFilter',S.idStatusFilter||'',[['','Todos',cnt('')],['Ativo','Ativos',cnt('Ativo')],['Convidado','Convidados',cnt('Convidado')],['Suspenso','Suspensos',cnt('Suspenso')]])}</div>
+ ${list.map(u=>acxRow(u,scope)).join('')||'<div class="mempty"><p>Ninguém por aqui.</p><span>Mude a busca ou o filtro.</span></div>'}
+ <div class="tfoot"><span>${list.length} ${list.length===1?'pessoa':'pessoas'}</span></div></section>`;}
+const acxRoleTagText=(u,scope)=>((scope==='org'?u.org:u.ch[scope]||u.org)||{}).role||'';
+/* por módulo: quem tem acesso nesta igreja (administradores têm tudo e aparecem uma vez só, no alto) */
+function acxByModule(){const gid=acxGid(),ppl=acxPeople(gid),isAdm=u=>[u.org,u.ch[gid]].some(g=>g&&g.role===ACX_ADM),adm=ppl.filter(isAdm),rest=ppl.filter(u=>!isAdm(u)),fn=funcRows();
+ const chip=(u,lv)=>`<button class="acx-pchip" data-a="uOpen" data-v="${u.id}">${pav(u.n,u.tone,'')}<span>${esc(u.n.split(' ')[0])}</span><em>${lv}</em></button>`;
+ return `<section class="card pc acx-adms"><p class="who">Administradores têm todos os módulos:</p><div class="acx-chips">${adm.map(u=>chip(u,u.ch[gid]?'Admin':'organização')).join('')||'<span class="who">Ninguém.</span>'}</div></section>
+ ${acxGroups().map(([t,ms])=>`<p class="acx-grp">${t}</p><section class="card acx-list">${ms.map(m=>{const on=acxOn(m,gid),l=on?rest.map(u=>[u,acxEff(u,gid)[m]]).filter(x=>x[1]):[];
+  if(on)fn.filter(x=>x.f==='Admin de '+m).forEach(x=>{const u=rest.find(y=>y.n===x.n)||acxLive().find(y=>y.n===x.n&&!isAdm(y));if(!u)return;const i=l.findIndex(y=>y[0]===u);if(i<0)l.push([u,'Admin · por função']);else l[i][1]='Admin · por função';});
+  return `<div class="acx-mrow ${on?'':'off'}"><div class="acx-mh"><b>${esc(m)}</b><small>${!on?'não habilitado nesta igreja':l.length?`${l.length} ${l.length===1?'pessoa':'pessoas'} além dos administradores`:'só os administradores'}</small></div>${l.length?`<div class="acx-chips">${l.map(x=>chip(x[0],x[1])).join('')}</div>`:''}</div>`;}).join('')}</section>`).join('')}`;}
 function usersList(){
- const kp=`<section class="card kpis4 rise" style="--d:1">
-  <div class="k4"><span class="kl">Usuários do painel</span><span class="kv">${USERS.filter(u=>!u.revoked).length}</span><span class="kd">${USERS.filter(u=>!u.revoked&&idStatus(u)==='Ativo').length} ativos</span></div>
-  <div class="k4"><span class="kl">Administradores</span><span class="kv" style="color:var(--st-rec)">${USERS.filter(u=>u.role==='Administrador').length}</span><span class="kd">acesso total</span></div>
-  <div class="k4"><span class="kl">Líderes</span><span class="kv">${USERS.filter(u=>u.role==='Líder').length}</span><span class="kd">${Object.keys(ROLES).length} roles cadastradas</span></div>
-  <div class="k4"><span class="kl">Acessos por área</span><span class="kv">${SCOPES.length}</span><span class="kd">em ${new Set(SCOPES.map(x=>x.area)).size} áreas</span></div></section>`;
- const tabs=`<div class="utabs rise" style="--d:2" role="tablist">${[['users','Usuários',USERS.length],['scope','Acessos por área',SCOPES.length],['func','Acessos por função',funcRows().length],['matrix','Papéis e matriz',Object.keys(ROLES).length],['mods','Módulos e ministérios',MODMAP.filter(m=>MODMIN[m[0]]).length+'/'+MODMAP.length]].map(t=>`<button role="tab" class="${S.utab===t[0]?'on':''}" aria-selected="${S.utab===t[0]}" data-a="uTab" data-v="${t[0]}">${t[1]}<small class="cnt">${t[2]}</small></button>`).join('')}</div>`;
- return `${admHead('Usuários e permissões','Pessoas, papéis e acessos por área e por função',`<button class="btn pri" data-a="uInvite">${ic('plus',15,2.2)}Adicionar usuário</button>`)}${kp}${tabs}
- <div class="rise" style="--d:3">${S.utab==='scope'?scopeTab():S.utab==='func'?funcTab():S.utab==='matrix'?matrixTab():S.utab==='mods'?modsTab():usersTab()}</div>`;
-}
-function usersTab(){const q=norm(S.uq),l=USERS.filter(u=>!q||norm(u.n+' '+u.e+' '+u.role).includes(q));
- return `<section class="card mtab"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="uq" placeholder="Buscar por nome, e-mail ou role" value="${esc(S.uq)}" autocomplete="off"></label></div>
-  <div class="trow us thead"><span>Usuário</span><span>Role</span><span>Acesso</span><span>Igrejas</span><span>Último acesso</span><span></span></div>
-  ${l.map(u=>{const sc=SCOPES.filter(x=>x.who.split(' ')[0]===u.n.split(' ')[0]);return `<div class="trow us ${u.active?'':'off'}" tabindex="0" data-a="uOpen" data-v="${u.id}"><span class="tn">${uAv(u)}<span class="hn"><b>${esc(u.n)}</b><span>${esc(u.e)}</span></span></span>
-   <span class="ts">${rPill(u.role)}</span>
-   <span class="uacc">${u.role==='Administrador'?'<span class="soft">Todas as áreas</span>':`<span class="pmini">${AREAS_P.map(a=>`<i class="${u.perm[a].length?(u.perm[a].length>=3?'full':'on'):''}" title="${a}: ${mxLvlOf(u.perm[a])}"></i>`).join('')}</span><span>${AREAS_P.filter(a=>u.perm[a].length).length} áreas${sc.length?` · +${sc.length} escopado`:''}</span>`}</span>
-   <span class="uig">${u.igs.length} ${u.igs.length>1?'igrejas':'igreja'}</span><span class="ulast">${u.active?u.last:'<span class="soft">Suspenso</span>'}</span><span class="tc">${ic('chevR',16)}</span></div>`;}).join('')}
-  <div class="tfoot"><span>${l.length} usuários</span></div></section>`;}
+ if(acxIsOrg())return acxOrgPage();
+ if(S.acxSub)return acxSubPage();
+ const gid=acxGid(),tab=S.acxTab==='modulos'?'modulos':'pessoas';
+ return `${admHead('Usuários',`Quem usa o painel em ${esc(CHURCHES[S.church].n)}. Os papéis são criados pela organização.`,`<button class="btn pri" data-a="uInvite">${ic('plus',15,2.2)}Adicionar usuário</button>`)}
+ ${acxTabs([['pessoas','Pessoas',acxPeople(gid).length],['modulos','Por módulo']],tab)}
+ <div class="rise acx-body" style="--d:3">${tab==='modulos'?acxByModule():acxList(gid)}</div>
+ <p class="acx-foot"><span class="who">Também nesta igreja:</span><button class="lnk" data-a="acxSub" data-v="mods">Módulos e ministérios</button><button class="lnk" data-a="acxSub" data-v="func">Acessos por função</button></p>`;}
+function acxSubPage(){const mods=S.acxSub==='mods';
+ return `<nav class="crumb rise"><button class="lnk back" data-a="acxSub" data-v="">Usuários</button>${ic('chevR',13,2)}<span>${mods?'Módulos e ministérios':'Acessos por função'}</span></nav>
+ ${admHead(mods?'Módulos e ministérios':'Acessos por função',mods?'Qual ministério responde por cada módulo nesta igreja.':'O que a pessoa faz porque lidera uma casa, um ministério ou uma turma.','')}
+ <div class="rise" style="--d:2">${mods?modsTab():funcTab()}</div>`;}
+
+/* ---------- Organização: Usuários e papéis ---------- */
+function acxOrgPage(){const tab=S.acxTab==='papeis'?'papeis':'usuarios',only=acxLive().filter(u=>!u.org).length;
+ return `${admHead('Usuários e papéis',tab==='papeis'?'Os papéis criados aqui valem em todas as igrejas.':'Quem é adicionado aqui vale em todas as igrejas, onde o módulo estiver habilitado.',tab==='papeis'?`<button class="btn pri" data-a="acxRoleNew">${ic('plus',15,2.2)}Novo papel</button>`:`<button class="btn pri" data-a="uInvite">${ic('plus',15,2.2)}Adicionar usuário</button>`)}
+ ${acxTabs([['usuarios','Usuários',acxPeople('org').length],['papeis','Papéis',Object.keys(ROLES).length]],tab)}
+ <div class="rise acx-body" style="--d:3">${tab==='papeis'?acxRolesTab():acxList('org')+(only?`<p class="who">Outras ${only} pessoas têm acesso só em igrejas específicas. Elas são adicionadas e alteradas dentro de cada igreja.</p>`:'')}</div>`;}
+function acxRolesTab(){return `<div class="acx-roles">${Object.keys(ROLES).map(r=>{const adm=r===ACX_ADM,q=acxRolePeople(r).length,ms=acxRoleMods(r);
+ return `<article class="card acx-rc"><div class="acx-rh">${rPill(r)}<small>${q} ${q===1?'pessoa':'pessoas'}</small></div>
+ ${adm?`<p class="who">Tudo, inclusive Usuários e Parâmetros.</p><div class="acx-ra"><small class="who">${ic('lock',12)} Papel pronto: não se edita nem exclui.</small></div>`
+ :`<div class="acx-chips">${ms.map(m=>acxTag(esc(m))).join('')||'<span class="who">Nenhum módulo.</span>'}</div><div class="acx-ra"><button class="btn sec sm" data-a="acxRoleEdit" data-v="${esc(r)}">${ic('pen',13)}Editar</button>${q?'<small class="who">Em uso: não dá para excluir</small>':`<button class="btn sec sm" data-a="acxRoleDel" data-v="${esc(r)}">${ic('x',13)}Excluir</button>`}</div>`}</article>`;}).join('')}</div>`;}
+function acxRoleForm(r){const before=new Set(r?acxRoleMods(r):[]),q=r?acxRolePeople(r).length:0;
+ openDlg(`${dlgHead(r?'Editar papel':'Novo papel','Vale em todas as igrejas da organização.')}<form id="acxRF" class="fgrid one" novalidate>
+ <label class="fld"><span class="fl">Nome do papel</span><input name="n" maxlength="30" value="${esc(r||'')}" placeholder="Ex.: Tesoureiro" autocomplete="off"><span class="err"></span></label>
+ <div class="fld"><span class="fl">Módulos que este papel acessa</span>${acxGroups().map(([t,ms])=>`<p class="acx-grp">${t}</p><div class="acx-checks">${ms.map(m=>`<label class="acx-chk"><input type="checkbox" name="m" value="${esc(m)}" ${before.has(m)?'checked':''}><span>${esc(m)}</span></label>`).join('')}</div>`).join('')}<span class="err"></span></div>
+ <p class="hint">O nível (Ver, Editar ou Admin) é escolhido por pessoa, na hora de adicionar.</p>
+ <div class="dfoot acx-dfoot"><div class="acx-warn" id="acxRW" hidden></div><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${r?'Salvar papel':'Criar papel'}</button></div></form>`,'lg');
+ const f=$('#acxRF'),picked=()=>[...f.querySelectorAll('[name=m]:checked')].map(x=>x.value);
+ const warn=()=>{const w=$('#acxRW');if(!q)return;const now=picked(),add=now.filter(m=>!before.has(m)),del=[...before].filter(m=>!now.includes(m));w.hidden=false;w.classList.toggle('chg',!!(add.length||del.length));
+  w.innerHTML=`${ic('alert',15,2)}<span><b>${q} ${q===1?'pessoa tem':'pessoas têm'} este papel</b>${add.length||del.length?` e ${q===1?'recebe':'recebem'} a mudança na hora.`:'. O que mudar aqui vale para '+(q===1?'ela':'elas')+'.'}${add.length?` Passa a ter ${esc(add.join(', '))}, no nível de cada pessoa.`:''}${del.length?` Deixa de ter ${esc(del.join(', '))}.`:''}</span>`;};
+ f.addEventListener('change',warn);f.addEventListener('input',e=>{e.target.closest('.fld')?.classList.remove('bad');});warn();
+ f.addEventListener('submit',e=>{e.preventDefault();const n=f.elements.n.value.trim(),ms=picked();
+  if(!n){fBad(f,'n','Dê um nome ao papel').focus();return;}
+  if(Object.keys(ROLES).some(k=>k!==r&&norm(k)===norm(n))){fBad(f,'n','Já existe um papel com esse nome').focus();return;}
+  if(!ms.length){toast('Marque ao menos um módulo');return;}
+  if(r&&n!==r){ROLES[n]=ROLES[r];delete ROLES[r];delete RPERM[r];USERS.forEach(u=>[u.org,...Object.values(u.ch)].forEach(g=>{if(g&&g.role===r)g.role=n;}));}
+  if(!r)ROLES[n]=['st-sol'];
+  RPERM[n]=acxRp(ms);closeDlg();admRe();toast(r?`Papel ${n} salvo${q?` · ${q} ${q===1?'pessoa atualizada':'pessoas atualizadas'}`:''}`:`Papel ${n} criado`);});}
+
+/* ---------- adicionar usuário (ou alterar papel e nível) ---------- */
+function acxPool(scope){const demo=[{id:'id-demo-account',n:'Camila Torres',e:'camila@exemplo.com',st:'integrado',tit:true,tone:'ceu',app:{st:'ativo'}},{id:'id-demo-invite',n:'Felipe Moraes',e:'felipe@exemplo.com',st:'integrado',tit:true,tone:'menta',app:{st:'sem conta'}},{id:'id-demo-email',n:'Paula Mendes',e:'',st:'integrado',tit:true,tone:'damasco',app:{st:'sem conta'}}];
+ const out=new Map();
+ [...demo,...MEMBERS.filter(m=>m.st==='integrado'&&m.tit)].forEach(m=>{if(acxLive().some(u=>u.memberId===m.id||m.e&&u.e===m.e||u.n===m.n))return;out.set(m.n,{n:m.n,e:m.e||'',tone:m.tone,mid:m.id,acc:!!(m.app&&m.app.st==='ativo')});});
+ acxLive().filter(u=>!(scope==='org'?u.org:u.ch[scope])).forEach(u=>out.set(u.n,{n:u.n,e:u.e,tone:u.tone,user:u,acc:u.last!=='convite enviado'}));
+ return [...out.values()];}
+function acxGrantForm(uid,scope){
+ const org=scope==='org',u=uid?uById(uid):null,cur=u?(org?u.org:u.ch[scope]):null;
+ const g=cur?acxG(cur.role,cur.lv,{...cur.adj},{...cur.extra}):acxG('','Ver');
+ let person=u?{n:u.n,e:u.e,tone:u.tone,user:u,acc:true}:null,q='';const pool=u?[]:acxPool(scope),where=org?'todas as igrejas':CHURCHES[S.church].n;
+ openDlg(`${dlgHead(cur?'Alterar papel e nível':'Adicionar usuário',org?'Vale em todas as igrejas, onde o módulo estiver habilitado.':'Vale só em '+esc(where)+'.')}<form id="acxF" class="fgrid one" novalidate>
+ <div class="fld" id="acxWho"></div>
+ <div class="fld"><span class="fl">Papel${org?'':' <small>criado pela organização</small>'}</span><div class="acx-opts" id="acxRoles"></div></div>
+ <div class="fld" id="acxLvW"></div>
+ <div id="acxPrev"></div>
+ <div class="dfoot acx-dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="acxOk">${cur?'Salvar':'Adicionar usuário'}</button></div></form>`,'lg');
+ const f=$('#acxF');
+ const who=()=>{const w=$('#acxWho');
+  if(person){w.innerHTML=`<span class="fl">Pessoa</span><div class="acx-sel-p">${pav(person.n,person.tone||'menta','')}<span class="acx-mod"><b>${esc(person.n)}</b><small>${esc(person.e||'Sem e-mail no cadastro')}${person.acc?'':' · vai receber convite por e-mail'}</small></span>${u?'':'<button type="button" class="lnk" data-acx="swap">Trocar</button>'}</div>`;return;}
+  w.innerHTML=`<span class="fl">${org?'Pessoa (membro de qualquer igreja)':'Membro da igreja'}</span><label class="sbox">${ic('search',15)}<input id="acxQ" placeholder="Buscar pelo nome" autocomplete="off" value="${esc(q)}"></label><div class="pick" id="acxP"></div>`;list();};
+ const list=()=>{const l=pool.filter(p=>!q||norm(p.n+' '+p.e).includes(norm(q))).slice(0,q?6:4);
+  $('#acxP').innerHTML=l.map(p=>`<button type="button" class="pk acx-pk" data-acx="p" data-v="${esc(p.n)}" ${p.e?'':'disabled'}>${pav(p.n,p.tone||'menta','')}<span><b>${esc(p.n)}</b><small>${p.e?esc(p.e):'Sem e-mail: complete no cadastro do membro'}</small></span></button>`).join('')||'<p class="who">Nenhum membro encontrado.</p>';};
+ const body=()=>{const adm=g.role===ACX_ADM;
+  $('#acxRoles').innerHTML=Object.keys(ROLES).map(r=>{const n=acxRoleMods(r).length;return `<button type="button" class="acx-opt ${g.role===r?'on':''}" aria-pressed="${g.role===r}" data-acx="r" data-v="${esc(r)}"><b>${esc(r)}</b><small>${r===ACX_ADM?'tudo':n+(n===1?' módulo':' módulos')}</small></button>`;}).join('');
+  $('#acxLvW').hidden=adm||!g.role;
+  $('#acxLvW').innerHTML=`<span class="fl">Nível</span><div class="segc acx-seg">${ACX_LV.map(v=>`<button type="button" aria-pressed="${g.lv===v}" data-acx="l" data-v="${v}">${v}</button>`).join('')}</div><span class="hint">${ACX_LVT[g.lv]} Um nível para todos os módulos; ajuste abaixo só o que for diferente.</span>`;
+  $('#acxPrev').innerHTML=!g.role?'<p class="who">Escolha o papel para ver os módulos.</p>':adm?'<div class="acx-warn">'+ic('shield',15,2)+'<span><b>Administrador tem tudo</b>, inclusive Usuários e Parâmetros. Não há nível para escolher.</span></div>'
+   :`<p class="fl">O que a pessoa vai ter</p><div class="acx-lines">${acxLines(g).map(l=>acxLine(l,scope,`data-acxm="${esc(l.m)}"`,`data-acx="x" data-v="${esc(l.m)}"`)).join('')}</div>${acxAddSel(g,'data-acxnew="1"')}`;};
+ who();body();
+ f.addEventListener('input',e=>{if(e.target.id==='acxQ'){q=e.target.value;list();}});
+ f.addEventListener('click',e=>{const b=e.target.closest('[data-acx]');if(!b)return;const k=b.dataset.acx,v=b.dataset.v;
+  if(k==='p'){person=pool.find(p=>p.n===v);who();return;}
+  if(k==='swap'){person=null;who();return;}
+  if(k==='r'&&g.role!==v){g.role=v;g.adj={};const rm=acxRoleMods(v);Object.keys(g.extra).forEach(m=>{if(rm.includes(m))delete g.extra[m];});}
+  if(k==='l'){g.lv=v;Object.keys(g.adj).forEach(m=>{if(g.adj[m]===v)delete g.adj[m];});}
+  if(k==='x')delete g.extra[v];
+  body();});
+ f.addEventListener('change',e=>{const t=e.target;if(t.dataset.acxm!==undefined){acxSetLv(g,t.dataset.acxm,t.value);body();}else if(t.dataset.acxnew!==undefined&&t.value){g.extra[t.value]=g.lv;body();}});
+ f.addEventListener('submit',e=>{e.preventDefault();
+  if(!person){toast('Escolha a pessoa');return;}
+  if(!g.role){toast('Escolha o papel');return;}
+  if(g.role===ACX_ADM){g.lv='Admin';g.adj={};g.extra={};}
+  let x=person.user||USERS.find(y=>person.mid&&y.memberId===person.mid||person.e&&y.e===person.e);
+  if(org&&x&&acxLastAdmin(x)&&g.role!==ACX_ADM){toast('É o último administrador: adicione outro antes');return;}
+  const isNew=!x;
+  if(!x){x=U(person.n,person.e,null,{},person.acc?'agora':'convite enviado',person.tone||'menta');x.memberId=person.mid;USERS.push(x);}
+  if(x.revoked){x.revoked=false;x.active=true;x.org=null;x.ch={};}
+  if(org)x.org=g;else x.ch[scope]=g;
+  idRecord(x.n,cur?'Papel e nível alterados':isNew&&!person.acc?'Convite enviado':'Acesso concedido',`${org?'Organização':where} · ${g.role}${g.role===ACX_ADM?'':' · '+g.lv}`);
+  closeDlg();S.user=x.id;S.idUserTab='acessos';render();window.scrollTo({top:0});toast(isNew&&!person.acc?`Convite enviado para ${x.e}`:cur?'Acesso atualizado':`${x.n.split(' ')[0]} agora tem acesso`);});}
+
+/* ---------- ficha do usuário ---------- */
+function acxCard(u,title,sub,gr,scope,edit,fromOrg){const adm=gr.role===ACX_ADM,key=`${u.id}|${scope}`;
+ return `<section class="card pc acx-card"><div class="sh"><h2>${title}</h2>${edit?`<button class="btn sec sm" data-a="acxEdit" data-v="${key}">${ic('pen',13)}Alterar</button>`:acxTag(ic('lock',11,2)+'somente leitura')}</div>
+ <p class="who">${sub}</p><div class="acx-tags">${acxRoleTag(gr)}</div>
+ ${adm?'<p class="who">Tudo, inclusive Usuários e Parâmetros. Sem nível.</p>'
+ :`<div class="acx-lines">${acxLines(gr).map(l=>acxLine(fromOrg?{...l,src:'org'}:l,scope,edit?`data-acxlv="${key}|${esc(l.m)}"`:'',edit?`data-a="acxDelExtra" data-v="${key}|${esc(l.m)}"`:'')).join('')}</div>${edit?acxAddSel(gr,`data-acxadd="${key}"`):''}`}</section>`;}
+const ACX_FN={'Líder de casa':'Casas e redes','Supervisor de rede de casas':'Casas e redes','Líder de ministério':'Ministérios','Líder de time':'Ministérios','Professor':'Ensino','Discipulador':'Discipulado','Responsável pela integração':'Integração','Voluntário do Kids escalado':'Kids'};
+function acxFuncCard(u){const l=funcRows().filter(x=>x.n===u.n);if(!l.length)return '';
+ return `<section class="card pc acx-card"><div class="sh"><h2>Por função</h2>${acxTag(ic('lock',11,2)+'somente leitura')}</div><p class="who">Vem do que a pessoa lidera. Muda na ficha da casa, do ministério ou da turma.</p>
+ <div class="acx-lines">${l.map(x=>{const sale=x.f.indexOf('Admin de ')===0;return `<div class="acx-line"><span class="acx-mod"><b>${esc(sale?x.f.slice(9):ACX_FN[x.f]||x.f)}</b><small><span class="acx-src fn">por função</span> · ${esc(sale?x.o:x.f+' · '+x.o)}</small></span><span class="acx-lv">${sale?'Admin':'só a sua'}</span></div>`;}).join('')}</div></section>`;}
+function acxAccessTab(u){const org=acxIsOrg(),gid=acxGid(),local=org?u.org:u.ch[gid];
+ const none=(t,d,b)=>`<section class="card pc acx-card"><h2>${t}</h2><p class="who">${d}</p><button class="btn sec" data-a="acxEdit" data-v="${u.id}|${org?'org':gid}">${ic('plus',14,2.2)}${b}</button></section>`;
+ if(org){const chs=Object.entries(u.ch);
+  return `${local?acxCard(u,'Em todas as igrejas','Dado pela organização. Vale onde o módulo estiver habilitado.',local,'org',true):none('Sem acesso pela organização','Para valer em todas as igrejas, adicione aqui.','Dar acesso na organização')}
+  ${chs.length?`<section class="card pc acx-card"><div class="sh"><h2>Só em igrejas específicas</h2></div><p class="who">Muda dentro de cada igreja.</p><div class="acx-lines">${chs.map(([id,x])=>`<div class="acx-line"><span class="acx-mod"><b>${esc(acxChName(id))}</b><small>${acxLines(x).length} módulos</small></span><span class="acx-tags">${acxRoleTag(x)}</span></div>`).join('')}</div></section>`:''}
+  ${acxFuncCard(u)}`;}
+ return `${local?acxCard(u,'Nesta igreja',`Vale só em ${esc(CHURCHES[S.church].n)}.`,local,gid,true):u.org&&u.org.role===ACX_ADM?'':u.org?none('Sem ajuste nesta igreja','O acesso vem da organização. Se precisar de algo a mais só aqui, adicione.','Dar acesso nesta igreja'):none('Sem acesso nesta igreja','Esta pessoa não entra no painel desta igreja.','Dar acesso nesta igreja')}
+ ${u.org?acxCard(u,'Da organização',`Vale em todas as igrejas; muda na organização.${local?' Onde repetir, vale o maior nível.':''}`,u.org,gid,false,true):''}
+ ${acxFuncCard(u)}`;}
+function userDetail(){
+ const u=uById(S.user);if(!u||u.revoked){S.user=null;return usersList();}
+ const org=acxIsOrg(),local=org?u.org:u.ch[acxGid()],tab=S.idUserTab==='history'?'history':'acessos',inv=u.last==='convite enviado';
+ return `<nav class="crumb rise"><button class="lnk back" data-a="uBack">${org?'Usuários e papéis':'Usuários'}</button>${ic('chevR',13,2)}<span>${esc(u.n)}</span></nav>
+ <header class="card prof rise" style="--d:1"><div class="pid">${uAv(u,'xl')}<div class="pn"><h1>${esc(u.n)}</h1><p>${esc(u.e)}</p></div></div>
+ <div class="pact">${idStatusPill(u)}${local||org?`<div style="position:relative;margin-left:auto"><button class="ibtn" data-a="uMenu" aria-label="Mais ações">${ic('dots',18)}</button><div class="pop" id="uPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="uReset">${ic('key',17)}Redefinir senha</button>${inv?`<button class="pi" data-a="uResendInvite">${ic('mail',17)}Reenviar convite</button>`:''}<button class="pi" data-a="uSusp">${ic(u.active?'pause':'check',17)}${u.active?'Suspender acesso':'Reativar acesso'}</button>${local?`<hr><button class="pi danger" data-a="uDel">${ic('x',17)}${org?'Remover da organização':'Remover desta igreja'}</button>`:''}</div></div>`:''}</div>
+ <div class="ptabs" role="tablist">${[['acessos','Acessos'],['history','Histórico']].map(([k,t])=>`<button role="tab" class="${tab===k?'on':''}" aria-selected="${tab===k}" data-a="idUserTab" data-v="${k}">${t}</button>`).join('')}</div></header>
+ <div class="rise acx-body" style="--d:2">${tab==='history'?idTimeline(u.n):acxAccessTab(u)}</div>`;}
+/* ajuste de uma linha e módulo avulso, direto na ficha */
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;const key=t.dataset.acxlv!==undefined?t.dataset.acxlv:t.dataset.acxadd;if(key===undefined)return;
+ const [uid,scope,line]=key.split('|'),u=uById(uid),g=scope==='org'?u.org:u.ch[scope],m=line||t.value;if(!g||!m)return;
+ const lv=line?t.value:g.lv;acxSetLv(g,m,lv);idRecord(u.n,line?'Nível ajustado':'Módulo avulso adicionado',`${m} · ${lv}`);admRe();toast(`${m}: ${lv}`);});
+
 function modsTab(){
- const sem=MODMAP.filter(m=>!MODMIN[m[0]]).length;
- return `<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0 0 12px">${ic('info',13,2)}<span><b>Cada módulo pertence a um ministério; sem ministério, o módulo não é usado.</b> <small>Ele some do menu e não recebe acesso por área. Nos grupos de venda (Loja, Cafeteria, Restaurante e Mercado Social), o líder do ministério escolhido é Admin do módulo e dá Editar à equipe; nos demais, escolher o ministério não dá acesso a ninguém. O mesmo ministério pode servir a vários módulos.</small></span></div>
+ const sem=MODMAP.filter(m=>!MODMIN[m[0]]).length,quem=k=>acxPeople(acxGid()).filter(u=>MODS.some(m=>acxKey(m)===k&&acxEff(u,acxGid())[m])).length;
+ return `<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0 0 12px">${ic('info',13,2)}<span><b>Cada módulo pertence a um ministério; sem ministério, o módulo não é usado.</b> <small>Ele some do menu e ninguém o acessa. Nos grupos de venda (Loja, Cafeteria, Restaurante e Mercado Social), o líder do ministério escolhido é Admin do módulo; nos demais, escolher o ministério não dá acesso a ninguém. O mesmo ministério pode servir a vários módulos.</small></span></div>
  ${sem?`<div class="sx-note rise" style="--d:2;--c:var(--st-sol);margin:0 0 12px">${ic('alert',13,2)}<span><b>${sem} módulo${sem>1?'s':''} sem ministério.</b> <small>Escolha abaixo para liberar o uso.</small></span></div>`:''}
  <section class="card mtab rise" style="--d:3"><div class="trow mm thead"><span>Módulo</span><span>Ministério responsável</span><span>Situação</span></div>
- ${MODMAP.map(m=>{const v=MODMIN[m[0]]||'';return `<div class="trow mm"><span class="tn"><span class="htile" style="--s:34px">${ic(m[1],16)}</span><span class="hn"><b>${m[0]}</b><span>${SCOPES.filter(x=>x.area===m[0]).length} acesso${SCOPES.filter(x=>x.area===m[0]).length===1?'':'s'} por área</span></span></span>
+ ${MODMAP.map(m=>{const v=MODMIN[m[0]]||'',q=quem(m[0]);return `<div class="trow mm"><span class="tn"><span class="htile" style="--s:34px">${ic(m[1],16)}</span><span class="hn"><b>${m[0]}</b><span>${q} ${q===1?'pessoa':'pessoas'} com acesso</span></span></span>
   <label class="fld mm-sel"><span class="selw"><select data-modsel="${esc(m[0])}" aria-label="Ministério de ${esc(m[0])}"><option value="" ${v?'disabled':''}>Escolha o ministério…</option>${MINIS.map(x=>`<option ${x.n===v?'selected':''}>${esc(x.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>
   <span class="ts">${v?'<span class="stp" style="--c:var(--st-int);--b:var(--st-int-bg)"><i></i>Em uso</span>':'<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>Sem ministério · indisponível</span>'}</span></div>`;}).join('')}
  <div class="tfoot"><span>${MODMAP.length} módulos</span></div></section>`;
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.modsel===undefined)return;const m=t.dataset.modsel,was=MODMIN[m];MODMIN[m]=t.value;admRe();render();toast(was?`${m}: ministério trocado para ${t.value}`:`${m} liberado, ministério ${t.value}`);});
-function scopeTab(owner=null){
- const areas=owner?new Set(idUserAreaRows(owner).map(x=>x.area)):null;
- const byA={};SCOPES.filter(x=>!areas||areas.has(x.area)).forEach(x=>{(byA[x.area]=byA[x.area]||[]).push(x);});
- return `${owner?'':`<p class="fi-note">${ic('info',15)}<span>Acesso a um <b>módulo inteiro</b> (só o Almoxarifado, só os Ministérios…): a pessoa não vê os outros módulos. Líder, supervisor e professor ficam em <button class="lnk" data-a="uTab" data-v="func">Acessos por função</button>. Quem é <b>Admin</b> da área pode conceder Visualizar ou Editar a outros ali — nunca acima do próprio nível. O acesso global por role fica na <button class="lnk" data-a="uTab" data-v="matrix">Matriz de permissões</button>.</span></p>
- `}
- <div class="sc-g">${Object.entries(byA).map(([a,xs])=>{const canManage=!owner||xs.some(x=>x.who===owner.n&&x.perm==='Admin');const ai=(SAREAS.find(s=>s[0]===a)||[a,'layers'])[1];return `<article class="card sc-c"><div class="sc-h"><span class="sc-ai">${ic(ai,18)}</span><div class="dkt"><b>${esc(a)}</b><span>${xs.length} pessoa${xs.length>1?'s':''} com acesso${MODMIN[a]?' · Ministério: '+esc(MODMIN[a]):''}</span></div>${canManage?`<button class="ibtn sm" data-a="scNew" data-v="${esc(a)}" aria-label="Adicionar acesso em ${esc(a)}" title="Adicionar pessoa">${ic('plus',14,2.2)}</button>`:''}</div>
-  ${xs.sort((p,q)=>Object.keys(SPERM).indexOf(q.perm)-Object.keys(SPERM).indexOf(p.perm)).map(x=>`<div class="sc-r" id="${x.id}">${pav(x.who,TONES[x.who.length%6],'')}<span class="dkt"><b>${esc(x.who)}</b><span>${SPERM[x.perm][0]}</span></span>
-   ${!canManage||(owner&&x.who===owner.n)?`<span class="who">${x.perm==='Visualizar'?'Ver':x.perm}</span>`:`<div class="sc-seg" role="radiogroup" aria-label="Permissão de ${esc(x.who)}">${Object.keys(SPERM).map(p=>`<button class="${x.perm===p?'on':''}" data-a="scSet" data-v="${x.id}|${p}" style="--c:${SPERM[p][2]};--b:${SPERM[p][3]}" title="${SPERM[p][0]}">${p==='Visualizar'?'Ver':p}</button>`).join('')}</div>`}
-   <button class="lnk" data-a="idScopeHistory" data-v="${esc(x.who)}">Histórico</button>${!canManage||(owner&&x.who===owner.n)?'':`<button class="ibtn sm sc-x" data-a="scDel" data-v="${x.id}" aria-label="Remover acesso">${ic('x',13)}</button>`}</div>`).join('')}</article>`;}).join('')}
-  ${owner?'':`<button class="cm-badd" data-a="scNew" style="min-height:180px"><span>${ic('plus',20,2)}</span><b>Adicionar acesso</b><small>Área, pessoa e nível</small></button>`}</div>`;}
 /* Acessos por função (IDN-P-127): a designação nasce na ficha da unidade; daqui dá para remover a função e revogar o acesso */
 const fnFut=d=>!d||d>=NOWD;
 function funcRows(){ensSeed();
@@ -137,43 +303,15 @@ function funcRows(){ensSeed();
   ...[...new Set(kids.flatMap(b=>b.members).filter(m=>m.st!=='recusado').map(m=>m.n))].map(n=>R(n,'Voluntário do Kids escalado','Kids · nos dias da escala',()=>{kids.forEach(b=>b.members=b.members.filter(m=>m.n!==n));},' Sai das próximas datas da escala do Kids.'))].filter(x=>x.n);}
 const fnRevogado=n=>!!(S.fnRevoked&&S.fnRevoked.has(n))||USERS.some(u=>u.n===n&&u.revoked);
 const fnProtegido=n=>n===ME_NAME||USERS.some(u=>u.n===n&&idProtected(u.role));
-function funcTab(){const l=funcRows();return `<p class="fi-note">${ic('info',15)}<span><b>Remover</b> tira a função só naquela unidade. <b>Revogar acesso</b> tira o acesso da pessoa ao sistema; o nome continua nas fichas. A função nasce onde a pessoa é designada (ficha da casa, rede, ministério, time, turma ou integração, discipulado e escala do Kids) e não dá acesso ao módulo, com uma exceção: o líder do ministério responsável por um grupo de vendas é Admin daquele módulo.</span></p>
- <section class="card mtab">${idDTable(['Pessoa','Função','Onde',''],l.map((x,i)=>{const rv=fnRevogado(x.n);return `<tr><td><b>${esc(x.n)}</b>${rv?' <span class="chipf">Acesso revogado</span>':''}</td><td>${x.f}</td><td>${esc(x.o)}</td><td style="text-align:right;white-space:nowrap"><button class="btn sec sm" data-a="fnRm" data-v="${i}">Remover</button>${rv||fnProtegido(x.n)?'':` <button class="btn sec sm" data-a="fnRev" data-v="${i}">Revogar acesso</button>`}</td></tr>`;}))}<div class="tfoot"><span>${l.length} funções</span></div></section>`;}
+function funcTab(){const l=funcRows();return `<p class="fi-note">${ic('info',15)}<span><b>Remover</b> tira a função só naquela unidade. <b>Revogar acesso</b> tira o acesso da pessoa ao painel; o nome continua nas fichas. A função nasce onde a pessoa é designada e não dá acesso ao módulo, com uma exceção: o líder do ministério responsável por um grupo de vendas é Admin daquele módulo.</span></p>
+ <section class="card mtab acx-list">${l.map((x,i)=>{const rv=fnRevogado(x.n);return `<div class="acx-frow"><span class="acx-mod"><b>${esc(x.n)}</b><small>${x.f} · ${esc(x.o)}${rv?' · acesso revogado':''}</small></span><span class="acx-fa"><button class="btn sec sm" data-a="fnRm" data-v="${i}">Remover</button>${rv||fnProtegido(x.n)?'':`<button class="btn sec sm" data-a="fnRev" data-v="${i}">Revogar acesso</button>`}</span></div>`;}).join('')}<div class="tfoot"><span>${l.length} funções</span></div></section>`;}
 function fnRemover(i){const x=funcRows()[+i];if(!x)return;
  confirmDel({title:`Remover ${x.n} de ${x.f}?`,body:`${esc(x.o)}.${x.w}`,label:'Remover',onConfirm:()=>{x.rm();render();toast(`${x.n}: função removida`);}});}
 function fnRevogar(i){const x=funcRows()[+i];if(!x||fnProtegido(x.n))return;const q=funcRows().filter(y=>y.n===x.n).length;
- confirmDel({title:`Revogar o acesso de ${x.n}?`,body:`Retira o papel, os acessos por área e ${q===1?'a função':`as ${q} funções`}. A pessoa continua como membro, e o nome continua nas fichas marcado como acesso revogado.`,label:'Revogar acesso',why:'Ex.: a pessoa deixou a função na igreja',onConfirm:why=>{
+ confirmDel({title:`Revogar o acesso de ${x.n}?`,body:`Retira o acesso ao painel e ${q===1?'a função':`as ${q} funções`}. A pessoa continua como membro, e o nome continua nas fichas marcado como acesso revogado.`,label:'Revogar acesso',why:'Ex.: a pessoa deixou a função na igreja',onConfirm:why=>{
   (S.fnRevoked||(S.fnRevoked=new Set())).add(x.n);const u=USERS.find(y=>y.n===x.n);
-  if(u){u.revoked=true;u.active=false;for(let k=SCOPES.length-1;k>=0;k--)if(SCOPES[k].who===u.n)SCOPES.splice(k,1);idRecord(u.n,'Acesso revogado','Papel, acessos por área e funções encerrados; conta e app mantidos · Motivo: '+why);}
+  if(u){u.revoked=true;u.active=false;u.org=null;u.ch={};idRecord(u.n,'Acesso revogado','Papéis e funções encerrados; conta e app mantidos · Motivo: '+why);}
   render();toast(`Acesso de ${x.n} revogado`);}});}
-function matrixTab(){const r=S.mxRole,d=S.mxDraft||(S.mxDraft=JSON.parse(JSON.stringify(RPERM[r]))),dirty=JSON.stringify(d)!==JSON.stringify(RPERM[r]),n=MODS.filter(m=>d[m].length).length,locked=idProtected(r);
- return `<p class="fi-note">${ic('info',15)}<span>Define o acesso <b>global</b> de cada role aos módulos, com um nível por módulo: <b>Nenhum</b>, <b>Ver</b> (só consulta), <b>Editar</b> (dia a dia: criar, editar, cancelar o que é seu) ou <b>Administrar</b> (o crítico: excluir, aprovar, rejeitar, conceder acesso, encerrar). Cada nível inclui o anterior, a mesma régua do acesso por área. O nome da role é livre (Tesoureiro, Visualizador…). Quem cuida só de um ministério, casa, rede ou turma entra pela função, em <button class="lnk" data-a="uTab" data-v="func">Acessos por função</button>.</span></p>
- <section class="card mx-c"><div class="mx-roles">${Object.keys(ROLES).map(k=>`<button class="mx-rb ${k===r?'on':''}" data-a="mxRole" data-v="${esc(k)}" style="--c:var(--${ROLES[k][0]})"><i></i><b>${esc(k)}</b><small>${USERS.filter(u=>u.role===k).length} usuário${USERS.filter(u=>u.role===k).length===1?'':'s'}</small></button>`).join('')}<button class="mx-rb new" data-a="mxNew">${ic('plus',14,2.2)}<b>Novo papel</b></button></div>
-  <div class="mx-sum" style="--c:var(--${ROLES[r][0]})"><div class="mx-id">${ring(Math.round(n/MODS.length*100),64,`var(--${ROLES[r][0]})`)}<div><b>${esc(r)}</b><span>${n} de ${MODS.length} módulos com acesso</span>${locked?`<small>${ic('lock',11)} Sempre acesso total</small>`:`<small class="ok">${MODS.filter(m=>d[m].length>=ACTS.length).length} como Administrar</small>`}</div></div>
-   <div class="mx-acts">${ACTS.map(a=>{const c=MODS.filter(m=>d[m].includes(a)).length;return `<div class="mx-ab"><span><b>${a==='Ver'?'Ver ou mais':a==='Editar'?'Editar ou mais':'Administrar'}</b><em>${c}/${MODS.length}</em></span><span class="mx-abb"><i style="width:${c/MODS.length*100}%"></i></span></div>`;}).join('')}</div>
-   ${locked?'':`<div class="mx-pre"><span class="fl">Atalhos</span><div class="mx-pg"><button data-a="mxPre" data-v="all">${ic('check',12,2.6)}Administrar tudo</button><button data-a="mxPre" data-v="ver">${ic('eye',12)}Só ver</button><button data-a="mxPre" data-v="none">${ic('x',12,2.4)}Limpar</button></div></div>`}</div>
-  <div class="mx-t ${locked?'locked':''}"><div class="mx-hr"><span>Módulo</span><span class="mx-hl">Nível de acesso</span></div>
-   ${MODS.map(m=>`<div class="mx-r ${d[m].length?'':'none'}"><div class="mx-m">${esc(m)}</div><div class="sc-seg mx-seg" role="radiogroup" aria-label="Nível de ${esc(m)}">${MX_LVLS.map(a=>`<button class="${mxLvlOf(d[m])===a?'on':''}" data-a="mxLvl" data-v="${esc(m)}|${a}" ${locked?'disabled':''} role="radio" aria-checked="${mxLvlOf(d[m])===a}" style="--c:${MX_LVLC[a][1]};--b:${MX_LVLC[a][2]}" title="${MX_LVLC[a][0]}">${a}</button>`).join('')}</div></div>`).join('')}</div>
-  <div class="mx-f ${dirty?'dirty':''}"><span>${dirty?`${ic('alert',13,2)}Alterações não salvas`:`${ic('check',13,2.4)}Tudo salvo`}</span><span class="row2"><button class="btn sec" data-a="mxCancel" ${dirty?'':'disabled'}>Cancelar</button><button class="btn pri" data-a="mxSave" ${dirty?'':'disabled'}>Salvar permissões</button></span></div></section>`;}
-function userDetail(){
- const u=uById(S.user);if(!u){S.user=null;return usersList();}
- const admin=u.role==='Administrador';
- return `<nav class="crumb rise"><span class="soft">Administração</span>${ic('chevR',13,2)}<button class="lnk back" data-a="uBack">Usuários e permissões</button>${ic('chevR',13,2)}<span>${esc(u.n)}</span></nav>
- <header class="card prof rise" style="--d:1"><div class="pid"><div class="avw">${uAv(u,'xl')}<button class="avedit" data-a="uPhoto" aria-label="Alterar foto">${ic('camera',14)}</button></div><div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>${esc(u.n)}</h1>${rPill(u.role)}${u.active?'':'<span class="stp" style="--c:var(--st-rec);--b:var(--st-rec-bg)"><i></i>Suspenso</span>'}</div><p>${esc(u.e)} · último acesso ${u.last}</p></div></div>
-  <div class="pact">${u.last==='convite enviado'?`<button class="btn sec" data-a="uResendInvite">${ic('mail',15)}Reenviar convite</button>`:''}<button class="btn sec" data-a="uReset">${ic('key',15)}Redefinir senha</button><div style="position:relative"><button class="ibtn" data-a="uMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="uPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="uRole">${ic('shield',17)}Alterar papel</button><button class="pi" data-a="uSusp">${ic(u.active?'pause':'check',17)}${u.active?'Suspender acesso':'Reativar acesso'}</button><hr><button class="pi danger" data-a="uDel">${ic('x',17)}Remover usuário</button></div></div></div></header>
- <div class="pgrid rise" style="--d:2">
-  <section class="card pc"><div class="sh"><h2>Permissões em ${esc(gById(u.cur).n)}</h2><span class="who" id="psaved">${admin?'Administrador tem acesso total':'Toque para ligar ou desligar'}</span></div>
-   ${admin?`<div class="soft-empty"><p>Acesso total a todas as áreas.</p><span class="who">Para limitar, troque o papel para outro que não seja Administrador.</span></div>`:`<div class="pmx"><div class="pmh"><span>Área</span>${ACTS.map(a=>`<span>${a}</span>`).join('')}</div>
-   ${AREAS_P.map(a=>`<div class="pmr ${u.perm[a].length?'':'none'}"><span class="pma">${a}</span>${ACTS.map(x=>`<label class="pmc"><input type="checkbox" data-area="${a}" data-act="${x}" ${u.perm[a].includes(x)?'checked':''} aria-label="${a}: ${x}"><span>${ic('check',13,2.8)}</span></label>`).join('')}</div>`).join('')}</div>
-   <p class="who" style="margin:12px 0 0">“Ver” é ligado automaticamente quando outra ação é permitida. As mudanças salvam na hora.</p>`}</section>
-  <div class="col">
-   <section class="card pc"><div class="sh"><h2>Igreja atual</h2><button class="btn sec sm" data-a="uChurch">${ic('swap',14)}Trocar</button></div>
-    <div class="dk" style="cursor:default"><span class="dot" style="width:32px;height:32px;border-radius:10px;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font:700 11px/1 var(--font-text)">${initials(gById(u.cur).n.split(' — ')[0])}</span><span class="dkt"><b>${esc(gById(u.cur).n)}</b><span>As permissões ao lado valem para esta igreja</span></span></div>
-    <p class="who" style="margin:12px 0 0">Tem acesso a ${u.igs.length} ${u.igs.length>1?'igrejas':'igreja'}: ${u.igs.map(g=>esc(gById(g).n)).join(', ')}.</p></section>
-   <section class="card pc"><div class="sh"><h2>Atividade recente</h2><button class="lnk" data-a="nav" data-v="auditoria">Auditoria ${ic('arrowR',14,2)}</button></div>${(()=>{const l=LOG.filter(x=>x.u===u.n);return l.length?`<ol class="mini-tl">${l.map(x=>`<li><b>${x.a} ${x.e.toLowerCase()} · ${esc(x.x)}</b><span>${dBRs(x.d)} às ${x.t}</span></li>`).join('')}</ol>`:'<p class="who" style="margin:0">Nenhuma ação registrada nos últimos 30 dias.</p>';})()}</section>
-  </div></div>`;
-}
-
 /* ---------- Multi-igreja ---------- */
 function chpDoOpen(v,reason,protocol){S.chp=v;S.chpTab='quem';S.chpEd=null;logAccess(gById(v).n,reason,protocol);render();window.scrollTo({top:0});}
 function chpJustify(v){const g=gById(v);
@@ -212,6 +350,7 @@ const PLT_ORGS=[
 const pltSa=()=>(S.platformRole||'SuperAdmin')==='SuperAdmin';
 const pltSubPill=s=>admPill(s,s==='Ativa'?'st-int':s==='Em teste'?'st-ace':s==='Em atraso'?'st-sol':'st-rec');
 function pltPage(){
+ if(S.pltOrgId&&PLT_ORGS.some(o=>o.id===S.pltOrgId))return acxPltOrg();
  const q=norm(S.pltq||''),f=S.pltf||'ativas',sa=pltSa();
  const base=PLT_ORGS.filter(o=>f==='todas'||(f==='ativas')===o.on);
  const list=base.filter(o=>q.length<3||norm(o.n).includes(q));
@@ -222,7 +361,7 @@ function pltPage(){
   <div class="tbar"><label class="sbox">${ic('search',16)}<input id="pltq" placeholder="Buscar organização" value="${esc(S.pltq||'')}" autocomplete="off"></label>
   <div class="chips">${[['ativas','Ativas'],['inativas','Inativas'],['todas','Todas']].map(c=>`<button class="chipf ${f===c[0]?'on':''}" data-a="pltFilter" data-v="${c[0]}">${c[1]}</button>`).join('')}</div></div>
   ${q.length&&q.length<3?'<p class="hint" style="padding:0 18px 10px;margin:0">Digite ao menos 3 letras para buscar.</p>':''}
-  ${list.length?`<div class="trow pltl thead"><span>Organização</span><span>Igrejas</span><span>Assinatura</span><span>Situação</span><span></span></div>${list.map(o=>`<div class="trow pltl"><span class="tn"><span class="dot" style="width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;flex:none">${ic('building',16)}</span><span class="hn"><b>${esc(o.n)}</b><small>${o.ch} ${o.ch===1?'igreja':'igrejas'}${o.co?' · '+NX_COUNTRIES[o.co].n+' · '+o.cur:''}</small></span></span><span>${o.ch}</span><span>${pltSubPill(o.sub)}</span><span>${o.on?admPill('Ativa','st-int'):admPill('Inativa','st-rec')}</span>
+  ${list.length?`<div class="trow pltl thead"><span>Organização</span><span>Igrejas</span><span>Assinatura</span><span>Situação</span><span></span></div>${list.map(o=>`<div class="trow pltl" tabindex="0" data-a="pltOpen" data-v="${o.id}"><span class="tn"><span class="dot" style="width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;flex:none">${ic('building',16)}</span><span class="hn"><b>${esc(o.n)}</b><small>${o.ch} ${o.ch===1?'igreja':'igrejas'} · ${acxPltAdmins(o).length} admin${o.co?' · '+NX_COUNTRIES[o.co].n+' · '+o.cur:''}</small></span></span><span>${o.ch}</span><span>${pltSubPill(o.sub)}</span><span>${o.on?admPill('Ativa','st-int'):admPill('Inativa','st-rec')}</span>
    <span class="hma"><button class="btn pri sm" data-a="pltEnter" data-v="${o.id}" ${o.on?'':'disabled title="Organização inativa"'}>Entrar</button><div style="position:relative"><button class="ibtn sm" data-a="pltMenu" data-v="${o.id}" aria-label="Ações de ${esc(o.n)}">${ic('dots',15)}</button><div class="pop" id="pltPop-${o.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="pltEdit" data-v="${o.id}">${ic('pen',16)}Editar</button><button class="pi" data-a="pltToggle" data-v="${o.id}">${ic(o.on?'x':'check',16)}${o.on?'Inativar':'Reativar'}</button>${sa&&!o.on?`<hr><button class="pi danger" data-a="pltDel" data-v="${o.id}">${ic('x',16)}Excluir</button>`:''}</div></div></span></div>`).join('')}`:`<div class="tfoot" style="border-top:0;padding:36px 18px;justify-content:center"><span>Nenhuma organização encontrada.</span></div>`}
   <div class="tfoot"><span>${list.length} ${list.length===1?'organização':'organizações'}</span></div></section>`;
 }
@@ -248,14 +387,43 @@ function pltForm(id){if(!id)return pltWizard();const o=id?PLT_ORGS.find(x=>x.id=
   if(o){o.n=n;closeDlg();render();toast('Organização atualizada');return;}
   PLT_ORGS.unshift({id:'o'+(PLT_ORGS.length+1),n,ch:1,sub:'Em teste',on:true,ci:0});S.pltf='ativas';S.pltq='';closeDlg();render();toast(`Organização ${n} criada · convite enviado para ${f.ae.value.trim()} (demonstração)`);});
  setTimeout(()=>f.n.focus(),80);}
+/* ---------- Plataforma: detalhe da organização e administradores ----------
+ * A Igreja Alva usa os mesmos usuários da organização (o que muda aqui aparece em Usuários e papéis); as demais são dados de exemplo. */
+[['o2','Sara Melo','sara@esperanca.exemplo'],['o3','João Batista','joao@vidanova.exemplo'],['o4','Lídia Ramos','lidia@aguasvivas.exemplo'],['o5','Pedro Nunes','pedro@gracaepaz.exemplo'],['o6','Marta Reis','marta@renovo.exemplo']].forEach(([id,n,e])=>{const o=PLT_ORGS.find(x=>x.id===id);o.adm=[{n,e,st:'Ativo'}];});
+const acxPltAdmins=o=>o.id==='o1'?acxOrgAdmins().map(u=>({n:u.n,e:u.e,st:u.last==='convite enviado'?'Convidado':'Ativo'})):o.adm||(o.adm=[]);
+function acxPltOrg(){const o=PLT_ORGS.find(x=>x.id===S.pltOrgId),l=acxPltAdmins(o),tab=S.pltOrgTab==='dados'?'dados':'adm';
+ const adm=`<section class="card mtab acx-list"><div class="tbar"><span class="who">Administram a organização e todas as igrejas dela.</span><button class="btn pri sm" data-a="pltAdmAdd" style="margin-left:auto">${ic('plus',14,2.2)}Adicionar administrador</button></div>
+  ${l.map((a,i)=>`<div class="acx-frow">${pav(a.n,TONES[a.n.length%6],'')}<span class="acx-mod"><b>${esc(a.n)}</b><small>${esc(a.e)}</small><span class="acx-tags">${admPill(a.st,a.st==='Ativo'?'st-int':'st-sol')}</span></span><span class="acx-fa">${a.st==='Convidado'?`<button class="btn sec sm" data-a="pltAdmResend" data-v="${i}">${ic('mail',13)}Reenviar convite</button>`:''}<button class="btn sec sm" data-a="pltAdmDel" data-v="${i}" ${l.length<2?'disabled':''}>Remover</button></span></div>`).join('')||'<div class="mempty"><p>Sem administrador.</p><span>Adicione ao menos um.</span></div>'}
+  <div class="tfoot"><span>${l.length<2?'É o único administrador: adicione outro antes de remover.':l.length+' administradores'}</span></div></section>`;
+ const dados=`<section class="card pc"><dl class="kv grid2"><div><dt>Nome</dt><dd>${esc(o.n)}</dd></div><div><dt>Igrejas</dt><dd>${o.ch}</dd></div><div><dt>Assinatura</dt><dd>${esc(o.sub)}</dd></div><div><dt>Situação</dt><dd>${o.on?'Ativa':'Inativa'}</dd></div></dl></section>`;
+ return `<nav class="crumb rise"><button class="lnk back" data-a="pltClose">Organizações</button>${ic('chevR',13,2)}<span>${esc(o.n)}</span></nav>
+ <header class="card prof rise" style="--d:1"><div class="pid"><span class="htile" style="--s:56px;background:var(--brand-soft);color:var(--brand-text);flex:none">${ic('building',24)}</span><div class="pn"><h1>${esc(o.n)}</h1><p>${o.ch} ${o.ch===1?'igreja':'igrejas'}${o.co?' · '+NX_COUNTRIES[o.co].n:''}</p></div></div>
+ <div class="pact">${pltSubPill(o.sub)}<button class="btn sec sm" data-a="pltEnter" data-v="${o.id}" style="margin-left:auto" ${o.on?'':'disabled'}>Entrar</button></div>
+ <div class="ptabs" role="tablist">${[['adm','Administradores'],['dados','Dados']].map(([k,t])=>`<button role="tab" class="${tab===k?'on':''}" aria-selected="${tab===k}" data-a="pltOrgTab" data-v="${k}">${t}</button>`).join('')}</div></header>
+ <div class="rise" style="--d:2">${tab==='dados'?dados:adm}</div>`;}
+function acxPltAdmForm(){const o=PLT_ORGS.find(x=>x.id===S.pltOrgId);
+ openDlg(`${dlgHead('Adicionar administrador',esc(o.n)+' · recebe um convite por e-mail.')}<form id="acxPF" class="fgrid one" novalidate>${fIn('n','Nome','',{ph:'Nome e sobrenome'})}${fIn('e','E-mail','')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Enviar convite</button></div></form>`,'sm');
+ const f=$('#acxPF');f.addEventListener('input',e=>{e.target.closest('.fld')?.classList.remove('bad');});
+ f.addEventListener('submit',e=>{e.preventDefault();const n=f.elements.n.value.trim(),em=f.elements.e.value.trim().toLowerCase();
+  if(!n){fBad(f,'n','Informe o nome').focus();return;}if(!/^\S+@\S+\.\S+$/.test(em)){fBad(f,'e',em?'E-mail inválido':'Informe o e-mail').focus();return;}
+  if(acxPltAdmins(o).some(a=>a.e.toLowerCase()===em)){fBad(f,'e','Já é administrador desta organização').focus();return;}
+  if(o.id==='o1'){let u=USERS.find(x=>x.e.toLowerCase()===em);if(!u){u=U(n,em,null,{},'convite enviado',TONES[n.length%6]);USERS.push(u);}if(u.revoked){u.revoked=false;u.active=true;u.ch={};}u.org=acxG(ACX_ADM,'Admin');}
+  else o.adm.push({n,e:em,st:'Convidado'});
+  closeDlg();render();toast('Convite enviado para '+em+' (demonstração)');});}
 /* registrado em screens-ext-1.js junto com os demais (o A só existe depois de core-actions.js) */
 const PLTA={
  pltFilter:v=>{S.pltf=v;render();},
  pltMenu:v=>{const p=$('#pltPop-'+v);closePops(p);p.classList.toggle('open');},
  pltEnter:v=>{pltJustify(v);},
  pltAdmin:()=>A.nav('parametros'),
- pltBack:()=>{S.plat=true;S.scope='plat';S.platFrom=false;S.platOrg='';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});toast('Você voltou à plataforma');},
+ pltBack:()=>{S.pltOrgId=null;S.plat=true;S.scope='plat';S.platFrom=false;S.platOrg='';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});toast('Você voltou à plataforma');},
  pltNew:()=>pltForm(null),
+ pltOpen:v=>{S.pltOrgId=v;S.pltOrgTab='adm';render();window.scrollTo({top:0});},
+ pltClose:()=>{S.pltOrgId=null;render();window.scrollTo({top:0});},
+ pltOrgTab:v=>{S.pltOrgTab=v;render();},
+ pltAdmAdd:()=>acxPltAdmForm(),
+ pltAdmResend:()=>toast('Convite reenviado · demonstração, nenhum e-mail enviado'),
+ pltAdmDel:v=>{const o=PLT_ORGS.find(x=>x.id===S.pltOrgId),l=acxPltAdmins(o),a=l[+v];if(!a||l.length<2)return;confirmDel({title:`Remover ${a.n}?`,body:'Deixa de administrar a organização.',label:'Remover administrador',onConfirm:()=>{if(o.id==='o1'){const u=USERS.find(x=>x.e===a.e);u.org=null;if(!Object.keys(u.ch).length){u.revoked=true;u.active=false;}}else o.adm.splice(+v,1);render();toast('Administrador removido');}});},
  pltEdit:v=>{closePops();pltForm(v);},
  pltToggle:v=>{closePops();const o=PLT_ORGS.find(x=>x.id===v);
   if(!o.on){o.on=true;render();toast(`${o.n} reativada`);return;}
@@ -266,21 +434,23 @@ const PLTA={
 /* ---------- Criar organização em três passos (TEN-WEB-01.10 a 12, 11/11/2026) ----------
  * 1 Organização · 2 Igreja principal (país, moeda, idioma e fuso pré-preenchidos e editáveis) · 3 Administrador, com os dados mínimos para ser membro.
  * O administrador vira administrador da organização e da igreja principal e é o membro nº 0001. */
-const PLW_STEPS=['Organização','Igreja principal','Administrador'];
-const PLW_ASK=['Nome e referência regional','A primeira igreja da organização','Quem vai administrar'];
-function pltWizard(){S.plw={step:1,d:{n:'',doc:'',oco:'BR',ocur:'BRL',olang:'pt-BR',otz:'America/Sao_Paulo',cn:'',co:'BR',sub:'',cc:'',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo',cdoc:'',cph:'',cem:'',an:'',as:'',ae:'',ap:''}};plwShow();}
+const PLW_STEPS=['Organização','Igreja principal','Administradores'];
+const PLW_ASK=['Nome e referência regional','A primeira igreja da organização','Administradores da organização'];
+function pltWizard(){S.plw={step:1,d:{n:'',doc:'',oco:'BR',ocur:'BRL',olang:'pt-BR',otz:'America/Sao_Paulo',cn:'',co:'BR',sub:'',cc:'',cur:'BRL',lang:'pt-BR',tz:'America/Sao_Paulo',cdoc:'',cph:'',cem:'',adm:[{n:'',e:''}]}};plwShow();}
 function plwBody(){const w=S.plw,d=w.d;
  if(w.step===1)return fIn('n','Nome da organização',d.n,{wide:1})+fIn('doc','Documento de identidade',d.doc,{wide:1,opt:1,hint:'Texto livre: CNPJ, CUIT, RUT, EIN… o sistema não exige formato.'})+'<p class="hint wide" style="margin:0">O país da <b>organização</b> é a referência: a moeda vem dele, e o idioma e o fuso também. As igrejas novas nascem com estes dados; o país, o idioma e o fuso da igreja podem ser outros.</p>'+nxCountrySel('oco',d.oco)+nxRegionP('o',d.oco,{cur:d.ocur,lang:d.olang,tz:d.otz});
  if(w.step===2)return '<p class="hint wide" style="margin:0">Esta é a <b>igreja principal</b> da organização: não se inativa nem se exclui. País, idioma e fuso vêm da organização e podem mudar aqui; a moeda vem do país. O endereço completo e o perfil ficam para depois.</p>'+fIn('cn','Nome da igreja',d.cn,{wide:1})
   +'<label class="fld"><span class="fl">País</span><span class="selw"><select name="co">'+Object.entries(NX_COUNTRIES).map(([k,c])=>'<option value="'+k+'"'+(k===d.co?' selected':'')+'>'+c.n+'</option>').join('')+'</select>'+ic('updown',14)+'</span></label>'
   +'<label class="fld"><span class="fl">'+NX_COUNTRIES[d.co].div+'</span><span class="selw"><select name="sub">'+nxSubOpts(d.co,d.sub)+'</select>'+ic('updown',14)+'</span><span class="err"></span></label>'
   +fIn('cc','Cidade',d.cc,{wide:1})+nxRegion(d.co,d)+fIn('cph','Telefone da igreja',d.cph,{})+fIn('cem','E-mail da igreja',d.cem,{})+fIn('cdoc','Documento de identidade da igreja',d.cdoc,{wide:1,opt:1});
- return '<p class="hint wide" style="margin:0">Esta pessoa será administradora da <b>organização</b> e da <b>igreja principal</b>, e o primeiro membro (nº 0001). Os dados abaixo são o mínimo para ser membro.</p>'+fIn('an','Nome',d.an)+fIn('as','Sobrenome',d.as)+fIn('ae','E-mail',d.ae,{wide:1,hint:'Recebe o convite de primeiro acesso.'})+fIn('ap','Celular',d.ap,{wide:1,ph:'(11) 99999-9999'});}
-function plwSave(f){const d=S.plw.d;[...f.elements].forEach(el=>{if(el.name&&el.name in d)d[el.name]=String(el.value).trim();});}
+ return '<p class="hint wide" style="margin:0">Um ou mais. Cada um recebe um convite por e-mail e administra a organização e todas as igrejas dela.</p>'
+  +d.adm.map((a,i)=>'<div class="wide acx-adm">'+(d.adm.length>1?'<div class="acx-admh"><b>Administrador '+(i+1)+'</b><button type="button" class="lnk" data-acxrm="'+i+'">Remover</button></div>':'')+'<div class="fgrid acx-two">'+fIn('an'+i,'Nome',a.n,{ph:'Nome e sobrenome'})+fIn('ae'+i,'E-mail',a.e)+'</div></div>').join('')
+  +'<div class="wide"><button type="button" class="btn sec sm" id="acxAdmAdd">'+ic('plus',14,2.2)+'Adicionar outro administrador</button></div>';}
+function plwSave(f){const d=S.plw.d;[...f.elements].forEach(el=>{if(!el.name)return;const a=/^a([ne])(\d+)$/.exec(el.name);if(a){if(d.adm[+a[2]])d.adm[+a[2]][a[1]]=String(el.value).trim();return;}if(el.name in d)d[el.name]=String(el.value).trim();});}
 function plwCheck(f){const d=S.plw.d,st=S.plw.step;let first=null;const bad=(n,m)=>{const el=fBad(f,n,m);first=first||el;};
  if(st===1){if(!d.n)bad('n','Informe o nome da organização');else if(PLT_ORGS.some(x=>norm(x.n)===norm(d.n)))bad('n','Já existe uma organização com esse nome');}
  if(st===2){if(!d.cn)bad('cn','Informe o nome da igreja');if(!d.sub)bad('sub','Escolha '+NX_COUNTRIES[d.co].div.toLowerCase());if(!d.cc)bad('cc','Informe a cidade');if(!d.cph)bad('cph','Informe o telefone');if(!/^\S+@\S+\.\S+$/.test(d.cem))bad('cem',d.cem?'E-mail inválido':'Informe o e-mail');}
- if(st===3){if(!d.an)bad('an','Informe o nome');if(!d.as)bad('as','Informe o sobrenome');if(!/^\S+@\S+\.\S+$/.test(d.ae))bad('ae',d.ae?'E-mail inválido':'Informe o e-mail');if(d.ap.replace(/\D/g,'').length<10)bad('ap','Informe o celular com DDD');}
+ if(st===3)d.adm.forEach((a,i)=>{if(!a.n)bad('an'+i,'Informe o nome');if(!/^\S+@\S+\.\S+$/.test(a.e))bad('ae'+i,a.e?'E-mail inválido':'Informe o e-mail');else if(d.adm.findIndex(x=>x.e.toLowerCase()===a.e.toLowerCase())<i)bad('ae'+i,'E-mail repetido');});
  return first;}
 function plwShow(){const w=S.plw,last=w.step===3;
  const stepper='<div class="evs-steps">'+PLW_STEPS.map((t,i)=>'<button type="button" class="evs-st '+(i+1<w.step?'done':'')+' '+(i+1===w.step?'on':'')+'" '+(i+1<w.step?'data-ps="'+(i+1)+'"':i+1>w.step?'disabled':'')+'><span>'+(i+1<w.step?ic('check',11,3):i+1)+'</span><em>'+t+'</em></button>').join('<i class="evs-ln"></i>')+'</div>';
@@ -289,10 +459,11 @@ function plwShow(){const w=S.plw,last=w.step===3;
  document.querySelectorAll('[data-ps]').forEach(b=>b.addEventListener('click',()=>{plwSave(f);S.plw.step=+b.dataset.ps;plwShow();}));
  if(w.step===1)f.elements.oco.addEventListener('change',()=>{plwSave(f);const d=S.plw.d,c=NX_CFG[d.oco];d.ocur=c.cur;d.olang=c.lang;d.otz=c.tz[0][0];plwShow();});
  if(w.step===2)f.elements.co.addEventListener('change',()=>{plwSave(f);const d=S.plw.d,c=NX_CFG[d.co];d.sub='';d.cur=c.cur;d.lang=c.lang;d.tz=c.tz[0][0];plwShow();});
+ if(w.step===3){$('#acxAdmAdd').addEventListener('click',()=>{plwSave(f);S.plw.d.adm.push({n:'',e:''});plwShow();});document.querySelectorAll('[data-acxrm]').forEach(b=>b.addEventListener('click',()=>{plwSave(f);S.plw.d.adm.splice(+b.dataset.acxrm,1);plwShow();}));}
  const bk=$('#plwBack');if(bk)bk.addEventListener('click',()=>{plwSave(f);S.plw.step--;plwShow();});
  f.addEventListener('submit',e=>{e.preventDefault();plwSave(f);const bad=plwCheck(f);if(bad){bad.focus();return;}if(!last){if(S.plw.step===1){const d=S.plw.d;d.co=d.oco;d.cur=d.ocur;d.lang=d.olang;d.tz=d.otz;d.sub='';}S.plw.step++;plwShow();return;}plwDone();});
  setTimeout(()=>{const i=f.querySelector('input');if(i)i.focus();},80);}
-function plwDone(){const d=S.plw.d;PLT_ORGS.unshift({id:'o'+(PLT_ORGS.length+1),n:d.n,ch:1,sub:'Em teste',on:true,ci:0,co:d.oco,cur:d.ocur});S.pltf='ativas';S.pltq='';S.plw=null;closeDlg();render();toast('Organização '+d.n+' criada com a igreja principal · convite enviado para '+d.ae+' (demonstração)');}
+function plwDone(){const d=S.plw.d,id='o'+Date.now(),n=d.adm.length;PLT_ORGS.unshift({id,n:d.n,ch:1,sub:'Em teste',on:true,ci:0,co:d.oco,cur:d.ocur,adm:d.adm.map(a=>({n:a.n,e:a.e,st:'Convidado'}))});S.pltf='ativas';S.pltq='';S.plw=null;S.pltOrgId=id;S.pltOrgTab='adm';closeDlg();render();window.scrollTo({top:0});toast('Organização '+d.n+' criada · '+n+(n===1?' convite enviado':' convites enviados')+' (demonstração)');}
 /* ---------- Países e regiões (domínio catalogs, 11/11/2026) ----------
  * Administração do superusuário: países, regiões, fusos e moedas. Qualquer usuário autenticado lê (nunca anônimo); só o superusuário edita.
  * Cada país entrega moeda (com casas decimais), formato de moeda e de data, idioma, fuso e código de telefone. Nada se exclui: só se inativa.
@@ -643,60 +814,27 @@ const CPA={
 };
 
 const admRe=()=>{const y=window.scrollY;render();window.scrollTo(0,y);};
-const mxRe=()=>{const y=window.scrollY;const w=$('.mx-c');if(w){const t=document.createElement('div');t.innerHTML=matrixTab();w.replaceWith(t.querySelector('.mx-c'));}window.scrollTo(0,y);};
 function admAfter(){
  if(/^org-/.test(S.active)&&S.chp)chpAfter();
  const uq=$('#uq');if(uq)uq.addEventListener('input',e=>{S.uq=e.target.value;const p=e.target.selectionStart;render();const n=$('#uq');n.focus();n.setSelectionRange(p,p);});
  $$('[id^="flagPilotQ-"]').forEach(inp=>inp.addEventListener('input',e=>{const i=e.target.dataset.fi;S.flagPilotQ=S.flagPilotQ||{};S.flagPilotQ[i]=e.target.value;const p=e.target.selectionStart;render();const n=$('#flagPilotQ-'+i);if(n){n.focus();n.setSelectionRange(p,p);}}));
  const aq=$('#aq');if(aq)aq.addEventListener('input',e=>{S.aq=e.target.value;const p=e.target.selectionStart;$('#abody').innerHTML=aLog();admAfter();const n=$('#aq');n.focus();n.setSelectionRange(p,p);});
  const aaq=$('#aaq');if(aaq)aaq.addEventListener('input',e=>{S.aaq=e.target.value;const p=e.target.selectionStart;$('#abody').innerHTML=aAccess();admAfter();const n=$('#aaq');n.focus();n.setSelectionRange(p,p);});
- $$('.pmc input').forEach(i=>i.addEventListener('change',()=>{const u=uById(S.user),a=i.dataset.area,x=i.dataset.act;let p=u.perm[a];
-  if(i.checked){if(!p.includes(x))p.push(x);if(x!=='Ver'&&!p.includes('Ver'))p.push('Ver');}else{p=p.filter(v=>v!==x);if(x==='Ver')p=[];}u.perm[a]=ACTS.filter(v=>p.includes(v));
-  const row=i.closest('.pmr');row.querySelectorAll('input').forEach(c=>c.checked=u.perm[a].includes(c.dataset.act));row.classList.toggle('none',!u.perm[a].length);
-  const s=$('#psaved');s.innerHTML=`${ic('check',13,2.4)} Salvo`;s.style.color='var(--st-int)';clearTimeout(window._ps);window._ps=setTimeout(()=>{s.textContent='Toque para ligar ou desligar';s.style.color='';},1500);
-  LOG.unshift({u:'Rafael Pereira',a:'Alterou',e:'Permissões de',x:u.n,det:`${a}: ${u.perm[a].join(', ')||'sem acesso'}`,d:'2026-09-30',t:new Date().toTimeString().slice(0,5)});}));
 }
 const AA={
- uOpen:v=>{S.user=v;render();window.scrollTo({top:0});},
+ uOpen:v=>{S.user=v;S.idUserTab='acessos';render();window.scrollTo({top:0});},
+ acxTab:v=>{S.acxTab=v;admRe();},acxSub:v=>{S.acxSub=v||null;render();window.scrollTo({top:0});},
+ uInvite:()=>acxGrantForm(null,acxIsOrg()?'org':acxGid()),
+ acxEdit:v=>{const [uid,scope]=v.split('|');acxGrantForm(uid,scope);},
+ acxDelExtra:v=>{const [uid,scope,m]=v.split('|'),u=uById(uid),g=scope==='org'?u.org:u.ch[scope];delete g.extra[m];idRecord(u.n,'Módulo avulso retirado',m);admRe();toast(m+' retirado');},
+ acxRoleNew:()=>acxRoleForm(null),acxRoleEdit:v=>{if(v!==ACX_ADM)acxRoleForm(v);},
+ acxRoleDel:v=>{if(v===ACX_ADM||acxRolePeople(v).length)return;confirmDel({title:`Excluir o papel ${v}?`,body:'Ninguém usa este papel. Ele sai de todas as igrejas.',label:'Excluir papel',onConfirm:()=>{delete ROLES[v];delete RPERM[v];admRe();toast('Papel excluído');}});},
+ uDel:()=>{closePops();const u=uById(S.user),org=acxIsOrg(),gid=acxGid(),ch=CHURCHES[S.church].n;
+  if(org&&acxLastAdmin(u)){toast('É o último administrador: adicione outro antes');return;}
+  confirmDel({title:`Remover o acesso de ${u.n.split(' ')[0]}?`,body:org?(Object.keys(u.ch).length?'Sai o acesso dado pela organização. O que foi dado em igrejas específicas continua.':'A pessoa deixa de entrar no painel de todas as igrejas. Continua como membro.'):`Sai o acesso em ${ch}.${u.org?' O que vem da organização continua.':' A pessoa continua como membro.'}`,label:'Remover acesso',why:'Ex.: a pessoa deixou a função na igreja',onConfirm:why=>{if(org)u.org=null;else delete u.ch[gid];if(!u.org&&!Object.keys(u.ch).length){u.revoked=true;u.active=false;}idRecord(u.n,'Acesso removido',(org?'Organização':ch)+' · Motivo: '+why);S.user=null;admRe();toast('Acesso removido');}});},
  uBack:()=>{S.user=null;render();},
  uMenu:()=>{const p=$('#uPop');closePops(p);p.classList.toggle('open');},
- uPhoto:()=>toast('Envio de foto: em breve no protótipo'),
- uReset:(v,b)=>busy(b,900,'Link enviado',()=>toast(`Link de redefinição enviado para ${uById(S.user).e}`)),
- uChurch:()=>{const u=uById(S.user);openDlg(`${dlgHead('Trocar de igreja','As permissões mostradas passam a ser as desta igreja.')}<div class="pick">${u.igs.map(g=>`<label class="pk"><span class="dot" style="width:32px;height:32px;border-radius:10px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;flex:none">${ic('church',15)}</span><span><b>${esc(gById(g).n)}</b><small>${g===u.cur?'Atual':'Tem acesso'}</small></span><input type="radio" name="ig" value="${g}" ${g===u.cur?'checked':''}></label>`).join('')}</div><div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="uDoChurch">Trocar</button></div>`,'sm');},
- uDoChurch:()=>{const u=uById(S.user),g=$('input[name=ig]:checked').value;closeDlg();if(g===u.cur)return;u.cur=g;render();toast(`Agora vendo ${gById(g).n}`);},
- uRole:()=>{closePops();const u=uById(S.user);openDlg(`${dlgHead('Alterar papel',esc(u.n))}<div class="vis">${Object.keys(ROLES).map(r=>`<label><input type="radio" name="rl" value="${r}" ${u.role===r?'checked':''}><span><b>${r}</b><small>${{Administrador:'Acesso total a todas as áreas e igrejas.',Pastor:'Cuidado pastoral, membros e comunidade.',Líder:'Casas, ministérios e escalas sob sua liderança.',Secretaria:'Cadastros, integração e eventos.',Voluntário:'Só o que for liberado por área.'}[r]}</small></span></label>`).join('')}</div><div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="uDoRole">Salvar</button></div>`,'sm');},
- uDoRole:()=>{const u=uById(S.user),r=$('input[name=rl]:checked').value;closeDlg();if(r===u.role)return;const old=u.role;u.role=r;if(r==='Administrador')u.perm=JSON.parse(JSON.stringify(ALL));render();toast(`${u.n.split(' ')[0]} agora é ${r}`,()=>{u.role=old;render();});},
- uSusp:()=>{closePops();const u=uById(S.user);if(!u.active){u.active=true;render();toast('Acesso reativado');return;}confirmDel({title:`Suspender o acesso de ${u.n.split(' ')[0]}?`,body:'A pessoa sai do painel na hora e não consegue entrar até você reativar. Permissões e histórico ficam guardados.',label:'Suspender acesso',onConfirm:()=>{u.active=false;render();toast('Acesso suspenso');}});},
- uDel:()=>{closePops();const u=uById(S.user);confirmDel({title:`Remover ${u.n} do painel?`,body:'O acesso e todas as permissões são apagados. O cadastro de membro e o histórico de auditoria continuam.',label:'Remover usuário',typed:u.n.split(' ')[0],onConfirm:()=>{USERS.splice(USERS.indexOf(u),1);S.user=null;render();toast(`${u.n} removido(a) do painel`);}});},
- uInvite:()=>{const cands=[...new Map(MEMBERS.filter(m=>m.tit&&m.e&&!USERS.some(u=>u.e===m.e)).map(m=>[m.n,m])).values()];
-  openDlg(`${dlgHead('Adicionar usuário','Precisa ser um membro cadastrado. Ele recebe um e-mail para criar a senha.')}<form class="fgrid one" id="uiF" novalidate>
-   <div class="fld"><span class="fl">Membro</span><label class="sbox" style="height:40px">${ic('search',15)}<input id="uiQ" placeholder="Buscar membro" autocomplete="off"></label><div class="pick ui-pick" id="uiP"></div><span class="err"></span></div>
-   <label class="fld"><span class="fl">E-mail</span><span class="cm-pre">${ic('mail',14)}<input name="e" readonly placeholder="Escolha um membro" tabindex="-1"></span><span class="hint">Vem do cadastro do membro — para mudar, edite em Membros.</span></label>
-   <div class="fld"><span class="fl">Role</span><div class="ui-roles">${Object.keys(ROLES).map((r,i)=>`<label><input type="radio" name="role" value="${r}" ${r==='Voluntário'?'checked':''}><span style="--c:var(--${ROLES[r][0]})"><i></i><b>${r}</b><small>${MODS.filter(m=>RPERM[r]&&RPERM[r][m].length).length} módulos</small></span></label>`).join('')}</div></div>
-   <div class="fld"><span class="fl">Igrejas da rede</span><div class="ui-chs">${CHURCHES.map((c,i)=>`<label><input type="checkbox" name="ig" value="g${i+1}" ${!i?'checked':''}><span>${chTile(c,28)}<b>${esc(c.n)}</b><i class="cb">${ic('check',11,3)}</i></span></label>`).join('')}</div><span class="err"></span></div>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="uiOk" disabled>Adicionar</button></div></form>`,'lg');
-  const f=$('#uiF');let sel=null;const draw=q=>{q=norm(q||'');$('#uiP').innerHTML=cands.filter(m=>norm(m.n).includes(q)).slice(0,5).map(m=>`<label class="pk ${sel===m?'on':''}">${mav(m)}<span><b>${esc(m.n)}</b><small>${esc(m.e)}</small></span><input type="radio" name="pm" value="${m.id}" ${sel===m?'checked':''}></label>`).join('')||'<p class="who" style="padding:10px">Nenhum membro encontrado.</p>';};draw();
-  $('#uiQ').addEventListener('input',e=>draw(e.target.value));
-  $('#uiP').addEventListener('change',e=>{sel=MEMBERS.find(m=>m.id===e.target.value);f.e.value=sel.e;$('#uiOk').disabled=false;$$('#uiP .pk').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));});
-  f.addEventListener('submit',e=>{e.preventDefault();if(!sel)return;const igs=[...f.querySelectorAll('[name=ig]:checked')].map(x=>x.value);if(!igs.length){const fl=$('.ui-chs').closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent='Escolha ao menos uma igreja';return;}
-   $('#uiOk').classList.add('busy');setTimeout(()=>{const r=f.querySelector('[name=role]:checked').value;USERS.push(U(sel.n,sel.e,r,igs,r==='Administrador'?JSON.parse(JSON.stringify(ALL)):PM({}),'convite enviado',sel.tone||'menta'));closeDlg();S.utab='users';render();toast(`${sel.n.split(' ')[0]} adicionado · convite enviado para ${sel.e}`);},800);});},
  fnRm:v=>fnRemover(v),fnRev:v=>fnRevogar(v),
- uTab:v=>{if(S.utab==='matrix'&&S.mxDraft&&JSON.stringify(S.mxDraft)!==JSON.stringify(RPERM[S.mxRole])&&v!=='matrix'){confirmDel({title:'Descartar alterações?',body:`As mudanças na role ${esc(S.mxRole)} não foram salvas.`,label:'Descartar',onConfirm:()=>{S.mxDraft=null;S.utab=v;admRe();}});return;}S.utab=v;admRe();},
- scSet:v=>{const [id,p]=v.split('|'),x=SCOPES.find(z=>z.id===id);if(x.perm===p)return;const old=x.perm;x.perm=p;admRe();toast(`${x.who.split(' ')[0]}: ${p} em ${x.area}`,()=>{x.perm=old;admRe();});},
- scDel:v=>{const x=SCOPES.find(z=>z.id===v);confirmDel({title:'Remover este acesso?',body:`${esc(x.who)} deixa de ver ${esc(x.area)}.`,label:'Remover',onConfirm:()=>{const i=SCOPES.indexOf(x);SCOPES.splice(i,1);admRe();toast('Acesso removido',()=>{SCOPES.splice(i,0,x);admRe();});}});},
- scNew:v=>{const ppl=[...new Set(MEMBERS.filter(m=>m.tit).map(m=>m.n))].sort();openDlg(`${dlgHead('Adicionar acesso','A pessoa só vê a área escolhida.')}<form id="scF" class="fgrid one" novalidate>
-   <div class="fld"><span class="fl">Área</span><div class="sc-ap">${SAREAS.map(a=>`<label><input type="radio" name="a" value="${esc(a[0])}" ${a[0]===(v||SAREAS[0][0])?'checked':''}><span>${ic(a[1],15)}${esc(a[0])}</span></label>`).join('')}</div></div>
-   <label class="fld"><span class="fl">Pessoa</span><span class="selw"><select name="w"><option value="">Escolha…</option>${ppl.map(n=>`<option>${esc(n)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="err"></span></label>
-   <div class="fld"><span class="fl">Nível nesta área</span><div class="sc-lv">${Object.entries(SPERM).map(([k,x],i)=>`<label><input type="radio" name="p" value="${k}" ${i?'':'checked'}><span style="--c:${x[2]};--b:${x[3]}"><i>${ic(x[1],15)}</i><b>${k}</b><small>${x[0]}</small></span></label>`).join('')}</div></div>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit" id="scOk" disabled>Adicionar acesso</button></div></form>`);
-  const f=$('#scF'),ok=$('#scOk');const chk=()=>{const a=f.querySelector('[name=a]:checked').value,w=f.w.value,dup=w&&SCOPES.some(x=>x.area===a&&x.who===w);f.w.closest('.fld').classList.toggle('bad',!!dup);f.w.closest('.fld').querySelector('.err').textContent=dup?'Essa pessoa já tem acesso a essa área':'';ok.disabled=!w||dup;};f.addEventListener('change',chk);chk();
-  f.addEventListener('submit',e=>{e.preventDefault();if(ok.disabled)return;ok.classList.add('busy');setTimeout(()=>{const x=SC(f.querySelector('[name=a]:checked').value,f.w.value,f.querySelector('[name=p]:checked').value);SCOPES.push(x);closeDlg();admRe();setTimeout(()=>{const el=document.getElementById(x.id);el&&el.classList.add('sc-new');},30);toast(`${x.who.split(' ')[0]} agora acessa ${x.area}`);},600);});},
- mxRole:v=>{const go=()=>{S.mxRole=v;S.mxDraft=null;admRe();};if(S.mxDraft&&JSON.stringify(S.mxDraft)!==JSON.stringify(RPERM[S.mxRole])){confirmDel({title:'Descartar alterações?',body:`As mudanças na role ${esc(S.mxRole)} não foram salvas.`,label:'Descartar',onConfirm:go});return;}go();},
- mxLvl:v=>{const [m,n]=v.split('|');S.mxDraft[m]=mxLvlSet(n);mxRe();},
- mxPre:v=>{const d=S.mxDraft;MODS.forEach(m=>d[m]=v==='all'?[...ACTS]:v==='ver'?['Ver']:[]);mxRe();},
- mxCancel:()=>{S.mxDraft=null;admRe();toast('Alterações descartadas');},
- mxSave:(v,b)=>busy(b,800,'Salvo',()=>{RPERM[S.mxRole]=JSON.parse(JSON.stringify(S.mxDraft));setTimeout(()=>{S.mxDraft=null;admRe();},950);toast(`Permissões de ${S.mxRole} salvas · ${USERS.filter(u=>u.role===S.mxRole).length} usuário(s) afetado(s)`);}),
- mxNew:()=>simpleDlg('Nova role','Nome da role','Ex.: Tesoureiro',v=>{if(ROLES[v]){toast('Essa role já existe');return;}ROLES[v]=['st-sol'];RPERM[v]=rp({});S.mxRole=v;S.mxDraft=null;admRe();toast(`Role ${v} criada — escolha o nível de cada módulo`);}),
  nMenu:v=>{const p=$('#nPop-'+v);closePops(p);p.classList.toggle('open');},
  nAdd:()=>simpleDlg('Nova rede','Nome da rede','Ex.: Rede Alva Litoral',v=>{if(NETS.some(n=>norm(n.n)===norm(v))){toast('Já existe uma rede com esse nome');return;}NETS.push({id:'n'+Date.now(),n:v,glob:['u1']});render();toast(`${v} criada`);}),
  nDel:v=>{closePops();const n=NETS.find(x=>x.id===v),gs=IGREJAS.filter(g=>g.rede===v);confirmDel({title:`Excluir ${n.n}?`,body:`${gs.length?`${gs.map(g=>g.n).join(', ')} fica${gs.length>1?'m':''} sem rede. `:''}Os ${n.glob.length} acessos globais desta rede são removidos. As igrejas e os dados não são apagados.`,label:'Excluir rede',typed:gs.length?n.n:null,onConfirm:()=>{NETS.splice(NETS.indexOf(n),1);gs.forEach(g=>g.rede='');render();toast(`${n.n} excluída`);}});},

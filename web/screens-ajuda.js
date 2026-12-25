@@ -95,9 +95,9 @@ const AJ=[
   ['Por que o telefone e o e-mail não aparecem?','Dados pessoais vêm desmarcados e com cadeado. Ligue só o que precisa em Colunas.','dados pessoais colunas telefone email privacidade'],
   ['Qual a diferença entre Relatórios e Análises?','Relatórios são listas (com busca, filtros e exportação). Análises são números e gráficos, como DRE, fluxo de caixa, perfil dos membros e entradas e saídas, e ficam no próprio módulo.','relatórios análises diferença dre gráfico']]},
  {id:'admin',n:'Administração',ic:'shield',go:'usuarios',lede:'Usuários, permissões, recursos e auditoria.',f:[
-  ['Como dou acesso a alguém?','Em Administração › Usuários e permissões, convide a pessoa e escolha o papel, ou conceda acesso por área. O papel define um nível por módulo: Nenhum, Ver, Editar ou Administrar.','usuário permissão papel acesso convidar'],
+  ['Como dou acesso a alguém?','Em Administração › Usuários, escolha o membro, o papel e o nível (Ver, Editar ou Admin). O papel diz quais módulos; os papéis são criados pela organização.','usuário permissão papel acesso convidar'],
   ['Onde vejo quem fez o quê?','Em Administração › Auditoria e LGPD, com o autor, a ação e o momento. Consultas e exportações sensíveis também aparecem ali.','auditoria log lgpd quem fez'],
-  ['O acesso concedido por um mandato aparece onde?','Em Acessos por área, marcado como “via mandato”. Ele sai sozinho quando o mandato termina.','mandato acesso via mandato área']]}
+  ['Cargo ou mandato dá acesso ao painel?','Não. O acesso vem do papel em Administração › Usuários.','mandato acesso cargo']]}
 ];
 const AJ_TOP=[['integ',3],['agenda',1],['sec',0],['fin',1]]; /* perguntas mais procuradas: [módulo, posição] */
 
@@ -226,9 +226,9 @@ const AJ_GUIDE={
   ['Clique em **Gerar PDF** ou **Exportar CSV**.','rel-gerar','Os botões de exportação, no alto do relatório.']],
   warn:'Só quem tem Editar ou Administrar no módulo exporta. Toda exportação fica na auditoria.'},
  'admin|Como dou acesso a alguém?':{steps:[
-  ['Abra **Administração › Usuários e permissões** e clique em **Adicionar usuário**.'],
-  ['Digite ao menos 3 letras para **Buscar membro** e selecione a pessoa.','admin-usuario'],
-  ['Escolha o **Papel**: Administrador, Pastor, Líder, Secretaria ou Voluntário.'],
+  ['Abra **Administração › Usuários** e clique em **Adicionar usuário**.'],
+  ['Escolha o membro, o **Papel** e o **Nível** (Ver, Editar ou Admin).'],
+  ['Confira a lista de módulos; ajuste um nível ou acrescente um módulo, se precisar.'],
   ['Clique em **Adicionar usuário**.']]}
 };
 /* guias de perguntas que ainda não existiam na lista */

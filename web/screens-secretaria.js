@@ -37,7 +37,7 @@ Object.assign(S,{sxSit:'todas',sxAto:'todos',sxDocT:'emitidos',sxArq:'todas',sxA
  NAV.find(x=>x[0]==='Geral')[1].find(n=>n[0]==='cuidado')[3].push(['disciplina','Disciplina']);
  SAREAS.push(['Secretaria','file']);
  ['Secretaria','Disciplina'].forEach(k=>MODS.push(k));
- Object.keys(RPERM).forEach(r=>{RPERM[r].Secretaria=r==='Administrador'||r==='Secretaria'?ACTS.slice():r==='Pastor'?['Ver','Editar']:[];RPERM[r].Disciplina=r==='Administrador'?ACTS.slice():[];});
+ Object.keys(RPERM).forEach(r=>{RPERM[r].Secretaria=r==='Administrador'||r==='Apoio administrativo'?ACTS.slice():r==='Pastor'?['Ver','Editar']:[];RPERM[r].Disciplina=r==='Administrador'?ACTS.slice():[];});
 })();
 
 /* ---------- situação do membro ---------- */
@@ -460,7 +460,6 @@ function sxRevoke(x){sxMandScopes(x).forEach(s=>SCOPES.splice(SCOPES.indexOf(s),
  if(x.role){const u=USERS.find(y=>y.n===x.pessoa);if(u&&u.role===x.role){if(!ROLES['Sem papel'])Object.defineProperty(ROLES,'Sem papel',{value:['st-sol']});u.role='Sem papel';}x.role='';}}
 SX_MAND.forEach(x=>{if(x.sc==='+'){x.sc='';sxGrant(x);}});
 function sxEndMands(m){SX_MAND.filter(x=>x.pessoa===m.n&&sxMandSt(x)!=='encerrado').forEach(x=>{sxRevoke(x);x.fim=x.ini>SX_TODAY?x.ini:SX_TODAY;x.enc=1;sxLog('Encerrou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa,'Encerrado pela situação do membro');});sxRevokeDocs(m);}
-{const _s=scopeTab;scopeTab=o=>{let h=_s(o);SCOPES.filter(x=>x.via).forEach(x=>{const md=SX_MAND.find(y=>y.id===x.mid);h=h.replace(new RegExp('(id="'+x.id+'">[\\s\\S]*?<b>[^<]*</b><span>)([^<]*)(</span>)'),(a,p,t,s)=>p+t+' · via mandato'+(md?' de '+sxCargo(md.cg).n:'')+s);});return h;};}
 function secCargos(){
  const t=S.sxCg,vig=SX_MAND.filter(x=>sxMandSt(x)==='vigente'),soon=vig.filter(x=>x.fim&&sxDays(SX_TODAY,x.fim)<=90);
  const l=SX_MAND.slice().filter(x=>S.sxMdF==='todos'||sxMandSt(x)!=='encerrado').sort((a,b)=>((sxMandSt(a)==='encerrado')-(sxMandSt(b)==='encerrado'))||((a.fim||'9')<(b.fim||'9')?-1:1));
