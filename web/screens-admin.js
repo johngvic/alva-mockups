@@ -76,9 +76,9 @@ const USERS=[
  U('Marcos Souza','marcos@alvaigreja.com.br',acxG('Pastor','Editar'),{},'ontem','salvia'),
  U('Juliana Prado','juliana@alvaigreja.com.br',null,{g1:acxG('Recepção','Ver')},'há 3 dias','lima'),
  U('Helena Duarte','helena@alvaigreja.com.br',acxG('Tesoureiro','Admin'),{},'há 5 h','menta'),
- U('Ana Lima','ana.lima@alvaigreja.com.br',null,{g1:acxG('Pastor','Editar',{Membros:'Admin'},{Financeiro:'Ver'}),g2:acxG('Recepção','Editar')},'há 2 h','rosado'),
+ U('Ana Lima','ana.lima@alvaigreja.com.br',null,{g1:acxG('Pastor','Editar',{Membros:'Admin'},{Financeiro:'Ver'})},'há 2 h','rosado'),
  U('Lucas Teixeira','lucas@alvaigreja.com.br',null,{g1:acxG('Cantina e loja','Editar',{Almoxarifado:'Admin'})},'há 1 dia','ceu'),
- U('Diego Martins','diego@alvaigreja.com.br',null,{g1:acxG('Comunicação','Editar'),g3:acxG('Pastor','Admin')},'há 2 dias','menta'),
+ U('Diego Martins','diego@alvaigreja.com.br',null,{g1:acxG('Comunicação','Editar')},'há 2 dias','menta'),
  U('Bruno Carvalho','bruno@alvaigreja.com.br',null,{g1:acxG('Apoio administrativo','Editar')},'convite enviado','salvia'),
 ];
 const acxLive=()=>USERS.filter(u=>!u.revoked);
@@ -253,7 +253,7 @@ function acxAccessTab(u){const org=acxIsOrg(),gid=acxGid(),local=org?u.org:u.ch[
  const none=(t,d,b)=>`<section class="card pc acx-card"><h2>${t}</h2><p class="who">${d}</p><button class="btn sec" data-a="acxEdit" data-v="${u.id}|${org?'org':gid}">${ic('plus',14,2.2)}${b}</button></section>`;
  if(org){const chs=Object.entries(u.ch);
   return `${local?acxCard(u,'Em todas as igrejas','Dado pela organização. Vale onde o módulo estiver habilitado.',local,'org',true):none('Sem acesso pela organização','Para valer em todas as igrejas, adicione aqui.','Dar acesso na organização')}
-  ${chs.length?`<section class="card pc acx-card"><div class="sh"><h2>Só em igrejas específicas</h2></div><p class="who">Muda dentro de cada igreja.</p><div class="acx-lines">${chs.map(([id,x])=>`<div class="acx-line"><span class="acx-mod"><b>${esc(acxChName(id))}</b><small>${acxLines(x).length} módulos</small></span><span class="acx-tags">${acxRoleTag(x)}</span></div>`).join('')}</div></section>`:''}
+  ${chs.length?`<section class="card pc acx-card"><div class="sh"><h2>Na igreja em que é membro</h2></div><p class="who">Muda dentro da igreja.</p><div class="acx-lines">${chs.map(([id,x])=>`<div class="acx-line"><span class="acx-mod"><b>${esc(acxChName(id))}</b><small>${acxLines(x).length} módulos</small></span><span class="acx-tags">${acxRoleTag(x)}</span></div>`).join('')}</div></section>`:''}
   ${acxFuncCard(u)}`;}
  return `${local?acxCard(u,'Nesta igreja',`Vale só em ${esc(CHURCHES[S.church].n)}.`,local,gid,true):u.org&&u.org.role===ACX_ADM?'':u.org?none('Sem ajuste nesta igreja','O acesso vem da organização. Se precisar de algo a mais só aqui, adicione.','Dar acesso nesta igreja'):none('Sem acesso nesta igreja','Esta pessoa não entra no painel desta igreja.','Dar acesso nesta igreja')}
  ${u.org?acxCard(u,'Da organização',`Vale em todas as igrejas; muda na organização.${local?' Onde repetir, vale o maior nível.':''}`,u.org,gid,false,true):''}
@@ -304,7 +304,7 @@ const fnRevogado=n=>!!(S.fnRevoked&&S.fnRevoked.has(n))||USERS.some(u=>u.n===n&&
 const fnProtegido=n=>n===ME_NAME||USERS.some(u=>u.n===n&&idProtected(u.role));
 function acxRevogarAqui(u){const org=acxIsOrg(),gid=acxGid(),ch=CHURCHES[S.church].n;
   if(org&&acxLastAdmin(u)){toast('É o último administrador: adicione outro antes');return;}
-  confirmDel({title:`Revogar o acesso de ${u.n.split(' ')[0]}?`,body:org?(Object.keys(u.ch).length?'Sai o acesso dado pela organização. O que foi dado em igrejas específicas continua.':'A pessoa deixa de entrar no painel de todas as igrejas. Continua como membro.'):`Sai o acesso em ${ch}.${u.org?' O que vem da organização continua.':' A pessoa continua como membro.'}`,label:'Revogar acesso',why:'Ex.: a pessoa deixou a função na igreja',onConfirm:why=>{if(org)u.org=null;else delete u.ch[gid];if(!u.org&&!Object.keys(u.ch).length){u.revoked=true;u.active=false;}idRecord(u.n,'Acesso revogado',(org?'Organização':ch)+' · Motivo: '+why);S.user=null;admRe();toast('Acesso revogado');}});}
+  confirmDel({title:`Revogar o acesso de ${u.n.split(' ')[0]}?`,body:org?(Object.keys(u.ch).length?'Sai o acesso dado pela organização. O que foi dado na igreja em que é membro continua.':'A pessoa deixa de entrar no painel de todas as igrejas. Continua como membro.'):`Sai o acesso em ${ch}.${u.org?' O que vem da organização continua.':' A pessoa continua como membro.'}`,label:'Revogar acesso',why:'Ex.: a pessoa deixou a função na igreja',onConfirm:why=>{if(org)u.org=null;else delete u.ch[gid];if(!u.org&&!Object.keys(u.ch).length){u.revoked=true;u.active=false;}idRecord(u.n,'Acesso revogado',(org?'Organização':ch)+' · Motivo: '+why);S.user=null;admRe();toast('Acesso revogado');}});}
 function funcTab(){const l=funcRows();return `<p class="fi-note">${ic('info',15)}<span><b>Remover</b> tira a função só naquela unidade. <b>Revogar acesso</b> tira o acesso da pessoa ao painel; o nome continua nas fichas. A função nasce onde a pessoa é designada e não dá acesso ao módulo, com uma exceção: o líder do ministério responsável por um grupo de vendas é Admin daquele módulo.</span></p>
  <section class="card mtab acx-list">${l.map((x,i)=>{const rv=fnRevogado(x.n);return `<div class="acx-frow"><span class="acx-mod"><b>${esc(x.n)}</b><small>${x.f} · ${esc(x.o)}${rv?' · acesso revogado':''}</small></span><span class="acx-fa"><button class="btn sec sm" data-a="fnRm" data-v="${i}">Remover</button>${rv||fnProtegido(x.n)?'':`<button class="btn sec sm" data-a="fnRev" data-v="${i}">Revogar acesso</button>`}</span></div>`;}).join('')}<div class="tfoot"><span>${l.length} funções</span></div></section>`;}
 function fnRemover(i){const x=funcRows()[+i];if(!x)return;

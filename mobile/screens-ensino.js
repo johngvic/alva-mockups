@@ -46,8 +46,11 @@ ensMeus.find(x=>x.id==='x1').certMods=['Módulo I'];
 const ENS_ST={tr:['warn','Trancada'],tf:['warn','Transferida'],ca:['warn','Cancelada']};
 const ensReemb='Cancelando até 7 dias antes do primeiro encontro, volta 100%. Depois disso e até o segundo encontro, 50%. Passado o segundo encontro, não há devolução.';
 const ensPrecoDe=m=>(ensTurmas.find(t=>'m-'+t.id===m.id)||{preco:m.id==='x3'?600:1000}).preco;
-/* quanto volta se eu cancelar agora: só quem pagou; antes do primeiro encontro volta tudo */
-const ensVolta=m=>!m.pago?0:!m.done&&m.pres==null?ensPrecoDe(m):0;
+/* quanto volta se eu cancelar agora: só quem pagou */
+const ensTevePres=m=>!!m.done||m.pres!=null;
+/* sem presença, o arrependimento (100%); com presença, a política da turma: 50% até o segundo encontro, depois nada */
+const ensPct=m=>!ensTevePres(m)?100:m.done||(m.enc||[]).filter(e=>e.q==='p').length>=2?0:50;
+const ensVolta=m=>!m.pago?0:ensPrecoDe(m)*ensPct(m)/100;
 S.ens={t:'manha',m:'x1',who:['me'],vc:'',vcTxt:'',ult:null,prova:'p3',resp:{}};
 const ensTurmaOf=()=>ensTurmas.find(x=>x.id===S.ens.t)||ensTurmas[0];
 const ensMeuOf=()=>ensMeus.find(x=>x.id===S.ens.m)||ensMeus[0];
@@ -214,7 +217,7 @@ Object.assign(A,{
   S.screen='ensConfirma';$('#overlay').innerHTML='';render();},
  ensIrMeus:()=>{go('ensino');},
  ensPag:()=>{go('ensPag');},
- ensCancelar:id=>{const m=ensMeus.find(x=>x.id===id),v=ensVolta(m);vsConfirm('Cancelar a matrícula?',(v?'Volta '+brl(v)+' pelo mesmo meio de pagamento.':m.pago?'Pelo prazo do reembolso, não há devolução.':'Nada foi pago: a cobrança é cancelada.')+' O acesso ao material sai e a vaga volta a ficar livre.','Cancelar matrícula',()=>{m.st='ca';m.saiu=ensHoje;if(v)m.reemb=v;closeSheet().then(()=>{softRender();toast('info','Matrícula cancelada',v?'Devolução de '+brl(v)+' solicitada.':m.t);});});},
+ ensCancelar:id=>{const m=ensMeus.find(x=>x.id===id),v=ensVolta(m);vsConfirm('Cancelar a matrícula?',(m.pago&&ensTevePres(m)?'Você já teve presença em aula: vale a política de reembolso da turma ('+ensPct(m)+'%). ':'')+(v?'Volta '+brl(v)+' pelo mesmo meio de pagamento.':m.pago?'Não há devolução.':'Nada foi pago: a cobrança é cancelada.')+' O acesso ao material sai e a vaga volta a ficar livre.','Cancelar matrícula',()=>{m.st='ca';m.saiu=ensHoje;if(v)m.reemb=v;closeSheet().then(()=>{softRender();toast('info','Matrícula cancelada',v?'Devolução de '+brl(v)+' solicitada.':m.t);});});},
  ensFila:v=>{S.ens.t=v;toast('info','Fila de espera','Você será avisado se abrir uma vaga na turma.');},
  ensMeu:v=>{S.ens.m=v;go('ensMeu');},
  ensConteudo:()=>{A.openCourse('fund');},
