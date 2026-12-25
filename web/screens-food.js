@@ -53,7 +53,6 @@ function foodRefundDlg(id){const s=FOOD_SALES.find(x=>x.id===id);if(!s||!foodRef
   s.refund={d,method:f.forma.value,note:f.obs.value.trim(),by:'Rafael Pereira'};
   const x=typeof FESTORNOS!=='undefined'&&s.fes?FESTORNOS.find(z=>z.id===s.fes):null;if(x&&x.st!=='ok'){Object.assign(x,{st:'ok',dv:d,df:f.forma.value,obs:s.refund.note,auto:false});fesSaida(x);}
   closeDlg();render();toast('Venda marcada como devolvida');});}
-Object.assign(A,{foodRefund:v=>foodRefundDlg(v)});
 function foodSeedItems(k,si){const st=FOOD_STORES[k];st.items.forEach((it,i)=>{if(i<4){it.totem=true;it.totemCode='TT-'+(si+1)+String(i+1).padStart(2,'0');}});if(st.items[2])st.items[2].stock=-2;}
 FOOD_SALES.forEach((s,i)=>{if(s.method!=='Dinheiro'&&i%2===0)s.totemNo='T-'+String(2000+i);});
 Object.keys(FOOD_STORES).forEach((k,si)=>foodSeedItems(k,si));
