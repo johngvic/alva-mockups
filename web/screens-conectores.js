@@ -47,9 +47,9 @@ const CN_PAR=[
  cnP('churchClosure.settleMinutes','Espera mínima antes de desligar as conexões de uma igreja encerrada','Dá tempo de os avisos dos estornos chegarem.','minutos',5,1440,60),
  cnP('churchClosure.giveUpDays','Teto de espera do fechamento dos pagamentos de uma igreja encerrada','Passando disso, a Plataforma decide à mão.','dias',1,60,7)];
 /* vínculos com falha (CNX-WEB-02): o envio ao provedor esgotou as tentativas; Reprocessar devolve o vínculo à fila (CNX-API-31) */
-const CN_FAIL=[{id:'f1',mod:'Cafeteria',item:'Cappuccino 300 ml',n:5,err:'O provedor não respondeu no prazo',next:'Hoje, 10:40'},
-  {id:'f2',mod:'Loja',item:'Camiseta Alva · M',n:3,err:'Categoria do produto não existe no provedor',next:'Hoje, 11:05'},
-  {id:'f3',mod:'Restaurante',item:'Prato do dia',n:4,err:'Credencial recusada pelo provedor',next:'Hoje, 11:20'}];
+const CN_FAIL=[{id:'f1',d:'2026-10-01',mod:'Cafeteria',item:'Cappuccino 300 ml',n:5,err:'O provedor não respondeu no prazo',next:'Hoje, 10:40'},
+  {id:'f2',d:'2026-10-01',mod:'Loja',item:'Camiseta Alva · M',n:3,err:'Categoria do produto não existe no provedor',next:'Hoje, 11:05'},
+  {id:'f3',d:'2026-09-30',mod:'Restaurante',item:'Prato do dia',n:4,err:'Credencial recusada pelo provedor',next:'Hoje, 11:20'}];
 A.cnReproc=v=>{const i=CN_FAIL.findIndex(x=>x.id===v),x=CN_FAIL[i];if(!x)return;CN_FAIL.splice(i,1);cmRe();toast(`${x.item} voltou para a fila de envio`);};
 /* formulário de credencial: ambiente, tipo e os campos do tipo */
 const cnFields=kind=>{const I=(n,l,t,ph)=>`<label class="fld ${['cc','basic','hdr'].includes(kind)?'half':''}"><span class="fl">${l}</span><input name="${n}" type="${t||'text'}" placeholder="${ph||''}" autocomplete="off"><span class="err"></span></label>`;
@@ -89,30 +89,53 @@ A.cnNew=()=>{
   closeDlg();cmRe();toast('Conexão criada'+(cap==='Comércio'?'. Copie a URL do webhook para o painel do provedor':''));});};
 A.cnRev=v=>{const c=cnGet(v);openDlg(`${dlgHead('URL do webhook',c.cap+' · '+c.prov)}<p class="hint" style="margin:0 0 10px">O segredo vale para esta igreja; quem o tiver pode enviar avisos. Cole esta URL no painel do provedor.</p><div style="display:flex;gap:8px;align-items:center"><code style="flex:1;word-break:break-all">${c.hook}</code><button class="btn sec sm" data-a="cnCopy" data-v="${c.k}">${ic('copy',14)}Copiar</button></div><div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button></div>`,'sm');};
 A.cnRegen=v=>{const c=cnGet(v);confirmDel({title:`Regenerar a URL de ${c.prov}?`,body:'A URL atual deixa de funcionar. Atualize o painel do provedor com a nova.',label:'Regenerar',onConfirm:()=>{c.hook=c.hook.replace(/[^/]+$/,Math.random().toString(16).slice(2,10));cmRe();toast('Nova URL gerada. Revele para copiar');}});};
-/* Atividade (CNX-WEB-02): pedidos recebidos e chamadas de cada ambiente (dados de exemplo) */
+/* Atividade (CNX-WEB-02): três listas de "idas e vindas" por ambiente (pedidos recebidos, avisos do provedor e chamadas) e os vínculos com falha,
+ * com filtros de busca, período e status (dados de exemplo) */
+Object.assign(S,{cnQ:'',cnDe:'',cnAte:'',cnSt:''});
 const CN_ORD={prod:[
-  {id:'o1',n:'TTF-48213',d:'Hoje, 10:12',st:'Processado',total:34.5,mod:'Cafeteria',sale:'2 vendas geradas'},
-  {id:'o2',n:'TTF-48207',d:'Hoje, 09:48',st:'Com falha',total:89,mod:'Loja',sale:'Nenhuma venda',err:'O módulo recusou: produto sem vínculo'},
-  {id:'o3',n:'TTF-48199',d:'Hoje, 09:30',st:'Não atribuído',total:18,mod:'Sem módulo',sale:'Nenhuma venda',err:'Item sem categoria ligada a um módulo'},
-  {id:'o4',n:'TTF-48120',d:'Ontem, 19:55',st:'Recebido',total:52,mod:'Restaurante',sale:'Aguardando processamento'},
-  {id:'o5',n:'TTF-48077',d:'Ontem, 18:20',st:'Cancelado',total:27,mod:'Cafeteria',sale:'Venda estornada'}],
- hom:[{id:'h1',n:'TTF-TESTE-014',d:'22/12, 15:03',st:'Processado',total:1,mod:'Cafeteria',sale:'1 venda gerada'}]};
+  {id:'o1',n:'TTF-48213',d:'2026-10-01',h:'10:12',st:'Processado',total:34.5,mod:'Cafeteria',sale:'2 vendas geradas'},
+  {id:'o2',n:'TTF-48207',d:'2026-10-01',h:'09:48',st:'Com falha',total:89,mod:'Loja',sale:'Nenhuma venda',err:'O módulo recusou: produto sem vínculo'},
+  {id:'o3',n:'TTF-48199',d:'2026-10-01',h:'09:30',st:'Não atribuído',total:18,mod:'Sem módulo',sale:'Nenhuma venda',err:'Item sem categoria ligada a um módulo'},
+  {id:'o4',n:'TTF-48120',d:'2026-09-30',h:'19:55',st:'Recebido',total:52,mod:'Restaurante',sale:'Aguardando processamento'},
+  {id:'o5',n:'TTF-48077',d:'2026-09-30',h:'18:20',st:'Cancelado',total:27,mod:'Cafeteria',sale:'Venda estornada'},
+  {id:'o6',n:'TTF-47902',d:'2026-09-20',h:'11:05',st:'Processado',total:63,mod:'Loja',sale:'1 venda gerada'}],
+ hom:[{id:'h1',n:'TTF-TESTE-014',d:'2026-09-22',h:'15:03',st:'Processado',total:1,mod:'Cafeteria',sale:'1 venda gerada'}]};
+const CN_EVT={prod:[
+  {ref:'TTF-48213',d:'2026-10-01',h:'10:12',t:'Pedido pago',st:'Processado'},
+  {ref:'TTF-48207',d:'2026-10-01',h:'09:48',t:'Pedido pago',st:'Com falha',err:'O módulo recusou: produto sem vínculo'},
+  {ref:'PIX-9031',d:'2026-10-01',h:'09:15',t:'Pagamento confirmado',st:'Sem destino',err:'Nenhum pagamento com esse código'},
+  {ref:'TTF-48120',d:'2026-09-30',h:'19:55',t:'Pedido criado',st:'Pendente'},
+  {ref:'TTF-48077',d:'2026-09-30',h:'18:20',t:'Pedido cancelado',st:'Processado'}],
+ hom:[{ref:'TTF-TESTE-014',d:'2026-09-22',h:'15:03',t:'Pedido pago',st:'Processado'}]};
 const CN_CALL={prod:[
-  {op:'Enviar item ao catálogo',dir:'Saída',ok:0,ms:'20,0 s',cor:'b7e1-4c09'},
-  {op:'Receber aviso de pedido',dir:'Entrada',ok:1,ms:'120 ms',cor:'9a04-77fd'},
-  {op:'Criar cobrança Pix',dir:'Saída',ok:1,ms:'640 ms',cor:'31cc-0b52'},
-  {op:'Consultar histórico de vendas',dir:'Saída',ok:1,ms:'2,3 s',cor:'e58a-12d6'}],
- hom:[{op:'Testar conexão',dir:'Saída',ok:1,ms:'410 ms',cor:'0f3d-a981'}]};
-const CN_OST={'Recebido':'--brand-text','Processado':'--st-int','Não atribuído':'--st-sol','Com falha':'--bad','Cancelado':'--ink-muted'};
+  {op:'Enviar item ao catálogo',dir:'Saída',d:'2026-10-01',h:'10:20',ok:0,ms:'20,0 s',cor:'b7e1-4c09',err:'O provedor não respondeu no prazo'},
+  {op:'Receber aviso de pedido',dir:'Entrada',d:'2026-10-01',h:'10:12',ref:'TTF-48213',ok:1,ms:'120 ms',cor:'9a04-77fd'},
+  {op:'Criar cobrança Pix',dir:'Saída',d:'2026-09-30',h:'20:41',ref:'PIX-9030',ok:1,ms:'640 ms',cor:'31cc-0b52'},
+  {op:'Consultar histórico de vendas',dir:'Saída',d:'2026-09-20',h:'03:00',ok:1,ms:'2,3 s',cor:'e58a-12d6'}],
+ hom:[{op:'Testar conexão',dir:'Saída',d:'2026-09-22',h:'15:00',ok:1,ms:'410 ms',cor:'0f3d-a981'}]};
+const CN_OST={'Recebido':'--brand-text','Pendente':'--brand-text','Processado':'--st-int','Sucesso':'--st-int','Não atribuído':'--st-sol','Sem destino':'--st-sol','Com falha':'--bad','Erro':'--bad','Cancelado':'--ink-muted'};
 const cnOPill=t=>`<span class="stp" style="--c:var(${CN_OST[t]});--b:var(--surface-2)"><i></i>${t}</span>`;
-const cnEmpty='<p class="who" style="margin:0">Nenhuma atividade no período.</p>';
-const cnCard=(t,n,body)=>`<section class="card pc rise" style="--d:3"><div class="sh"><h2>${t}</h2><span class="who">${n} ${n===1?'item':'itens'}</span></div>${body||cnEmpty}</section>`;
-function cnAtiv(){const e=S.cnAmb,O=CN_ORD[e],C=CN_CALL[e],F=e==='prod'?CN_FAIL:[];
- const body=S.cnLst==='vin'?cnCard('Vínculos com falha',F.length,F.map(x=>`<div class="kz-row"><span class="kz-tx2"><b>${esc(x.item)} <span class="soft" style="font-weight:400">· ${x.mod}</span></b><small style="white-space:normal">${x.n} tentativas · Último erro: ${esc(x.err)} · Próxima tentativa: ${x.next}</small></span><button class="btn sec sm" data-a="cnReproc" data-v="${x.id}">${ic('swap',14)}Reprocessar</button></div>`).join(''))
-  :S.cnLst==='cha'?cnCard('Chamadas',C.length,C.map(x=>`<div class="kz-row"><span class="kz-tx2"><b>${x.op}</b><small style="white-space:normal">${x.dir} · ${x.ms} · correlação ${x.cor}</small></span><span class="stp" style="--c:var(${x.ok?'--st-int':'--bad'});--b:var(--surface-2)"><i></i>${x.ok?'Sucesso':'Erro'}</span></div>`).join(''))
-  :cnCard('Pedidos recebidos',O.length,O.map(x=>`<div class="kz-row"><span class="kz-tx2"><b>${x.n} <span class="soft" style="font-weight:400">· ${x.d} · ${R$(x.total)}</span></b><small style="white-space:normal">${x.mod} · ${x.sale}${x.err?' · Erro: '+esc(x.err):''}</small></span>${cnOPill(x.st)}<button class="btn sec sm" data-a="cnOrd" data-v="${x.id}">Ver</button></div>`).join(''));
- return `<div class="rise" style="--d:2;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between"><div class="segc" role="group" aria-label="Lista">${[['ped','Pedidos recebidos'],['vin','Vínculos com falha'],['cha','Chamadas']].map(t=>`<button type="button" aria-pressed="${S.cnLst===t[0]}" data-a="cnLst" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="segc" role="group" aria-label="Ambiente">${['prod','hom'].map(a=>`<button type="button" aria-pressed="${e===a}" data-a="cnAmb" data-v="${a}">${CN_ENV[a]}</button>`).join('')}</div></div>
- ${body}`;}
+const cnWhen=x=>(x.d===NOWD?'Hoje':x.d===SX_TODAY?'Ontem':dBR(x.d))+', '+x.h;
+/* cada lista: título, registros do ambiente, status que filtra, onde a busca procura e a linha */
+const CN_LST={
+ ped:{t:'Pedidos recebidos',ph:'Buscar pelo número do pedido',src:e=>CN_ORD[e],sts:['Recebido','Processado','Não atribuído','Com falha','Cancelado'],st:x=>x.st,q:x=>x.n,
+  row:x=>`<span class="kz-tx2"><b>${x.n} <span class="soft" style="font-weight:400">· ${cnWhen(x)} · ${R$(x.total)}</span></b><small style="white-space:normal">${x.mod} · ${x.sale}${x.err?' · Erro: '+esc(x.err):''}</small></span>${cnOPill(x.st)}<button class="btn sec sm" data-a="cnOrd" data-v="${x.id}">Ver</button>`},
+ avi:{t:'Avisos do provedor',ph:'Buscar pelo número do pedido ou pagamento',src:e=>CN_EVT[e],sts:['Pendente','Processado','Sem destino','Com falha'],st:x=>x.st,q:x=>x.ref,
+  row:x=>`<span class="kz-tx2"><b>${x.t} <span class="soft" style="font-weight:400">· ${x.ref}</span></b><small style="white-space:normal">${cnWhen(x)}${x.err?' · Erro: '+esc(x.err):''}</small></span>${cnOPill(x.st)}`},
+ vin:{t:'Vínculos com falha',ph:'Buscar pelo item',src:e=>e==='prod'?CN_FAIL:[],sts:[],st:()=>'',q:x=>x.item,
+  row:x=>`<span class="kz-tx2"><b>${esc(x.item)} <span class="soft" style="font-weight:400">· ${x.mod}</span></b><small style="white-space:normal">${x.n} tentativas · Último erro: ${esc(x.err)} · Próxima tentativa: ${x.next}</small></span><button class="btn sec sm" data-a="cnReproc" data-v="${x.id}">${ic('swap',14)}Reprocessar</button>`},
+ cha:{t:'Chamadas',ph:'Buscar pelo pedido, operação ou correlação',src:e=>CN_CALL[e],sts:['Sucesso','Erro'],st:x=>x.ok?'Sucesso':'Erro',q:x=>[x.ref,x.op,x.cor].filter(Boolean).join(' '),
+  row:x=>`<span class="kz-tx2"><b>${x.op}${x.ref?` <span class="soft" style="font-weight:400">· ${x.ref}</span>`:''}</b><small style="white-space:normal">${cnWhen(x)} · ${x.dir} · ${x.ms} · correlação ${x.cor}${x.err?' · Erro: '+esc(x.err):''}</small></span>${cnOPill(x.ok?'Sucesso':'Erro')}`}};
+function cnLista(){const l=CN_LST[S.cnLst],q=norm(S.cnQ.trim());
+ if(S.cnDe&&S.cnAte&&S.cnAte<S.cnDe)return '<p class="who" style="margin:0">A data final é anterior à inicial.</p>';
+ const B=l.src(S.cnAmb).filter(x=>(!q||norm(l.q(x)).includes(q))&&(!S.cnDe||x.d>=S.cnDe)&&(!S.cnAte||x.d<=S.cnAte)),L=B.filter(x=>!S.cnSt||l.st(x)===S.cnSt);
+ return `${l.sts.length?`<div style="margin-bottom:12px">${admChips('cnSt',S.cnSt,[['','Todos',B.length],...l.sts.map(s=>[s,s,B.filter(x=>l.st(x)===s).length])])}</div>`:''}<div class="sh"><h2>${l.t}</h2><span class="who">${L.length} ${L.length===1?'item':'itens'}</span></div>${L.map(x=>`<div class="kz-row">${l.row(x)}</div>`).join('')||'<p class="who" style="margin:0">Nenhuma atividade no período.</p>'}`;}
+const cnPaint=()=>{const e=document.getElementById('cnList');if(e)e.innerHTML=cnLista();};
+function cnAtiv(){const e=S.cnAmb,dt=(k,n)=>`<label style="display:flex;align-items:center;gap:6px"><span class="soft">${n}</span><input type="date" data-cnf="${k}" value="${S[k]}" max="${NOWD}" style="border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--surface);color:var(--ink);font:400 14px/1 var(--font-text)" aria-label="Período: ${n.toLowerCase()}"></label>`;
+ return `<div class="rise" style="--d:2;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between"><div class="segc" role="group" aria-label="Lista">${Object.entries(CN_LST).map(t=>`<button type="button" aria-pressed="${S.cnLst===t[0]}" data-a="cnLst" data-v="${t[0]}">${t[1].t}</button>`).join('')}</div><div class="segc" role="group" aria-label="Ambiente">${['prod','hom'].map(a=>`<button type="button" aria-pressed="${e===a}" data-a="cnAmb" data-v="${a}">${CN_ENV[a]}</button>`).join('')}</div></div>
+ <section class="card mtab rise" style="--d:3"><div class="tbar"><label class="sbox">${ic('search',16)}<input data-cnf="cnQ" placeholder="${CN_LST[S.cnLst].ph}" value="${esc(S.cnQ)}" autocomplete="off" aria-label="Buscar"></label>${dt('cnDe','De')}${dt('cnAte','Até')}</div><div id="cnList" style="padding:14px 20px 18px">${cnLista()}</div></section>`;}
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const i=e.target.closest&&e.target.closest('[data-cnf]');if(!i)return;S[i.dataset.cnf]=i.value;cnPaint();}));
+A.cnSt=v=>{S.cnSt=v;cnPaint();};
 function cnConex(){const L=cnList();
  return `<div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('link',13,2)}<span><b>Uma conexão ativa por capacidade.</b> <small>Cada conexão guarda a credencial de Produção e, se quiser, a de Homologação; o ambiente ativo decide qual vale. As credenciais ficam mascaradas e nunca aparecem em log nem em auditoria.</small></span></div>
  <div class="rise" style="--d:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:stretch">${L.map(c=>{const v=c.view||c.env,x=c.cred[v],isAct=c.env===v;return `<section class="card fd-card cn-card" style="display:flex;flex-direction:column"><div class="sh"><div style="display:flex;align-items:center;gap:10px"><span class="ax-mi" style="--c:var(--brand-text);--b:var(--brand-soft)">${ic(CN_ICON[c.cap],16,2)}</span><div><h2 style="margin:0">${c.cap}</h2><p class="fd-sub" style="margin:0">${c.prov}</p></div></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${c.env==='hom'?`<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>Homologação ativa</span>`:''}${cnPill(c.on?'Ativa':'Inativa',c.on)}</span></div>
@@ -131,7 +154,7 @@ function cnPage(){
  ${conex?cnConex():cnAtiv()}`;}
 A.cnTab=v=>{S.cnTab=v;render();window.scrollTo({top:0});};
 A.cnAmb=v=>{S.cnAmb=v;cmRe();};
-A.cnLst=v=>{S.cnLst=v;cmRe();};
+A.cnLst=v=>{S.cnLst=v;S.cnSt='';S.cnQ='';cmRe();};
 A.cnOrd=v=>{const x=CN_ORD[S.cnAmb].find(y=>y.id===v),re=x.st==='Com falha'||x.st==='Não atribuído';
- openDlg(`${dlgHead('Pedido '+x.n,x.d+' · '+CN_ENV[S.cnAmb])}<dl class="kv grid2">${[['Status',x.st],['Total',R$(x.total)],['Módulos',x.mod],['Vendas geradas',x.sale]].concat(x.err?[['Erro',x.err]]:[]).map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><div class="dfoot">${re?`<button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="cnOrdRe" data-v="${x.id}">Reprocessar</button>`:'<button class="btn sec" data-a="closeDlg">Fechar</button>'}</div>`,'sm');};
+ openDlg(`${dlgHead('Pedido '+x.n,cnWhen(x)+' · '+CN_ENV[S.cnAmb])}<dl class="kv grid2">${[['Status',x.st],['Total',R$(x.total)],['Módulos',x.mod],['Vendas geradas',x.sale]].concat(x.err?[['Erro',x.err]]:[]).map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><div class="dfoot">${re?`<button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="cnOrdRe" data-v="${x.id}">Reprocessar</button>`:'<button class="btn sec" data-a="closeDlg">Fechar</button>'}</div>`,'sm');};
 A.cnOrdRe=v=>{const x=CN_ORD[S.cnAmb].find(y=>y.id===v);x.st='Recebido';x.sale='Aguardando processamento';delete x.err;closeDlg();cmRe();toast(`Pedido ${x.n} voltou para a fila`);};
