@@ -205,7 +205,7 @@ const KA={
  kAulas:v=>{closePops();const t=tById(v),l=K_SUNDAYS.filter(d=>kAulaOn(t,d));
   openDlg(`${dlgHead('Aulas · '+esc(t.n),faixa(t))}
    ${l.map(d=>{const a=kAulaOn(t,d);return `<div class="ct1"><span class="cti">${ic('book',16)}</span><span class="ctt"><b>${esc(a.t)}</b><small>${esc(a.kind)} · ${wd(d)} ${fmtD(d)}</small></span></div>`;}).join('')||'<p class="who" style="margin:0">Nenhuma aula definida para esta turma.</p>'}
-   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn sec" data-a="kPlanFill" data-v="${t.id}">Preencher a partir de uma série</button><button class="btn pri" data-a="nav" data-v="kplano">Abrir o planejamento</button></div>`,'sm');},
+   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn sec" data-a="kPlanFill" data-v="${t.id}">Preencher a partir de uma série</button><button class="btn pri" data-a="nav" data-v="kplano">Abrir o planejamento</button></div>`,'sm');},
  kCultoNew:()=>{closePops();evForm('culto',{type:'Culto',t:'Culto Kids · tarde',min:kidsMin().n,rooms:SALAS.filter(s=>s.active&&s.esp).map(s=>s.esp),f:'15:00',to:'17:00',back:'kplano'});},
  kPlanOff:v=>{const cur=kSundayOf(NOWD);if(S.kpMode==='month'){const ms=[...new Set(K_SUNDAYS.map(d=>d.slice(0,7)))],i=ms.indexOf(S.kpMonth||cur.slice(0,7));S.kpMonth=ms[Math.max(0,Math.min(ms.length-1,i+ +v))];}else{const c=S.kpo==null?Math.max(0,K_SUNDAYS.indexOf(cur)):S.kpo;S.kpo=Math.max(0,Math.min(K_SUNDAYS.length-4,c+4*(+v)));}render();},
  kPlanMode:v=>{S.kpMode=v;S.kpo=null;S.kpMonth=null;render();},
@@ -220,7 +220,7 @@ const KA={
    +'<div class="mcp-r"><label class="sbox">'+ic('search',16)+'<input id="kpQ" placeholder="Buscar na biblioteca" autocomplete="off"></label><div class="mtf-list" id="kpL" style="max-height:300px"></div></div></div>'
    +'<label class="tog" style="margin-top:12px"><input type="checkbox" id="kpAll"><span class="sw"></span><span><b>Mesma aula para todas as turmas</b><small>Neste dia, em todas as turmas</small></span></label>'
    +'<p class="kp-new">Não achou na biblioteca? <button type="button" class="lnk inl" data-a="kMatNew" data-v="'+t.id+'|'+iso+'">Enviar material novo</button></p>'
-   +'<div class="dfoot">'+(cur?'<button type="button" class="btn sec kp-del" id="kpDel">Retirar aula</button>':'')+'<button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kpOk" disabled>Definir aula</button></div>','lg');
+   +'<div class="dfoot">'+(cur?'<button type="button" class="btn sec kp-del" id="kpDel">Retirar aula</button>':'')+'<button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kpOk" disabled>'+(cur?'Salvar':'Definir aula')+'</button></div>','lg');
   const cls=TY.reduce((m,y)=>{m[y[0]]=y[2];return m;},{});
   const paint=()=>{const ql=norm(q),all=TY.find(y=>y[0]===type)[1].filter(o=>{const x=nxItemInfo(type,o);return !ql||norm(x.t+' '+x.sub).includes(ql);}),l=all.slice(0,MAX);
    $('#kpL').innerHTML=l.map(o=>{const x=nxItemInfo(type,o),on=sel===o.id;return '<button type="button" class="mtf-p '+(on?'on':'')+'" data-k="'+o.id+'"><span class="mc-i t-'+cls[type]+'">'+ic(NX_TYPE_IC[type],14,1.8)+'</span><span class="dkt"><b>'+esc(x.t)+'</b><span>'+esc([x.sub.replace(/^[^·]+(· )?/,''),x.dur?nxMin(x.dur):''].filter(Boolean).join(' · ')||type)+(cur&&cur.id===o.id?' · aula atual':'')+'</span></span><i class="mtf-ck">'+ic('check',12,2.6)+'</i></button>';}).join('')

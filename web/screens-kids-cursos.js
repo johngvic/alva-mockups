@@ -107,7 +107,7 @@ function kcAulaDlg(lid){
   <label class="fld"><span class="fl cm-cnt">Texto do versículo <small class="kc-n">${o.vt.length}/2000</small></span><textarea class="ta" name="vt" rows="2" maxlength="2000" placeholder="Ex.: Deixem vir a mim as crianças…">${esc(o.vt)}</textarea></label>
   <label class="fld kc-tips"><span class="fl cm-cnt">Dicas para quem ensina <small class="kc-n">${o.tips.length}/4000</small></span><textarea class="ta" name="tips" rows="3" maxlength="4000" placeholder="Ex.: leve um pano azul para o mar">${esc(o.tips)}</textarea><span class="hint">Só a equipe vê. Nunca vai para as crianças nem para as famílias.</span></label></div>
   <section class="al-c2"><div class="sh" style="margin-bottom:10px"><p class="fl" style="margin:0">${ic('file',13)} Arquivos</p></div><div id="kcFl">${fl()}</div><p class="hint al-fh">A família recebe os que forem marcados no "Para casa".</p></section>
-  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${novo?'Criar aula':'Salvar aula'}</button></div></form>`,'lg');
+  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${novo?'Criar aula':'Salvar'}</button></div></form>`,'lg');
  const f=d.querySelector('form'),box=d.querySelector('#kcFl');
  box.onclick=e=>{const x=e.target.closest('[data-kf]');if(x){const r=files.splice(+x.dataset.kf,1)[0];box.innerHTML=fl();toast(`${r.n} removido`);return;}
   if(e.target.closest('[data-kup]')){const k=files.length%3;files.push({n:['Atividade','Desenho-para-colorir','Musica'][k]+'-'+norm(f.t.value||'aula').split(' ').slice(0,2).join('-')+['.pdf','.pdf','.mp3'][k],kb:[1820,640,4800][k]});box.innerHTML=fl();}};

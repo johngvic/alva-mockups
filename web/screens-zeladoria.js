@@ -377,7 +377,7 @@ const ZA={
   const ls=$('#zF [name=local]');ls.addEventListener('change',()=>{$('#zLocW').hidden=ls.value!=='__outro';});
  },
  zResp:v=>{closePops();const j=zJob(v);
-  zForm('Trocar o responsável',esc(j.n),`<label class="fld"><span class="fl">Novo responsável</span><span class="selw"><select name="resp">${zSelOpts(ZTEAM,j.resp)}</select>${ic('updown',14)}</span><span class="hint">Só quem é da equipe da Zeladoria.</span></label>`,'Trocar',
+  zForm('Trocar o responsável',esc(j.n),`<label class="fld"><span class="fl">Novo responsável</span><span class="selw"><select name="resp">${zSelOpts(ZTEAM,j.resp)}</select>${ic('updown',14)}</span><span class="hint">Só quem é da equipe da Zeladoria.</span></label>`,'Salvar',
    f=>{const r=new FormData(f).get('resp');if(r!==j.resp){j.resp=r;zLog(j,'Responsável: '+r);}closeDlg();zRe();toast('Responsável trocado');});},
  zEval:v=>{const j=zJob(v);
   zForm('Avaliar o pedido',esc(j.n),

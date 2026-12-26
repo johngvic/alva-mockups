@@ -297,7 +297,7 @@ const CTA={
     <label class="fld"><span class="fl">Texto da aula <small>opcional</small></span><textarea class="ta" name="desc" rows="5" placeholder="O conteúdo que a pessoa lê no app">${esc(a.desc)}</textarea></label>
     <label class="fld"><span class="fl">Dicas para quem ensina <small>opcional</small></span><textarea class="ta" name="tips" rows="3" maxlength="4000" placeholder="Ex.: comece com uma pergunta para a turma">${esc(a.tips||'')}</textarea><span class="hint">Só quem ensina vê. Nunca aparece para o aluno.</span></label></div>
    <section class="al-c2"><div class="sh" style="margin-bottom:10px"><p class="fl" style="margin:0">${ic('file',13)} Arquivos <small id="alFc">${a.files.length||''}</small></p></div><div id="alFl">${alFiles(window._alD.files)}</div><p class="hint al-fh">A pessoa baixa ou abre no app, na própria aula.</p><span class="err" id="alFe"></span></section>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Salvar aula</button></div></form>`,'lg');
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>`,'lg');
   const f=$('#alF'),D=window._alD;let fmt=(a.yt&&a.files.length)?'ambos':(!a.yt&&a.files.length)?'arq':'video';
   const paint=()=>{f.classList.toggle('nov',fmt==='arq');$$('[data-fmt]',f).forEach(b=>b.setAttribute('aria-pressed',b.dataset.fmt===fmt));};paint();
   f.querySelector('.al-fmt').addEventListener('click',e=>{const b=e.target.closest('[data-fmt]');if(!b)return;fmt=b.dataset.fmt;paint();if(fmt!=='arq')setTimeout(()=>f.yt.focus(),30);});

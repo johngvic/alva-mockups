@@ -31,7 +31,7 @@ function secAtoSheet(id){const a=secAto(id),ed=can('secretaria','editar'),b=[];
  sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(a.n)}</h3>${vsTag(SEC_AST[a.st][0],SEC_AST[a.st][1])}</div>
   <div class="vl">${[['Ato',a.t],['Data',a.d],['Onde',a.l],...(a.t==='Curso concluído'?[['Certificado',a.cert||'—']]:[]),...(a.cargo?[['Cargo',a.cargo]]:[]),...(a.st==='rc'?[['Motivo da recusa',a.why]]:[])].map(([x,v])=>`<div class="vr"><span class="vs" style="min-width:104px">${x}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>
   ${a.st==='pe'?'<p class="callout">Ato informado em outra igreja. Ao aceitar, o cadastro da pessoa é atualizado.</p>':''}
-  <div class="stack g3">${b.join('')}<button class="tlink" data-a="closeSheet">${b.length?'Cancelar':'Fechar'}</button></div></div>`);}
+  <div class="stack g3">${b.join('')}<button class="tlink" data-a="closeSheet">Fechar</button></div></div>`);}
 /* Documentos */
 function secDocsBody(){const t=S.sec.dt,ed=can('secretaria','editar'),pn=secPed.filter(p=>p.st==='pe').length;
  const tabs=vsChips('secDt',t,[['ped','Pedidos',pn],['emi','Emitidos',secDocs.length]]);
@@ -42,7 +42,7 @@ function secPedSheet(id){const p=secPed.find(x=>x.id===id),ed=can('secretaria','
   <div class="stack g3">${ed&&p.st==='pe'?`<button class="btn primary md block" data-a="secEmitir" data-v="${id}">Emitir</button><button class="btn outline md block" data-a="secPedNo" data-v="${id}">Recusar</button>`:''}<button class="tlink" data-a="closeSheet">${ed&&p.st==='pe'?'Cancelar':'Fechar'}</button></div></div>`);}
 function secDocSheet(id){const d=secDocs.find(x=>x.id===id),ed=can('secretaria','editar');
  sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(d.n)}</h3>${vsTag(d.st==='va'?'ok':'off',d.st==='va'?'Válido':'Revogado')}</div><div class="vl">${[['Documento',d.t],['Emitido em',d.d],['Assinado por',d.signer],['Número',d.num],['Código de validação','ALVA-'+d.num.replace('-','')],...(d.st==='rv'?[['Motivo da revogação',d.why]]:[])].map(([a,v])=>`<div class="vr"><span class="vs" style="min-width:104px">${a}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>
-  <div class="stack g3">${ed&&d.st==='va'?`<button class="btn danger md block" data-a="secRevogar" data-v="${id}">Revogar</button>`:''}<button class="tlink" data-a="closeSheet">${ed&&d.st==='va'?'Cancelar':'Fechar'}</button></div></div>`);}
+  <div class="stack g3">${ed&&d.st==='va'?`<button class="btn danger md block" data-a="secRevogar" data-v="${id}">Revogar</button>`:''}<button class="tlink" data-a="closeSheet">Fechar</button></div></div>`);}
 /* Visão geral */
 function secVis(){const ed=can('secretaria','editar'),pa=secAtos.filter(a=>a.st==='pe').length,pd=secPed.filter(p=>p.st==='pe').length,mv=secMands.filter(m=>m.st==='vc').length;
  const items=[...secSit.map(s=>ed?rsAtt('warn',SEC_KIND[s.k]+' de '+esc(s.n),s.d,'secRev',s.id):rsAttV('warn',SEC_KIND[s.k]+' de '+esc(s.n),s.d)),

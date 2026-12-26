@@ -71,7 +71,7 @@ function sclSheet(id,back){const s=SCL.find(x=>x.id===id);if(!s)return;if(back!=
   ${bar}${prim}
   ${c.tot?fndBox('sclPl','Buscar pessoa'):''}<div class="stack g4" id="sclPl">${dates||vsEmpty('Nenhuma data ainda',mt?'Escolha um culto ou evento do calendário.':'Ainda não há datas.')}</div>
   ${mt?`<button class="btn outline md block" data-a="sclAddDate" data-v="${id}">Adicionar data</button>`:''}
-  ${s.st!=='ca'&&can(sclMod(),'excluir')?`<button class="btn danger md block" data-a="sclCancel" data-v="${id}">Cancelar a escala</button>`:''}<button class="tlink" data-a="sclBack">${S.scl.back?'Voltar':can(sclMod(),'editar')||can(sclMod(),'excluir')?'Cancelar':'Fechar'}</button></div>`);}
+  ${s.st!=='ca'&&can(sclMod(),'excluir')?`<button class="btn danger md block" data-a="sclCancel" data-v="${id}">Cancelar a escala</button>`:''}<button class="tlink" data-a="sclBack">${S.scl.back?'Voltar':'Fechar'}</button></div>`);}
 const sclAsk=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div><div class="stack g3"><button class="btn ${/^Cancelar/.test(yes)?'dangerfill':'primary'} md block" id="scY">${/^Cancelar/.test(yes)?'Confirmar':yes}</button><button class="tlink" id="scN">Cancelar</button></div></div>`,sh=>{$('#scY',sh).addEventListener('click',fn);$('#scN',sh).addEventListener('click',()=>{sclSheet(S.scl.cur);});});
 /* ficha da pessoa dentro da escala */
 function sclPerson(sid,did,bid,name){const s=SCL.find(x=>x.id===sid),d=s.dates.find(x=>x.id===did),b=d.blocks.find(x=>x.id===bid),p=b.ppl.find(x=>x.n===name);if(!p)return;S.scl.cur=sid;
@@ -137,7 +137,7 @@ function sclAddDate(id){const s=SCL.find(x=>x.id===id),used=new Set(s.dates.map(
 function sclBlockSheet(v){const {s,d,b}=sclFind(v);if(!b)return;b.content=b.content||[];
  const re=()=>{softRender();sclBlockSheet(v);};
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${esc(b.lbl)}</h3><span class="vs">${esc(s.n)} · ${sclDate(d.date)} · ${d.time}</span></div>
-  ${field({id:'scBn',label:'Nome do bloco',val:b.lbl,max:60})}<button type="button" class="btn outline md block" id="scSv">Salvar nome</button>
+  ${field({id:'scBn',label:'Nome do bloco',val:b.lbl,max:60})}<button type="button" class="btn outline md block" id="scSv">Salvar</button>
   <div class="stack g2"><p class="eb2">Time</p>${b.team?`<div class="row between" style="align-items:center;gap:8px"><span class="vn">${esc(b.team)}</span><button type="button" class="link" id="scTc">Tirar time</button></div>`:(Object.keys(sclTeams(s.min)).length?cuPickHTML('scTm',Object.keys(sclTeams(s.min)),''):'<p class="vs">Este ministério ainda não tem time.</p>')}</div>
   <div class="stack g2"><p class="eb2">Pessoas</p><div class="vl">${b.ppl.map(p=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(p.n)}</span><span class="vs">${esc(p.role)}</span></span>${sclPsT(p)}</div>`).join('')||'<p class="vs">Ninguém neste bloco.</p>'}</div><button type="button" class="btn primary md block" data-a="sclAddP" data-v="${v}">Adicionar pessoa</button></div>
   <div class="stack g2"><p class="eb2">Conteúdo</p>${b.content.map((c,i)=>`<div class="row between" style="align-items:center;gap:8px"><span class="vs">${esc(c[0])}</span><button type="button" class="link" data-ct="${i}">Retirar</button></div>`).join('')||'<p class="vs">Nada ainda.</p>'}

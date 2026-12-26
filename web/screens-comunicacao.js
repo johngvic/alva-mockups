@@ -453,7 +453,7 @@ const CMA={
    <label class="fld"><span class="fl">Mensagem <small>${c==='E-mail'?'aceita HTML e imagem':'texto simples e curto'}</small></span><textarea name="m-${c}" rows="4">${esc(m.ch[c].m)}</textarea><small class="soft" id="mdC-${c}"></small></label>
    <div class="fld"><span class="fl">Pré-visualização</span><div id="mdPv-${c}" style="background:var(--bg-soft,rgba(0,0,0,.04));border-radius:12px;padding:12px;font-size:.92em"></div></div></fieldset>`).join('')}
   ${m.att?`<div class="sx-note" style="--c:var(--brand-text);margin:0">${ic('file',13,2)}<span><b>Vai com um PDF em anexo:</b> ${esc(m.att)}. <small>O módulo de venda gera o PDF a partir do modelo do comprovante (Parâmetros › PDV e vendas) e o entrega à Comunicação.</small></span></div>`:''}
-  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="mdOk">Salvar nova versão</button></div></form>`,'lg');
+  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="mdOk">Salvar</button></div></form>`,'lg');
  const f=$('#mdF'),ok=$('#mdOk');
  const val=()=>{let bad=false,any=false;m.sup.forEach(c=>{const on=f.querySelector('[name=ch][value="'+c+'"]').checked,box=f.querySelector('.mdch[data-ch="'+c+'"]');box.style.display=on?'':'none';if(!on)return;any=true;
    const t=f['t-'+c].value,mm=f['m-'+c].value,len=mm.length,lim=ntLim(c);let msg=len+' / '+lim+' caracteres';

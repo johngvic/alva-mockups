@@ -48,6 +48,6 @@ function loteRun(o){
  if(!rec.length&&!fal.length){closeDlg();toast(o.done(ok.length),o.undo);return;}
  LOTE={...o,items:fal,again:true};
  const row=(x,r)=>`<div class="sx-note" style="--c:var(--${r?'ink-muted':'st-rec'});margin:0 0 8px">${ic(r?'x':'alert',16,2)}<span><b>${esc(o.nome(x))}</b><br><small>${r?'Recusado: mudou enquanto você via. Não reenviar; confira o item.':'Falhou agora. Tente de novo.'}</small></span></div>`;
- openDlg(`${dlgHead(o.titulo,`${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso`)}${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button></div>`,'sm');
+ openDlg(`${dlgHead(o.titulo,`${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso`)}${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Fechar</button><button type="button" class="btn pri" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button></div>`,'sm');
 }
 A.loteDeNovo=()=>{const o=LOTE;LOTE=null;if(o)loteRun(o);};

@@ -41,7 +41,7 @@ function cafeSaleDetail(id){const s=FOOD_SALES.find(s=>s.id===id);if(!s)return;c
   <p class="fd-cap" style="margin:6px 0">Origem: <b>${foodOrigin(s)}</b>${s.totemNo?` · pedido do totem <b>${esc(s.totemNo)}</b>`:''}</p>
   <div class="fd-lines">${s.lines.map(l=>{const c=foodCat(s.store,l.cat);return `<div class="fd-ln">${kTile(foodCatK(c),32)}<span class="dkt"><b>${esc(l.name)}</b><span>${l.qty} × ${foodMoney(l.price)}</span></span><b>${foodMoney(l.qty*l.price)}</b></div>`;}).join('')}<div class="fd-ln tot"><span>Total</span><b>${foodMoney(s.total)}</b></div></div>
   <p class="fd-cap">${s.status==='cancelled'?'Venda cancelada: não conta como venda nem baixa o estoque. Se veio do totem, o estorno ao cliente foi feito no provedor.':'Venda concluída.'}</p>${foodRefundCap(s)}</div>
-  <div class="dfoot">${foodRefundBtn(s)}<button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="cafeFin" data-v="${s.store}">Ver no Financeiro ${ic('arrowR',14)}</button></div>`);}
+  <div class="dfoot">${foodRefundBtn(s)}<button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="cafeFin" data-v="${s.store}">Ver no Financeiro ${ic('arrowR',14)}</button></div>`);}
 function cafeCash(k='cafe'){const a=foodFiltered(k),dates=[...new Set(a.map(s=>s.date))].sort().reverse(),v=foodValid(a);
  return foodHead(k,'Caixa diário','Quanto entrou em cada dia, por forma de pagamento','',foodToolbar())+
  foodKpis([['Dias com venda',dates.length,'no período'],['Vendido',foodMoney(foodAmount(v)),'vendas concluídas','var(--st-int)'],['Média por dia',foodMoney(dates.length?Math.round(foodAmount(v)/dates.length):0),'nos dias com venda'],['Canceladas',a.filter(s=>s.status==='cancelled').length,'não entram no caixa']])+
@@ -50,7 +50,7 @@ function cafeCashDetail(v){const [k,d]=v.split('|'),a=FOOD_SALES.filter(s=>s.sto
  openDlg(`${dlgHead('Caixa de '+dBR(d),FOOD_STORES[k].name+' · '+foodWd(d))}<div class="fd-dlg">
   <div class="fd-lines">${[['Vendas válidas',m.sold],['Recebido líquido',m.received],['A receber, líquido de taxas',m.pending],['Taxas de cartão',m.fees],['Estornos',m.refund]].map(([n,x])=>`<div class="fd-ln"><span>${n}</span><b>${foodMoney(x)}</b></div>`).join('')}</div>
   <p class="fd-cap">O dia fecha sozinho: aqui você confere o que entrou.</p></div>
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="foodDaySales" data-v="${k}|${d}">Ver vendas do dia</button></div>`);}
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="foodDaySales" data-v="${k}|${d}">Ver vendas do dia</button></div>`);}
 function cafeItems(k){const st=FOOD_STORES[k],q=norm(S.foodQuery),byC=st.items.filter(i=>S.foodCat==='all'||i.cat===S.foodCat);
  const list=byC.filter(i=>(S.foodItemF==='all'||foodItemSt(i)[1]===S.foodItemF)&&(!q||norm(i.name+' '+i.sku).includes(q)));
  const cnt=f=>byC.filter(i=>f==='all'||foodItemSt(i)[1]===f).length;

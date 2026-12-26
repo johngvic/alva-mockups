@@ -294,7 +294,7 @@ function lcForm(id){const x=id?LANCS.find(y=>y.id===id):null,v=x?{...x}:{tipo:'e
    <label class="fld"><span class="fl">Competência</span><input type="month" name="comp" value="${v.comp}"></label>
    ${rtField(v.rt)}
    <div class="fld wide" id="cpBox"></div>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit" id="lcOk"${blk?' disabled':''}>${x?(x.st==='ok'?'Corrigir':'Salvar'):'Lançar'}</button></div></form>`);
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit" id="lcOk"${blk?' disabled':''}>${x?'Salvar':'Lançar'}</button></div></form>`);
  const f=$('#lcF'),ok=$('#lcOk');let tp=v.tipo,cp=v.cp||'';
  const need=()=>tp==='s'&&!CPISENTA.has(f.cat.value),paint=()=>{const b=$('#cpBox');b.style.display=tp==='s'?'':'none';b.innerHTML=cpField(cp,need());};
  const val=()=>pVal(f.v.value);
@@ -948,7 +948,7 @@ function fqSaleDlg(id){const s=FOOD_SALES.find(x=>x.id===id);if(!s)return;const 
   <div class="fq-kvs">${kv('Origem',foodOrigin(s))}${kv('Forma de pagamento',f+(v?' · '+fqLbl(v):''))}${o?kv('Maquininha',esc(o.maq.n)+' · '+esc(o.maq.adq)):''}${kv('Valor da venda',R$(s.total/100))}${conc?kv('Taxa',`−${R$(sx.taxa||0)}`)+kv('Valor a receber',R$(sx.liq||0))+kv('Recebe em',fqPv(v)):''}</div>
   <p class="fl" style="margin:14px 0 6px">Itens</p><div class="fq-kvs">${s.lines.map(l=>`<div class="fq-k"><span>${l.qty}× ${esc(l.name)}</span><b>${foodMoney(l.qty*l.price)}</b></div>`).join('')}</div>
   <p class="fl" style="margin:14px 0 6px">Status financeiro</p><ol class="fq-st">${steps.map((t,i)=>`<li class="${i<=at?'on':''}"><i>${i<=at?ic('check',12,3):''}</i>${t}</li>`).join('')}</ol>
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">${fqBalcao(s)&&x.st==='conferir'?'Cancelar':'Fechar'}</button>${fqBalcao(s)&&x.st==='conferir'?`<button class="btn pri" data-a="fqCfOk" data-v="${s.date}|${s.store}|${s.method}">Recebi as vendas do dia</button>`:''}</div>`,'sm');}
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button>${fqBalcao(s)&&x.st==='conferir'?`<button class="btn pri" data-a="fqCfOk" data-v="${s.date}|${s.store}|${s.method}">Recebi as vendas do dia</button>`:''}</div>`,'sm');}
 /* ---- Caixas e vendas › Caixas: unidades reais (ministério, evento, obra), lançamentos do líder e pagamentos online (06/11/2026) ---- */
 const PCAMP=[{g:'Campanhas',n:'Campanha Reforma do Templo',in:34200,out:0,ret:0}];
 function pcUnits(){
@@ -1028,7 +1028,7 @@ function fqLcDlg(v){const [cid,eid]=v.split('|'),c=CAIXAS.find(x=>x.id===cid),e=
   <div class="fq-kvs">${kv('Valor',(out?'−':'+')+cxMoney(e.v).replace('−',''))}${kv('Lançado por',esc(e.by))}${kv('Categoria',esc(e.cat))}${out?kv('Pagou com',e.pay==='bolso'?'O bolso do líder (reembolsar)':'Dinheiro do caixa'):kv('Como entrou',esc(e.fm||'—'))}${kv('Comprovante',e.file?esc(e.file):'<span class="soft">sem comprovante</span>')}${e.why?kv('Pendência',esc(e.why)):''}</div>
   <p class="fl" style="margin:14px 0 6px">Situação</p><ol class="fq-st">${steps.map((t,i)=>`<li class="${i<=at?'on':''}"><i>${i<=at?ic('check',12,3):''}</i>${t}</li>`).join('')}</ol>
   ${todo&&out?`<label class="fld" style="margin-top:12px"><span class="fl">Motivo <small>para devolver ou recusar</small></span><textarea class="ta" id="lcWhy" rows="2" maxlength="160" placeholder="Ex.: falta a nota fiscal"></textarea></label><p class="err" id="lcErr" style="margin:4px 0 0"></p>`:''}
-  <div class="dfoot">${todo&&out?'<button class="btn ghostd" id="lcNo">Recusar</button><button class="btn sec" id="lcPend">Devolver</button><button class="btn pri" id="lcOk">Aceitar</button>':todo?'<button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" id="lcRec">Confirmar recebimento</button>':'<button class="btn sec" data-a="closeDlg">Fechar</button>'}</div>`,'sm');
+  <div class="dfoot">${todo&&out?'<button class="btn ghostd" id="lcNo">Recusar</button><button class="btn sec" id="lcPend">Devolver</button><button class="btn pri" id="lcOk">Aceitar</button>':todo?'<button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" id="lcRec">Confirmar recebimento</button>':'<button class="btn sec" data-a="closeDlg">Fechar</button>'}</div>`,'sm');
  if(todo&&out){const why=()=>($('#lcWhy').value||'').trim(),need=()=>{if(why())return true;$('#lcErr').textContent='Escreva o motivo.';return false;};
   $('#lcOk').onclick=()=>fqLcDo(c,e,'ok','');
   $('#lcPend').onclick=()=>{if(need())fqLcDo(c,e,'pend',why());};

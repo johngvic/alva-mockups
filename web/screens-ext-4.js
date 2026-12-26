@@ -75,7 +75,7 @@ function meetView(o){
    +'<div class="mv-cols'+(pp.no.length?'':' one')+'"><div><p class="eh">'+(pp.yesL||'Presentes')+'<small>'+ny+'</small></p><div class="mv-pl">'+(pp.yes.map(chip).join('')||'<span class="who">Ninguém</span>')+'</div></div>'
    +(pp.no.length?'<div><p class="eh">Ausentes<small>'+pp.no.length+'</small></p><div class="mv-pl abs">'+pp.no.map(chip).join('')+'</div></div>':'')+'</div></section>':'')
   +(o.log&&o.log.length?'<section class="mv-b"><h3>Registros do encontro</h3><ol class="mini-tl">'+o.log.map(e=>'<li><b>'+esc(e.t)+'</b><span>'+fmtD(e.d)+' · '+esc(e.by)+'</span></li>').join('')+'</ol></section>':'')
-  +'</div><div class="dfoot">'+(o.edit||'')+'<button class="btn sec" data-a="closeDlg">'+(o.edit||o.primary?'Cancelar':'Fechar')+'</button>'+(o.primary||'')+'</div>','lg mvd');}
+  +'</div><div class="dfoot">'+(o.edit||'')+'<button class="btn sec" data-a="closeDlg">Fechar</button>'+(o.primary||'')+'</div>','lg mvd');}
 hViewMeet=function(id){const c=hById(S.casa),m=c.meets.find(x=>x.id===id);if(!m)return;
  meetView({mt:m,title:'Encontro realizado',sub:esc(c.n),d:m.d,state:'done',stateL:'Realizado',time:nxEncTime(m.start,m.end),mode:m.mode,where:m.mode==='Presencial'?m.where:'',
   blocks:[['O que foi tratado',m.desc],['Material de apoio',m.mat]],

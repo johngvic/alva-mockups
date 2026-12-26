@@ -386,7 +386,7 @@ function lmExForm(){
   </div>
   <label class="fld"><span class="fl">Motivo</span><input id="lxw" maxlength="120" value="${esc(F.why)}" placeholder="Ex.: semestre de provas, líder do ministério…" autocomplete="off"><span class="hint">Só líderes e admins veem. <span id="lxc">${F.why.length}</span>/120</span><span class="err" id="lxe3"></span></label>
   ${u&&F.lim<u.c?`<p class="eswarn">${ic('alert',13,2)}${esc(F.n.split(' ')[0])} já tem ${u.c} escalas em ${lmMon(LMYM)}. Elas continuam; novos convites viram exceção.</p>`:''}
-  <div class="dfoot"><button class="btn sec" data-a="lmExBack">Cancelar</button><button class="btn pri" data-a="lmExSave">${isNew?'Criar exceção':'Salvar exceção'}</button></div></div>`;
+  <div class="dfoot"><button class="btn sec" data-a="lmExBack">Cancelar</button><button class="btn pri" data-a="lmExSave">${isNew?'Criar exceção':'Salvar'}</button></div></div>`;
 }
 function lmXList(names){const q=norm(S.lxq||''),l=names.filter(n=>norm(n).includes(q)).slice(0,8);return l.length?l.map(n=>`<label class="pk">${lmAv(n)}<span><b>${esc(n)}</b><small>${LMX.some(e=>e.n===n)?'Já tem exceção':lmCount(n,LMYM)+' escala'+(lmCount(n,LMYM)===1?'':'s')+' em '+lmMon(LMYM)}</small></span>${lmPill(n,LMYM)}<input type="radio" name="lxm" value="${esc(n)}" ${S.lmF.n===n?'checked':''}></label>`).join(''):'<p class="who" style="padding:10px">Ninguém encontrado.</p>';}
 function lmTabCarga(){

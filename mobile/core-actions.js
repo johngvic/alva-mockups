@@ -93,7 +93,7 @@ const A={
  forgot:()=>forgotSheet(),
  resetResendDemo:()=>toast('info','Código reenviado','Demonstração: use 123456.'),
  startSignup:()=>go('signupStart'),
- legal:v=>{const l=LEGAL[v];sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${l[0]}</h3><p class="body">${l[1]}</p><p class="foot">Versão de demonstração. O texto completo fica disponível no app final.</p></div><button class="btn primary block" data-a="closeSheet">Entendi</button></div>`);},
+ legal:v=>{const l=LEGAL[v];sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${l[0]}</h3><p class="body">${l[1]}</p><p class="foot">Versão de demonstração. O texto completo fica disponível no app final.</p></div><button class="btn primary block" data-a="closeSheet">Fechar</button></div>`);},
  pickLookup:async(v,el)=>{$$('.selcard').forEach(c=>c.setAttribute('aria-pressed',c===el));S.lookupMode=v;await wait(260);go('lookup');},
  lookupSwap:()=>{S.lookupMode=S.lookupMode==='phone'?'email':'phone';S.screen='lookup';render();},
  pickRec:(v,el)=>{S.su.sel=+v;$$('.rec').forEach((r,i)=>{const on=i===+v;r.setAttribute('aria-checked',on);$('.radio',r).innerHTML=on?ic('check',14,3):'';});},
@@ -128,7 +128,7 @@ const A={
    <div class="lim-step"><button type="button" class="lim-sb" id="lpM" aria-label="Menos">${ic('minus',20,2.4)}</button><div class="stack" style="align-items:center;gap:4px"><b id="lpV">${v}</b><span class="it-sub">por mês</span></div><button type="button" class="lim-sb" id="lpP" aria-label="Mais">${ic('plus',20,2.4)}</button></div>
    <p class="callout" id="lpH" style="text-align:center;margin-top:-8px"></p>
    <div class="lim-note soft" id="lpW" hidden>${ic('info',16,2.2)}<div><b>Você já tem ${u.tot} escalas em outubro</b><span>Elas continuam. A preferência vale para os próximos convites.</span></div></div>
-   <div class="stack g3"><button type="button" class="btn primary block" id="lpGo">Salvar preferência</button>${S.lim.pref?'<button type="button" class="tlink" id="lpClr">Remover preferência</button>':'<button type="button" class="tlink" data-a="closeSheet">Cancelar</button>'}</div></div>`,sh=>{
+   <div class="stack g3"><button type="button" class="btn primary block" id="lpGo">Salvar</button>${S.lim.pref?'<button type="button" class="tlink" id="lpClr">Remover preferência</button>':'<button type="button" class="tlink" data-a="closeSheet">Cancelar</button>'}</div></div>`,sh=>{
    paint(sh);$('#lpM',sh).addEventListener('click',()=>{if(v>1){v--;paint(sh);}});$('#lpP',sh).addEventListener('click',()=>{if(v<S.lim.church){v++;paint(sh);}else toast('info','Esse é o limite da igreja','Para servir mais vezes, fale com o líder do seu ministério.');});
    $('#lpGo',sh).addEventListener('click',async e=>{await busy(e.currentTarget,600,null,'Salvo');S.lim.pref=v;await closeSheet();$('#agBody').innerHTML=agendaTab();toast('success','Preferência salva','Até '+v+(v===1?' vez':' vezes')+' por mês. Os líderes veem isso ao te escalar.');});
    const c=$('#lpClr',sh);if(c)c.addEventListener('click',async()=>{S.lim.pref=null;await closeSheet();$('#agBody').innerHTML=agendaTab();toast('info','Preferência removida','Vale só o limite da igreja: '+S.lim.church+' por mês.');});});},
@@ -233,6 +233,6 @@ function loteRun(o){
  if(!rec.length&&!fal.length){o.fim(ok.length);return;}
  LOTE={...o,items:fal,again:true};
  const row=(x,r)=>`<div class="vr"><span class="grow stack" style="gap:2px"><span class="vn">${esc(o.nome(x))}</span><span class="vs">${r?'Recusado: mudou enquanto você via. Não reenviar.':'Falhou agora. Tente de novo.'}</span></span></div>`;
- sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${o.titulo}</h3><p class="callout">${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso</p></div><div class="vl">${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}</div><button type="button" class="btn primary md block" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button><button type="button" class="btn outline md block" data-a="closeSheet">Cancelar</button></div>`);
+ sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${o.titulo}</h3><p class="callout">${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso</p></div><div class="vl">${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}</div><button type="button" class="btn primary md block" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button><button type="button" class="btn outline md block" data-a="closeSheet">Fechar</button></div>`);
 }
 A.loteDeNovo=()=>{const o=LOTE;LOTE=null;if(o)closeSheet().then(()=>loteRun(o));};

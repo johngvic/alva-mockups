@@ -101,7 +101,7 @@ V.meusDados=()=>{const m=S.me,member=S.role!=='visitante';
   <div class="frow">${field({id:'mNum',label:'Número',val:m.num,im:'numeric',max:8})}${field({id:'mComp',label:'Complemento',val:m.comp,ph:'Opcional'})}</div>
   ${field({id:'mBairro',label:'Bairro ou distrito',val:m.bairro})}
   <div class="frow r">${field({id:'mCid',label:'Cidade',val:m.cid})}${field({id:'mUf',label:ME_DIV[m.pais||'Brasil'],val:m.uf,max:(m.pais||'Brasil')==='Brasil'?2:40})}</div></section>
-  <div class="stack g3"><button class="btn primary block" type="submit">Salvar alterações</button><button type="button" class="tlink" data-a="meCancel">Cancelar</button></div></form>`);};
+  <div class="stack g3"><button class="btn primary block" type="submit">Salvar</button><button type="button" class="tlink" data-a="meCancel">Cancelar</button></div></form>`);};
 
 /* 2. Notificações */
 V.notifs=()=>{const n=S.notifs.filter(x=>x.unread).length;const grps=['Hoje','Esta semana','Anteriores'];

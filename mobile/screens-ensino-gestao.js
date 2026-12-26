@@ -100,7 +100,7 @@ function egNotaSheet(tid,i){const t=egT(tid),x=egNotaL(t)[i],v=tid+'|'+i,ed=x.st
   ${x.st==='lb'&&!ed?'<p class="vs">Nota liberada: só quem administra o Ensino corrige.</p>':''}`}
   ${x.st==='co'&&egE()?`<button type="button" class="btn outline md block" data-a="egLib" data-v="${v}">Liberar nota</button>`:''}
   ${x.why?`<p class="vs">Aprovado mesmo assim: ${esc(x.why)}</p>`:egAd()&&['lb','ne'].includes(x.st)&&s[0]==='danger'?`<button type="button" class="btn outline md block" data-a="egAprova" data-v="${v}">Aprovar mesmo assim</button>`:''}`,
-  ed?'Salvar correção':'',sh=>{const go_=$('#egGo',sh);if(go_)go_.addEventListener('click',()=>{const raw=cuVal(sh,'egPt').replace(',','.'),p=Number(raw);if(raw===''||!(p>=0&&p<=6)){egErr(sh,'Dê de 0 a 6 pontos na dissertativa.');return;}x.dis=p;x.com=cuVal(sh,'egCo');if(x.st==='cr')x.st='co';closeSheet().then(()=>{softRender();toast('success','Correção salva',x.n.split(' ')[0]);egNotaSheet(tid,i);});});},['egTab','not']);}
+  ed?'Salvar':'',sh=>{const go_=$('#egGo',sh);if(go_)go_.addEventListener('click',()=>{const raw=cuVal(sh,'egPt').replace(',','.'),p=Number(raw);if(raw===''||!(p>=0&&p<=6)){egErr(sh,'Dê de 0 a 6 pontos na dissertativa.');return;}x.dis=p;x.com=cuVal(sh,'egCo');if(x.st==='cr')x.st='co';closeSheet().then(()=>{softRender();toast('success','Correção salva',x.n.split(' ')[0]);egNotaSheet(tid,i);});});},['egTab','not']);}
 function egAba(t){const k=S.eg.tab,c=egC(t.curso);
  if(k==='not')return egNotas(t);
  if(k==='mat'){const f=S.eg.fa,l=t.alunos.map((a,i)=>({a,i})).filter(x=>f==='todos'||x.a.st===f);
@@ -120,7 +120,7 @@ function egAba(t){const k=S.eg.tab,c=egC(t.curso);
  return egKv([['Curso',c.n],['Professor',t.prof],['Vagas',egAtivos(t).length+' de '+t.vagas],['Valor',t.preco?brl(t.preco):'Gratuita'],['Próximo encontro',prox?cuFmt(prox.date)+' · '+prox.time:'Nenhum'],['Na fila',String(t.fila.length)]])
   +(egAd()&&!egClosed(t)?`<button class="btn danger md block" data-a="egCancT" data-v="${t.id}">Cancelar turma</button>`:'');}
 function egFicha(id){const t=egT(id);if(!t)return;S.eg.cur=id;
- sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(t.n)}</h3>${egTag(EG_TST,t.st)}</div>${vsChips('egTab',S.eg.tab,EG_TABS)}<div class="stack g3">${egAba(t)}</div><button class="tlink" data-a="closeSheet">${/<button/.test(egAba(t))?'Cancelar':'Fechar'}</button></div>`);}
+ sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(t.n)}</h3>${egTag(EG_TST,t.st)}</div>${vsChips('egTab',S.eg.tab,EG_TABS)}<div class="stack g3">${egAba(t)}</div><button class="tlink" data-a="closeSheet">Fechar</button></div>`);}
 function egCancAfc(t){const at=egAtivos(t),pg=at.filter(a=>a.pago),tot=pg.reduce((n,a)=>n+a.pago,0),fut=egFut(t);
  afcTela({title:`Cancelar a turma ${t.n}?`,sub:'A turma não recebe mais ninguém.',
   blocks:[{tone:'cancel',t:'Matrículas canceladas',txt:'Todos são avisados. Quem veio transferido fica trancado, sem devolução automática',n:at.length,items:at.map(a=>({t:a.n,s:a.pago?'Pago · '+a.forma:'Cobrança cancelada'}))},
@@ -227,7 +227,7 @@ function egEncForm(tid,eid){const t=egT(tid),e=eid?t.enc.find(x=>x.id===eid):nul
 function egCham(tid,eid){const t=egT(tid),e=t.enc.find(x=>x.id===eid),l=egAtivos(t),f={p:e.pres?e.pres.slice():[]},ed=egE();
  egSheet('Chamada',`<p class="callout">${esc(e.aula)} · ${cuFmt(e.date)}. Toque em quem esteve presente.</p>${l.length?egChips('p',f.p,l.map(a=>[a.n,a.n])):'<p class="vs">Ninguém matriculado.</p>'}
   ${l.map((a,i)=>`<div class="egJ" data-n="${esc(a.n)}"${f.p.includes(a.n)?' hidden':''}>${field({id:'egJ'+i,label:'Justificativa de '+a.n.split(' ')[0]+' (opcional)',val:e.why[a.n]||'',max:200})}</div>`).join('')}
-  ${field({id:'egH',label:'Como foi',area:true,val:e.how,ph:'O que aconteceu no encontro',max:500})}`,ed?'Salvar a chamada':'',sh=>{
+  ${field({id:'egH',label:'Como foi',area:true,val:e.how,ph:'O que aconteceu no encontro',max:500})}`,ed?'Salvar':'',sh=>{
   egBind(sh,f,()=>sh.querySelectorAll('.egJ').forEach(d=>{d.hidden=f.p.includes(d.dataset.n);}));
   const go_=$('#egGo',sh);if(go_)go_.addEventListener('click',()=>{e.pres=f.p.slice();l.forEach((a,i)=>{const w=cuVal(sh,'egJ'+i);if(w&&!f.p.includes(a.n))e.why[a.n]=w;else delete e.why[a.n];});e.how=cuVal(sh,'egH');
    closeSheet().then(()=>{softRender();toast('success','Chamada salva',f.p.length+' de '+l.length+' presentes');});});},['egEncOpen',tid+'|'+eid]);}

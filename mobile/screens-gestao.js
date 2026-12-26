@@ -194,7 +194,7 @@ const gItemOf=(mod,sec)=>{const gi=GMENU.findIndex(e=>e[0]==='g'&&e[3].some(x=>x
 const pgGoSec=(mod,sec)=>{if(S.screen==='gModulo'&&S.gmod===mod&&S.gpage&&S.gpage.includes(sec)){S.gtab=gMod(mod)[5].indexOf(sec);softRender();}else gToSec(mod,sec);};
 const gToSec=(mod,sec)=>{const it=gItemOf(mod,sec);if(it){A.gPage(it);return;}S.gmod=mod;S.gpage=null;S.gtab=gMod(mod)[5].indexOf(sec);go('gModulo');};
 Object.assign(A,{
- pgWeb:v=>{const w=PGW[v];if(!w)return;sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${w.t}</h3><p class="callout">Isto se resolve no web: ${w.where}. Aqui você só acompanha.</p></div><div class="vl">${w.rows.map(([a,b])=>`<div class="vr"><span class="vs" style="min-width:104px">${a}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(b)}</span></div>`).join('')}</div><button class="btn outline md block" data-a="closeSheet">Entendi</button></div>`);},
+ pgWeb:v=>{const w=PGW[v];if(!w)return;sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${w.t}</h3><p class="callout">Isto se resolve no web: ${w.where}. Aqui você só acompanha.</p></div><div class="vl">${w.rows.map(([a,b])=>`<div class="vr"><span class="vs" style="min-width:104px">${a}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(b)}</span></div>`).join('')}</div><button class="btn outline md block" data-a="closeSheet">Fechar</button></div>`);},
  pgGo:v=>{const [mod,sec]=v.split('|');pgGoSec(mod,sec);},
  pgOpen:v=>{const [mod,sec,id]=v.split('|');pgGoSec(mod,sec);A.lsOpen(id);},
  gOpenP:v=>{const [mod,lab]=v.split('|'),sec=PEND_SEC[lab];if(sec&&gItemOf(mod,sec)){gToSec(mod,sec);return;}A.gOpen(mod);}

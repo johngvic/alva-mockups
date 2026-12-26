@@ -245,7 +245,7 @@ function atmRecForm(j){
    ${s.k==='d'||s.k==='w'?`<div class="fld"><span class="fl">Fuso do horário</span><div class="chips" role="radiogroup" aria-label="Fuso">${Object.keys(ATM_Z).map(z=>`<button class="chipf ${s.z===z?'on':''}" role="radio" aria-checked="${s.z===z}" data-a="atmZone" data-v="${z}">${ATM_ZL[z]}</button>`).join('')}</div></div>`:''}
   </div>
   <div class="atm-nx">${j.on?`Próxima execução: <b>${nx?atmT(nx):'—'}</b>`:'O job está desativado: não há próxima execução.'}</div>
-  <div class="dfoot atm-ft"><button class="btn sec" data-a="atmReset">Restaurar padrão</button><button class="btn pri" data-a="atmSave">Salvar recorrência</button></div>
+  <div class="dfoot atm-ft"><button class="btn sec" data-a="atmReset">Restaurar padrão</button><button class="btn pri" data-a="atmSave">Salvar</button></div>
  </section>`;
 }
 function atmDetail(){
@@ -267,7 +267,7 @@ function atmRunDrawer(r){
  openDlg(`${dlgHead('Execução de '+atmFmt(r.s),esc(j.n))}
   <div class="atm-dg"><div><span>Estado</span>${atmPill(r.st)}</div><div><span>Origem</span><b>${ATM_TRIG[r.trig]}${r.by?' · '+esc(r.by):''}</b></div><div><span>Duração</span><b>${atmDur(r)}</b></div><div><span>Atos</span><b>${c.n}</b></div><div><span>Feitos</span><b>${c.ok}</b></div><div><span>Falhas</span><b class="${c.fail?'atm-bad':''}">${c.fail}</b></div>${c.skip?`<div><span>Pulados</span><b>${c.skip}</b></div>`:''}${r.err?`<div><span>Erro</span><code>${esc(r.err)}</code></div>`:''}${org?`<div><span>Retentativa de</span><button class="lnk" data-a="atmRunView" data-v="${org.id}">${atmFmt(org.s)}</button></div>`:''}</div>
   ${r.items.length?`<div class="atm-di">${r.items.slice(0,8).map(i=>`<div class="atm-dr"><div>${atmResP(i.res)}<code>${esc(i.act)}</code></div><small>${esc(i.sum)}</small><small>${i.ch?esc(atmOrg(i.org).n)+' · '+esc(atmChurch(i.ch).n):'Plataforma'}</small></div>`).join('')}${r.items.length>8?`<p class="hint" style="margin:6px 2px 0">Mais ${r.items.length-8} atos: veja a aba Atividade do job.</p>`:''}</div>`:`<p class="hint" style="margin:10px 2px">${r.st==='Failed'?'A execução falhou antes de registrar algum ato.':'Esta rodada não fez nada (sem atos).'}</p>`}
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">${retr.length||r.st==='Failed'?'Cancelar':'Fechar'}</button>${retr.length?`<button class="btn pri" data-a="atmRetryRun" data-v="${r.id}" ${j.on?'':'disabled'}>${ic('swap',15)}Retentar ${retr.length===1?'o item':'os '+retr.length+' itens'}</button>`:''}${r.st==='Failed'&&!retr.length?`<button class="btn pri" data-a="atmRetryRun" data-v="${r.id}" ${j.on?'':'disabled'}>${ic('swap',15)}Retentar a execução</button>`:''}</div>`,'lg');
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button>${retr.length?`<button class="btn pri" data-a="atmRetryRun" data-v="${r.id}" ${j.on?'':'disabled'}>${ic('swap',15)}Retentar ${retr.length===1?'o item':'os '+retr.length+' itens'}</button>`:''}${r.st==='Failed'&&!retr.length?`<button class="btn pri" data-a="atmRetryRun" data-v="${r.id}" ${j.on?'':'disabled'}>${ic('swap',15)}Retentar a execução</button>`:''}</div>`,'lg');
 }
 function atmRetryRun(src,items){
  const j=atmJob(src.job),run={id:'r'+(++atmIC),job:j.k,trig:'Retry',by:'André Rocha',st:'Running',s:ATM_NOW,e:null,items:[],err:null,from:src.id};

@@ -25,7 +25,7 @@ function pfDados(){return `<section class="card pc pf-form"><div class="sh"><h2>
   <label class="fld"><span class="fl">Data de nascimento</span><input name="nasc" type="date" value="${ME.nasc}"></label>
   <label class="fld"><span class="fl">Cargo ou função <small>aparece para a equipe</small></span><input name="cargo" value="${esc(ME.cargo)}"></label>
   <label class="fld wide"><span class="fl">Sobre você <small>opcional</small></span><textarea class="ta" name="bio" rows="3" maxlength="240" placeholder="Uma linha sobre você para a equipe">${esc(ME.bio)}</textarea></label>
-  <div class="dfoot"><button type="button" class="btn sec" data-a="pfReset">Descartar</button><button type="submit" class="btn pri" disabled>Salvar alterações</button></div>
+  <div class="dfoot"><button type="button" class="btn sec" data-a="pfReset">Descartar</button><button type="submit" class="btn pri" disabled>Salvar</button></div>
  </form></section>`;}
 function pfAcesso(c,perm){
  const mods=Object.keys(perm),lvl=a=>a.length>=ACTS.length?[mxLvlOf(a),'var(--st-int)','var(--st-int-bg)']:a.length?[mxLvlOf(a),'var(--st-sol)','var(--st-sol-bg)']:['Sem acesso','var(--ink-muted)','var(--surface-2)'];
@@ -69,7 +69,7 @@ const PFA={
    <label class="fld"><span class="fl">Senha atual</span><input type="password" name="a" autocomplete="current-password"><span class="err"></span></label>
    <label class="fld"><span class="fl">Nova senha</span><input type="password" name="b" autocomplete="new-password"><span class="hint">Mínimo de 8 caracteres, com letras e números.</span><span class="err"></span></label>
    <label class="fld"><span class="fl">Repita a nova senha</span><input type="password" name="c" autocomplete="new-password"><span class="err"></span></label>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Alterar senha</button></div></form>`,'sm');
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></form>`,'sm');
   const f=$('#pwF');f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));f.addEventListener('submit',e=>{e.preventDefault();const bad=(n,m)=>{f[n].closest('.fld').classList.add('bad');f[n].closest('.fld').querySelector('.err').textContent=m;};
    if(!f.a.value)return bad('a','Informe a senha atual');if(f.a.value==='errada')return bad('a','Senha atual incorreta');if(f.b.value.length<8||!/\d/.test(f.b.value)||!/[a-z]/i.test(f.b.value))return bad('b','Use 8+ caracteres, com letras e números');if(f.b.value===f.a.value)return bad('b','A nova senha precisa ser diferente');if(f.c.value!==f.b.value)return bad('c','As senhas não conferem');
    busy(f.querySelector('[type=submit]'),700,'Alterada',()=>{setTimeout(()=>{closeDlg();toast('Senha alterada. As outras sessões foram encerradas · demonstração.');},300);});});},
