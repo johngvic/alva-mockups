@@ -231,7 +231,7 @@ function cmoMinAfc(r){const evs=AGE.filter(e=>e.min===r.n&&e.st!=='ca'&&(!e.date
    {tone:'access',t:'Perde acesso',txt:(r.lead?r.lead+' deixa de liderar; ':'')+'os acessos por área do ministério são retirados'},
    ...(saldo>0&&!blocked?[{tone:'info',t:'Há dinheiro no caixa',txt:'Há '+cxR(saldo)+' no caixa. Ele fica aguardando fechamento no Financeiro'}]:[]),
    {tone:'keep',t:'Continua',txt:'Os membros seguem na igreja; presença, reuniões passadas e a biblioteca de conteúdo ficam'}],
-  lost:['Reuniões, eventos e escalas cancelados não voltam','Times, participantes e líderes precisam ser montados de novo','Acessos por área precisam ser dados de novo'],
+  lost:['Reuniões, eventos e escalas cancelados não voltam','Times, participantes e líderes precisam ser montados de novo','Os acessos precisam ser dados de novo'],
   ok:evs.length?'Inativar e cancelar '+cmoPl(evs.length,'evento','eventos'):'Inativar ministério',
   onOk:()=>{r.st='in';evs.forEach(e=>{e.st='ca';e.why='Ministério inativado';AGR.filter(x=>x.ev===e.id&&x.st!=='ca').forEach(x=>{x.st='ca';});});meets.forEach(m=>{m.st='ca';});scl.forEach(s=>{s.st='ca';});r.ppl.length=0;r.total=0;r.lead='';r.times.length=0;cmoDone(r,'Ministério inativado');}});}
 /* conteúdo do ministério: consulta por tipo; Inativar e Reativar o item de que ele é dono (Editar no ministério); pregação não tem a ação */

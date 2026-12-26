@@ -198,7 +198,7 @@ function afcMin(m){
   cash:saldo>0&&!blocked?{total:cxMoney(saldo),boxes:cx.filter(x=>cxBal(x)).map(x=>({n:x.name,v:cxMoney(cxBal(x))})),opts:[
    {k:'wait',t:'Deixar aguardando o Financeiro fechar',s:'Regra atual: o caixa fica “aguardando fechamento”, o Financeiro confere e o saldo vai para a igreja.'},
    ...(outros.length?[{k:'move',t:'Transferir agora para outro caixa',s:'Entre fundos, o Financeiro precisa aprovar.',prop:true,to:outros}]:[])]}:null,
-  lost:['Reuniões, eventos e escalas cancelados não voltam','Times, participantes e líderes precisam ser montados de novo','Acessos por área precisam ser dados de novo'],
+  lost:['Reuniões, eventos e escalas cancelados não voltam','Times, participantes e líderes precisam ser montados de novo','Os acessos precisam ser dados de novo'],
   ok:()=>fut.length?`Inativar e cancelar ${afcPl(fut.length,'evento','eventos')}`:'Inativar ministério',
   onOk:st=>{m.active=false;fut.forEach(e=>{e.st='cancelado';e.cancel={why:'Ministério inativado',d:SX_TODAY};e.regs.forEach(r=>{r.st='cancelada';});});meets.forEach(x=>{x.cancelled=true;});render();toast(st.cash==='move'?'Ministério inativado · transferência enviada ao Financeiro':'Ministério inativado');}});
 }
