@@ -11,7 +11,7 @@ const stpill=(c,b,t)=>`<span class="stp" style="--c:${c};--b:${b}"><i></i>${t}</
 function eiData(e){
  const rows=[];
  e.regs.forEach(r=>{r.ck=r.ck||{};const blocked=evMoney(e)&&r.pay==='pendente',tk=tkOf(e,r);
-  tickets(e,r).forEach(t=>{if(t.tag==='Inscrição')return;rows.push({r,t,blocked,tk:tk?tk.n:'',at:r.ck[t.k]||''});});});
+  tickets(e,r).forEach(t=>{if(t.tag==='Inscrição')return;rows.push({r,t,blocked,tk:tk?tk.n:'',at:r.ck[t.k]||'',lbl:r.ck[t.k]&&r.lbl?r.lbl[t.k]||null:null});});});
  const acc=rows.filter(x=>x.t.tag==='Acesso'),ok=acc.filter(x=>!x.blocked),done=ok.filter(x=>x.at);
  const grp=(list,key)=>{const m=new Map();list.forEach(x=>{const k=key(x),g=m.get(k)||{k,n:0,d:0};g.n++;if(x.at)g.d++;m.set(k,g);});return [...m.values()];};
  return {rows,acc,ok,done,blocked:acc.filter(x=>x.blocked),
@@ -22,18 +22,21 @@ function eiData(e){
 }
 const eiDone=e=>e.checkin==='off'?0:eiData(e).done.length;
 function eiBar(g){const p=g.n?Math.round(g.d/g.n*100):0;return `<div class="ei-b"><div class="ei-bh"><span>${esc(g.k)}</span><b>${g.d}<small>/${g.n}</small></b></div><span class="ei-tr" role="img" aria-label="${p}%"><i style="width:${p}%"></i></span></div>`;}
+/* etiqueta do check-in (EVT-WEB-04.20): só o evento que imprime guarda o estado, por inscrição e período; Reimprimir pede um trabalho novo e o estado volta a Pendente */
+const eiNoPrint=x=>!!x.lbl&&x.lbl.st==='np';
+const eiLblHtml=x=>x.lbl.st==='np'?`<span title="${esc(x.lbl.why)}">${stpill('var(--st-rec)','var(--st-rec-bg)','Não imprimiu')}</span><small class="who">${esc(x.lbl.why)}</small><button type="button" class="btn sec sm" data-a="eiReprint" data-v="${x.r.id}|${x.t.k}">Reimprimir</button>`:stpill('var(--st-sol)','var(--st-sol-bg)','Etiqueta pendente');
 function eiRows(e){
  const d=eiData(e),q=norm(S.eiq),f=S.eif,sig=e.id+'|'+S.eiq+'|'+S.eif;if(S.eiSig!==sig){S.eiSig=sig;S.eipg=1;}
  const wait=x=>!x.at&&!x.blocked;
- const l=d.rows.filter(x=>(f==='todos'||(f==='in'?x.at:f==='wait'?wait(x):x.blocked&&!x.at))&&(!q||norm(x.r.n+' '+x.t.n).includes(q))).sort((a,b)=>a.at&&b.at?(a.at<b.at?1:-1):a.at?-1:b.at?1:a.r.n<b.r.n?-1:1);
+ const l=d.rows.filter(x=>(f==='todos'||(f==='in'?x.at:f==='wait'?wait(x):f==='np'?eiNoPrint(x):x.blocked&&!x.at))&&(!q||norm(x.r.n+' '+x.t.n).includes(q))).sort((a,b)=>a.at&&b.at?(a.at<b.at?1:-1):a.at?-1:b.at?1:a.r.n<b.r.n?-1:1);
  if(!l.length)return `<div class="mempty"><p>Nada por aqui.</p><span>Nenhum código corresponde a esses filtros.</span></div>`;
  return `<div class="trow ei thead"><span>Pessoa</span><span>Código</span><span>Ingresso</span><span>Situação</span></div>${(()=>{const pp=8,pages=Math.max(1,Math.ceil(l.length/pp));S.eipg=Math.min(Math.max(1,S.eipg||1),pages);S._eiPages=pages;S._eiTot=l.length;return l.slice((S.eipg-1)*pp,S.eipg*pp);})().map(x=>`<div class="trow ei" tabindex="0" data-a="rgView" data-v="${x.r.id}"><span class="tn">${pav(x.r.n,TONES[x.r.n.length%6],'')}<span class="hn"><b>${esc(x.r.n)}</b></span></span>
   <span class="ec">${esc(x.t.n)}<small>${x.t.tag}</small></span><span class="eg">${esc(x.tk||'—')}</span>
-  <span class="ts">${x.at?stpill('var(--st-int)','var(--st-int-bg)','Entrou às '+x.at):x.blocked?stpill('var(--st-sol)','var(--st-sol-bg)','Aguardando pagamento'):stpill('var(--ink-muted)','var(--surface-2)','Aguardando')}</span></div>`).join('')}<div class="tfoot"><span>${(()=>{const pp=8,a=(S.eipg-1)*pp+1,b=Math.min(l.length,S.eipg*pp);return S._eiPages>1?`${a}–${b} de ${l.length} códigos`:`${l.length} ${l.length===1?'código':'códigos'}`;})()}</span>${(()=>{const P=S._eiPages,c=S.eipg;if(P<2)return '';const n=[];for(let i=1;i<=P;i++){if(i===1||i===P||Math.abs(i-c)<=1)n.push(i);else if(n[n.length-1]!=='…')n.push('…');}
+  <span class="ts"${x.lbl?' style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"':''}>${x.at?stpill('var(--st-int)','var(--st-int-bg)','Entrou às '+x.at):x.blocked?stpill('var(--st-sol)','var(--st-sol-bg)','Aguardando pagamento'):stpill('var(--ink-muted)','var(--surface-2)','Aguardando')}${x.lbl?eiLblHtml(x):''}</span></div>`).join('')}<div class="tfoot"><span>${(()=>{const pp=8,a=(S.eipg-1)*pp+1,b=Math.min(l.length,S.eipg*pp);return S._eiPages>1?`${a}–${b} de ${l.length} códigos`:`${l.length} ${l.length===1?'código':'códigos'}`;})()}</span>${(()=>{const P=S._eiPages,c=S.eipg;if(P<2)return '';const n=[];for(let i=1;i<=P;i++){if(i===1||i===P||Math.abs(i-c)<=1)n.push(i);else if(n[n.length-1]!=='…')n.push('…');}
   return `<div class="mpg" role="navigation" aria-label="Páginas"><button class="ibtn sm" data-a="eiPg" data-v="${c-1}" ${c===1?'disabled':''} aria-label="Página anterior">${ic('chevL',14,2)}</button>${n.map(i=>i==='…'?'<span class="mpg-e">…</span>':`<button class="mpg-n ${i===c?'on':''}" data-a="eiPg" data-v="${i}" aria-current="${i===c?'page':'false'}">${i}</button>`).join('')}<button class="ibtn sm" data-a="eiPg" data-v="${c+1}" ${c===P?'disabled':''} aria-label="Próxima página">${ic('chevR',14,2)}</button></div>`;})()}</div>`;
 }
 function eiTab(e){
- evEnsure(e);const d=eiData(e),pct=d.ok.length?Math.round(d.done.length/d.ok.length*100):0,last=d.last[0],nWait=d.rows.filter(x=>!x.at&&!x.blocked).length,nBlk=d.rows.filter(x=>x.blocked&&!x.at).length,nIn=d.rows.filter(x=>x.at).length;
+ evEnsure(e);const d=eiData(e),pct=d.ok.length?Math.round(d.done.length/d.ok.length*100):0,last=d.last[0],nWait=d.rows.filter(x=>!x.at&&!x.blocked).length,nBlk=d.rows.filter(x=>x.blocked&&!x.at).length,nIn=d.rows.filter(x=>x.at).length,nNp=d.rows.filter(eiNoPrint).length;
  const items=d.byItem.length?`<section class="card pc"><div class="sh"><h2>Itens retirados</h2><span class="who">almoço, café, kit…</span></div>${d.byItem.map(eiBar).join('')}</section>`:'';
  return `<div class="ei-note">${ic('shield',16)}<span><b>O check-in é feito pela equipe, no app do VEM.</b> Leitor de QR, totem ou busca manual. Aqui você só acompanha.</span><button class="btn sec sm" data-a="vemOpen">${ic('share',14)}Abrir no VEM</button></div>
  <section class="card kpis4 rise" style="--d:1">
@@ -43,7 +46,7 @@ function eiTab(e){
   <div class="k4"><span class="kl">Último check-in</span><span class="kv">${last?last.at:'—'}</span><span class="kd">${last?esc(last.r.n):'ninguém entrou ainda'}</span></div></section>
  <div class="eic">
  <section class="card mtab eic-t"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="eiq" placeholder="Buscar pessoa ou código" value="${esc(S.eiq)}" autocomplete="off"></label>
-  <div class="chips">${[['todos','Todos',d.rows.length],['in','Entraram',nIn],['wait','Aguardando',nWait],...(nBlk?[['blk','Sem pagamento',nBlk]]:[])].map(c=>`<button class="chipf ${S.eif===c[0]?'on':''}" data-a="eiF" data-v="${c[0]}">${c[1]}<small>${c[2]}</small></button>`).join('')}</div></div>
+  <div class="chips">${[['todos','Todos',d.rows.length],['in','Entraram',nIn],['wait','Aguardando',nWait],...(nBlk?[['blk','Sem pagamento',nBlk]]:[]),...(d.rows.some(x=>x.lbl)?[['np','Não imprimiu',nNp]]:[])].map(c=>`<button class="chipf ${S.eif===c[0]?'on':''}" data-a="eiF" data-v="${c[0]}">${c[1]}<small>${c[2]}</small></button>`).join('')}</div></div>
   <div id="eirows">${eiRows(e)}</div></section>
  <aside class="card pc eis"><div class="sh"><h2>Andamento</h2></div>
   <div class="eis-s"><h3>${ic('calendar',14,2)}${e.checkin==='periodo'?'Por período':'Entrada'}</h3>${d.byPer.length?d.byPer.map(eiBar).join(''):'<p class="who" style="margin:0">Nenhum código liberado ainda.</p>'}</div>
@@ -142,6 +145,9 @@ inscPage=function(){
 /* ---------- ações ---------- */
 Object.assign(A,{
  eiF:v=>{S.eif=v;rerEv();},
+ eiReprint:v=>{const [rid,k]=v.split('|'),e=eById(S.evt),r=e.regs.find(x=>x.id===rid),l=r.lbl[k];
+  openDlg(`${dlgHead('Reimprimir etiqueta',esc(r.n))}<form id="eiRpF" class="fgrid one" novalidate><label class="fld"><span class="fl">Print Agent</span><span class="selw"><select name="pa">${PAGENTS.filter(p=>p.inst&&p.models.includes('label')).map(p=>`<option value="${p.id}" ${p.id===l.pa?'selected':''}>${esc(p.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Reimprimir</button></div></form>`,'sm');
+  $('#eiRpF').addEventListener('submit',x=>{x.preventDefault();l.st='pend';l.pa=x.target.elements.namedItem('pa').value;closeDlg();rerEv();toast('Etiqueta enviada para impressão');});},
  insView:v=>{const [eid,rid]=v.split('|'),e=eById(eid);if(e)rgDlg(e,rid);},
  vemOpen:()=>toast('Abre o app do VEM neste evento'),
  vemCover:()=>{const e=eById(S.evt),v=vemOf(e);v.cover='capa-'+norm(e.t).replace(/[^a-z0-9]+/g,'-')+'.jpg';rerEv();toast('Capa adicionada');},
@@ -170,6 +176,8 @@ Object.assign(A,{
  const aS=rj.items[0];
  ck(rj,'Giovanna Martins','p:Sábado','08:12');ck(rj,'Camila Sousa','p:Sábado','08:20');ck(rj,'Camila Sousa','inc:'+aS.id,'12:05');ck(rj,'Marcos Vieira','p:Sábado','08:05');ck(rj,'Giovanna Martins','p:Domingo','08:31');
  ck(cms,'Felipe Andrade','geral','19:41');
+ const np=(e,nm,k,why)=>{const r=e.regs.find(x=>x.n===nm);if(r&&(r.ck||{})[k]){r.lbl=r.lbl||{};r.lbl[k]={st:'np',why,pa:'pa1'};}};
+ np(rj,'Giovanna Martins','p:Domingo','Papel acabou');np(rj,'Camila Sousa','p:Sábado','Impressora sem conexão');
 })();
 
 

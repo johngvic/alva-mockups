@@ -1,23 +1,27 @@
-/* ---------- Convites de encontros: Casa e supervisor ---------- */
+/* ---------- Convites de encontros: Casa, supervisor e ministério ---------- */
 S.minv=[
  {id:'mi3',kind:'casa',org:'Casa Jardins',lead:'Ana Costa',t:'Encontro de oração e partilha',y:2026,m:9,d:30,h:'19h30',remote:false,place:'Casa da Ana Costa',st:'aceito',tone:'menta'},
  {id:'mi1',kind:'casa',org:'Casa Jardins',lead:'Ana Costa',t:'Encontro da casa · comunhão e estudo',y:2026,m:10,d:7,h:'19h30',remote:false,place:'Casa da Ana Costa',st:'pendente',tone:'menta'},
- {id:'mi2',kind:'sup',org:'Rede Norte',lead:'Rodrigo Alves',t:'Multiplicação de casas',y:2026,m:10,d:6,h:'19h30',remote:true,place:'Google Meet',st:'pendente',tone:'ceu'}];
+ {id:'mi2',kind:'sup',org:'Rede Norte',lead:'Rodrigo Alves',t:'Multiplicação de casas',y:2026,m:10,d:6,h:'19h30',remote:true,place:'Google Meet',st:'pendente',tone:'ceu'},
+ {id:'mi4',kind:'min',org:'Louvor',lead:'Davi Melo',t:'Alinhamento do ministério',y:2026,m:9,d:29,h:'08h00',remote:false,place:'Templo, sala de ensaio',st:'pendente',tone:'laranja',started:true}];
 const invMine=()=>S.role==='visitante'?[]:S.minv.filter(x=>x.kind!=='sup'||['lider','admin'].includes(S.role)).sort((a,b)=>K(a.y,a.m,a.d)-K(b.y,b.m,b.d));
-function invPend(){return invMine().filter(x=>x.st==='pendente').length;}
+/* depois que o encontro começa não dá mais para responder (MIN-APP-05) */
+const invOpen=x=>x.st==='pendente'&&!x.started;
+function invPend(){return invMine().filter(invOpen).length;}
 const invDays=x=>Math.round((new Date(x.y,x.m-1,x.d)-new Date(TODAY.y,TODAY.m-1,TODAY.d))/864e5);
 function invCard(x,i){const o={y:x.y,m:x.m,d:x.d},off=x.st==='recusado',n=invDays(x);
  return `<article class="ev-c es2 inv ${off?'off':''}" style="--t:var(--tone-${x.tone});--i:${i}">
   <div class="es2-r"><span class="ev-dt"><b>${o.d}</b><small>${WD[dow(o.y,o.m,o.d)].toLowerCase()}</small></span>
-   <span class="grow stack" style="gap:4px;min-width:0;align-items:flex-start"><span class="ev-cat"><i></i>${x.kind==='sup'?'Supervisão · '+esc(x.org):esc(x.org)}<em>· ${x.h}</em></span><span class="ev-t">${esc(x.t)}</span><span class="ev-m">${ic(x.remote?'monitor':'pin',13,2)}<span class="ev-pl">${esc(x.place)}</span></span><span class="inv-by">${x.kind==='sup'?'Convite de '+esc(x.lead)+', supervisor':'Convite de '+esc(x.lead)+', líder da casa'}</span></span>
-   ${x.st==='aceito'?ST2('ok','Vou'):off?ST2('mute','Não vou'):ST2('warn','Responder')}</div>
-  ${x.st==='pendente'?`<div class="es2-a"><button class="btn primary sm" data-a="invOk" data-v="${x.id}">Aceitar</button><button class="btn ghost2 sm" data-a="invNo" data-v="${x.id}">Recusar</button></div>`
+   <span class="grow stack" style="gap:4px;min-width:0;align-items:flex-start"><span class="ev-cat"><i></i>${x.kind==='sup'?'Supervisão · '+esc(x.org):x.kind==='min'?'Ministério · '+esc(x.org):esc(x.org)}<em>· ${x.h}</em></span><span class="ev-t">${esc(x.t)}</span><span class="ev-m">${ic(x.remote?'monitor':'pin',13,2)}<span class="ev-pl">${esc(x.place)}</span></span><span class="inv-by">${'Convite de '+esc(x.lead)+(x.kind==='sup'?', supervisor':x.kind==='min'?', líder do ministério':', líder da casa')}</span></span>
+   ${x.st==='aceito'?ST2('ok','Vou'):off?ST2('mute','Não vou'):x.started?ST2('mute','Já começou'):ST2('warn','Responder')}</div>
+  ${x.st==='pendente'&&x.started?`<div class="inv-f"><span>${ic('info',14,2)}Não dá mais para responder</span></div>`:x.st==='pendente'?`<div class="es2-a"><button class="btn primary sm" data-a="invOk" data-v="${x.id}">Aceitar</button><button class="btn ghost2 sm" data-a="invNo" data-v="${x.id}">Recusar</button></div>`
    :`<div class="inv-f">${x.st==='aceito'?`<span>${ic('bell',14,2)}${n===1?'Lembrete enviado: é amanhã':n===0?'É hoje':'Lembrete 1 dia antes'}</span>`:`<span>${ic('info',14,2)}${x.why?esc(x.why):'Sem motivo informado'}</span>`}<span class="row g2">${x.st==='aceito'&&x.remote?`<button class="tlink sm2" data-a="joinCall">${ic('monitor',14,2)}Entrar</button>`:''}<button class="tlink sm2" data-a="invReset" data-v="${x.id}">Mudar resposta</button></span></div>`}
  </article>`;}
-function invBody(){const l=invMine(),p=l.filter(x=>x.st==='pendente'),r=l.filter(x=>x.st!=='pendente');
- return `<p class="callout" style="margin:0">Encontros da sua Casa${['lider','admin'].includes(S.role)?' e da supervisão da sua rede':''}. Responda para a liderança se organizar; a presença é marcada no dia.</p>
+function invBody(){const l=invMine(),p=l.filter(invOpen),r=l.filter(x=>x.st!=='pendente'),c=l.filter(x=>x.st==='pendente'&&x.started);
+ return `<p class="callout" style="margin:0">Encontros da sua Casa, dos seus ministérios${['lider','admin'].includes(S.role)?' e da supervisão da sua rede':''}. Responda para a liderança se organizar; a presença é marcada no dia.</p>
   ${p.length?`<div class="stack g3"><p class="eb2">Aguardando sua resposta · ${p.length}</p><div class="ev-list">${p.map(invCard).join('')}</div></div>`:''}
   ${r.length?`<div class="stack g3"><p class="eb2">Respondidos</p><div class="ev-list">${r.map(invCard).join('')}</div></div>`:''}
+  ${c.length?`<div class="stack g3"><p class="eb2">Já começaram</p><div class="ev-list">${c.map(invCard).join('')}</div></div>`:''}
   ${l.length?'':'<div class="ev-none"><span>'+ic('calendar',20)+'</span><div class="stack" style="gap:2px"><b>Nenhum convite</b><span>Quando sua Casa marcar um encontro, ele aparece aqui.</span></div></div>'}`;}
 {const base=agendaTab;agendaTab=function(){return S.ag.tab==='Encontros'?invBody():base();};}
 function invNoSheet(id){const x=S.minv.find(e=>e.id===id);

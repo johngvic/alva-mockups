@@ -5,7 +5,7 @@ const SUBS=['carteirinha','documentos','tarefas','meusDados','notifs','quemSomos
 APP.push(...SUBS);
 const brl=n=>'R$ '+Number(n).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 Object.assign(S,{
- me:{nome:'Rafael Pereira',email:'rafael@alvaigreja.com.br',tel:'(11) 99123-4455',nasc:'',end:'',upd:'12/03/2026',gen:'Masculino',civil:'Casado(a)',
+ me:{nome:'Rafael Pereira',email:'rafael@alvaigreja.com.br',tel:'(11) 99123-4455',doc:'52998224725',nasc:'',end:'',upd:'12/03/2026',gen:'Masculino',civil:'Casado(a)',
   pais:'Brasil',cep:'',rua:'',num:'',comp:'',bairro:'',cid:'',uf:'',
   since:'2019',integ:'Integrado',bap:'12/05/2019',conv:'Mais de 5 anos',casa:'Casa Jardins',casaLead:'Gabriela Nunes',disc:'Gabriel Souza',
   fam:[{id:'f1',n:'Camila Pereira',rel:'Esposa',g:'sp',app:true,tone:'rosado'},{id:'f2',n:'Lucas Pereira',rel:'Filho',g:'kid',age:'3 anos',kids:true,tone:'ambar'},{id:'f3',n:'Helena Pereira',rel:'Filha',g:'kid',age:'7 meses',kids:true,tone:'lima'},{id:'f4',n:'Antônio Pereira',rel:'Pai',g:'par',app:false,tone:'salvia',tel:'(11) 98877-1020',mail:'',nasc:'14/03/1958'},{id:'f5',n:'Marta Pereira',rel:'Mãe',g:'par',app:true,outra:true,tone:'menta'}],
@@ -142,6 +142,12 @@ V.cuidado=()=>sub('Acompanhamento','Passando por um momento difícil ou precisa 
 
 /* 5. Contribuir */
 const giveQrCells=()=>Array.from({length:441},(_,i)=>{const x=i%21,y=Math.floor(i/21),f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const edge=f&&(x%14===0||x%14===6||y%14===0||y%14===6||(x%14>=2&&x%14<=4&&y%14>=2&&y%14<=4));return f?(edge?1:0):((x*5+y*11+x*y)%5<2?1:0);});
+/* CPF da contribuição (DON-UC-14): vem do cadastro, parcialmente escondido; a pessoa confirma, usa outro ou não informa */
+const giveDocMode=()=>S.give.doc||(S.me.doc?'cad':'outro');
+const giveDocSec=()=>{const m=giveDocMode();return `<section class="stack g3"><p class="eb2">CPF <span class="foot" style="font-weight:400">opcional</span></p>
+ <div class="amt2">${[...(S.me.doc?[['cad','Do cadastro']]:[]),['outro','Usar outro'],['nao','Não informar']].map(o=>`<button class="chip" aria-pressed="${m===o[0]}" data-a="giveDoc" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
+ ${m==='cad'?`<div class="copybox"><span class="mask" style="font-variant-numeric:tabular-nums">${meDocShow(S.me.doc)}</span></div>`:m==='outro'?field({id:'gCpf',label:'CPF',ph:'000.000.000-00',im:'numeric',max:14,val:S.give.cpf||''}):''}
+ <p class="foot" style="margin:0">${m==='nao'?'Você recebe o recibo, mas esta contribuição não entra no informe anual.':'Só para o informe anual de contribuições.'}</p></section>`;};
 V.contribuir=()=>{const g=S.give,amt=g.amt,dst=S.camps.find(c=>c.id===g.dest),fx=!!dst.fixed;return sub('Contribuir','',`
   <section class="stack g3"><p class="eb2">Para onde vai sua contribuição?</p><div class="stack g3" role="radiogroup">${S.camps.map(c=>`<button class="rec" role="radio" aria-checked="${g.dest===c.id}" data-a="giveDest" data-v="${c.id}"><span class="grow stack" style="gap:4px"><span class="it-title">${c.t}</span><span class="it-sub">${c.s}${c.fixed?' · link fixo, anônimo':''}</span>${c.goal?`<span class="bar" style="margin-top:6px"><i style="width:${Math.round(c.got/c.goal*100)}%"></i></span><span class="foot" style="font-variant-numeric:tabular-nums">${brl(c.got)} de ${brl(c.goal)}</span>`:''}</span><span class="radio">${g.dest===c.id?ic('check',14,3):''}</span></button>`).join('')}</div></section>
   ${fx?`<section class="stack g3"><div class="card stack g3" style="padding:16px;border-radius:var(--r-md)"><div class="lj-qr" aria-label="QR code do link da campanha (demonstração)">${giveQrCells().map(c=>`<i${c?' class="on"':''}></i>`).join('')}</div><div class="copybox"><span class="mask" style="font-size:13px;word-break:break-all">https://${dst.link}</span></div><button class="btn secondary block" data-a="copy" data-v="https://${dst.link}">Copiar link</button></div>
@@ -149,7 +155,7 @@ V.contribuir=()=>{const g=S.give,amt=g.amt,dst=S.camps.find(c=>c.id===g.dest),fx
    <button class="btn accent block" data-a="giveOpenFixed">Abrir o pagamento</button></section>`
   :`<section class="stack g3"><p class="eb2">Valor</p><div class="amt2">${[50,100,200].map(v=>`<button class="chip" aria-pressed="${amt===v&&!g.other}" data-a="giveAmt" data-v="${v}">R$ ${v}</button>`).join('')}<button class="chip" aria-pressed="${!!g.other}" data-a="giveAmt" data-v="outro">Outro valor</button></div>
    <div ${g.other?'':'hidden'} id="giveOther">${field({id:'gOther',label:'Quanto?',ph:'R$ 0,00',im:'decimal',val:g.other&&amt?brl(amt):''})}</div></section>
-  <section class="stack g3"><p class="eb2">CPF <span class="foot" style="font-weight:400">opcional</span></p>${field({id:'gCpf',label:'CPF',ph:'000.000.000-00',im:'numeric'})}<p class="foot" style="margin:0">Só para o informe anual de contribuições. Pode deixar em branco.</p></section>
+  ${giveDocSec()}
   <button class="btn accent block ${amt?'split':''}" id="giveGo" data-a="giveGo" ${amt?'':'disabled'}>${amt?`<span>Contribuir</span><span class="meta">${brl(amt)}</span>`:'Escolha um valor acima'}</button>
   <p class="foot" style="margin:0">O pagamento abre no navegador do celular, em Pix ou cartão, e volta para cá quando terminar.</p>`}
   <section class="stack g3"><div class="row between"><p class="eb2">Minhas contribuições</p>${g.hist.length?`<button class="link" data-a="informe">Informe 2025</button>`:''}</div>
@@ -303,8 +309,10 @@ Object.assign(A,{
  careOk:async(v,el)=>{await busy(el,600,null,'Confirmado');S.care.next.st='aceito';softRender();toast('success','Encontro confirmado',S.care.next.who+' recebeu sua confirmação.');},
  careNo:()=>{const nx=S.care.next;reasonSheet({title:'Recusar encontro',callout:esc(nx.who)+' · '+nx.when,ph:'Ex.: nesse horário não consigo; posso na próxima semana',btn:'Recusar',who:nx.who.replace(/^\w+\.\s/,'').split(' ')[0],done:'Recusado',ms:600,run:async why=>{nx.st='recusado';nx.why=why;await closeSheet();softRender();toast('info','Encontro recusado','O pastor vai propor outro horário.');}});},
  giveDest:v=>{S.give.dest=v;softRender();},
+ giveDoc:v=>{S.give.doc=v;softRender();if(v==='outro')setTimeout(()=>$('#gCpf').focus(),50);},
  giveAmt:v=>{if(v==='outro'){S.give.other=true;S.give.amt=null;softRender();setTimeout(()=>$('#gOther').focus(),50);}else{S.give.other=false;S.give.amt=+v;softRender();}},
  giveGo:async(v,el)=>{const g=S.give;if(g.other&&(!g.amt||g.amt<1)){setErr('gOther','Informe um valor a partir de R$ 1,00.');return;}if(g.amt>5000){setErr('gOther','Acima de R$ 5.000, fale com a tesouraria.');return;}
+  if(giveDocMode()==='outro'&&g.cpf&&g.cpf.replace(/\D/g,'').length!==11){setErr('gCpf','Informe os 11 dígitos do CPF, ou toque em “Não informar”.');return;}
   await busy(el,900,null,'Abrindo');const dest=S.camps.find(c=>c.id===g.dest).t,rec={v:g.amt,dest,d:'29/09/2026',st:'wait',n:null,cancel:true};
   g.hist.unshift(rec);g.amt=null;g.other=false;softRender();toast('info','Aguardando pagamento','O pagamento abriu no navegador. Assim que cair, sua contribuição confirma.');
   setTimeout(()=>{if(rec.st!=='wait')return;rec.st='ok';rec.n=String(412+g.hist.length).padStart(4,'0');const c=S.camps.find(c=>c.t===dest);if(c&&c.goal)c.got+=rec.v;if(S.screen==='contribuir')softRender();toast('success','Contribuição confirmada',brl(rec.v)+' para '+dest+'. O recibo foi enviado por e-mail.');},3500);},
@@ -369,6 +377,7 @@ Object.assign(F,{
 /* masks + counters on sub-screens */
 phone.addEventListener('input',e=>{const t=e.target;
  if(t.id==='mTel'||t.id==='fTel')t.value=maskPhone(t.value);
+ if(t.id==='gCpf'){t.value=t.value.replace(/\D/g,'').slice(0,11).replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1-$2');S.give.cpf=t.value;}
  if(t.id==='mNasc'||t.id==='fNasc'){const d=t.value.replace(/\D/g,'').slice(0,8);t.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d;}
  if(t.id==='gOther'){const d=t.value.replace(/\D/g,'');const n=(+d||0)/100;t.value=d?brl(n):'';S.give.amt=n||null;const b=$('#giveGo');if(b){b.disabled=!n;b.classList.toggle('split',!!n);b.innerHTML=n?`<span>Contribuir</span><span class="meta">${brl(n)}</span>`:'Escolha um valor acima';}}
  if(t.id==='prText'||t.id==='cText'){const h=$('#f-'+t.id+' .hint');if(h&&t.id==='prText'){h.textContent=t.value.length+'/500';h.dataset.hint=h.textContent;}}

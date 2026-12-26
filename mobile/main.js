@@ -52,6 +52,7 @@
 //#include ./screens-inscricoes.js
 //#include ./screens-ensino.js
 //#include ./screens-ensino-gestao.js
+//#include ./screens-noticias.js
 //#include ./core-rail-menu.js
 
 })();
