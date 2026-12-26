@@ -1165,7 +1165,7 @@ const FQVINC={
 function fqVincTab(k){const V=FQVINC[k],L=V.list(),sem=L.filter(x=>!x.cc),rows=S.fqSem?sem:L;
  const note=`<p class="fi-note rise" style="--d:2">${ic('info',15)}<span>${V.note}</span></p>`;
  if(!L.length)return note+`<section class="card cm-done rise" style="--d:3"><span class="cm-ok">${ic('wallet',30,2)}</span><h2>${V.um} cadastrado</h2><p>Quando o Administrador da igreja cadastrar o aparelho, ele aparece aqui para receber o vínculo.</p></section>`;
- return note+`<section class="card mtab rise" style="--d:3"><div class="tbar"><div class="chips">${[['','Todos',L.length],['1','Sem centro de custo',sem.length]].map(c=>`<button class="chipf ${!!S.fqSem===!!c[0]?'on':''}" data-a="fqSem" data-v="${c[0]}" aria-pressed="${!!S.fqSem===!!c[0]}">${c[1]} <small>${c[2]}</small></button>`).join('')}</div></div><div class="fq-r thead">${V.heads.map(h=>`<span>${h}</span>`).join('')}<span>Centro de custo</span><span></span></div>${rows.map(x=>`<div class="fq-r"${x.cc?'':' style="background:var(--st-sol-bg)"'}>${V.cells(x).map(v=>`<span>${v}</span>`).join('')}<span>${x.cc?`<b>${esc(fqCcN(x.cc))}</b>`:`<b style="color:var(--st-sol)">${ic('alert',13,2.2)} Sem centro de custo</b>`}</span><span class="fq-a"><button class="btn ${x.cc?'sec':'pri'} sm" data-a="fqVinc" data-v="${k}|${x.id}">${ic('link',14)}${x.cc?'Editar':'Vincular'}</button></span></div>`).join('')||'<p class="who" style="padding:14px 18px;margin:0">Todos já têm centro de custo.</p>'}</section>`;}
+ return note+`<section class="card mtab rise" style="--d:3"><div class="tbar"><div class="chips">${[['','Todos',L.length],['1','Sem centro de custo',sem.length]].map(c=>`<button class="chipf ${!!S.fqSem===!!c[0]?'on':''}" data-a="fqSem" data-v="${c[0]}" aria-pressed="${!!S.fqSem===!!c[0]}">${c[1]} <small>${c[2]}</small></button>`).join('')}</div></div><div class="fq-r thead">${V.heads.map(h=>`<span>${h}</span>`).join('')}<span>Centro de custo</span><span></span></div>${rows.map(x=>`<div class="fq-r"${x.cc?'':' style="background:var(--st-sol-bg)"'}>${V.cells(x).map(v=>`<span>${v}</span>`).join('')}<span>${x.cc?`<b>${esc(fqCcN(x.cc))}</b>`:`<b style="color:var(--st-sol)">${ic('alert',13,2.2)} Sem centro de custo</b>`}</span><span class="fq-a"><button class="btn sec sm" data-a="fqExt" data-v="${k}|${x.id}">Ver extrato</button><button class="btn ${x.cc?'sec':'pri'} sm" data-a="fqVinc" data-v="${k}|${x.id}">${ic('link',14)}${x.cc?'Editar':'Vincular'}</button></span></div>`).join('')||'<p class="who" style="padding:14px 18px;margin:0">Todos já têm centro de custo.</p>'}</section>`;}
 function fqVincDlg(v){const [k,id]=v.split('|'),it=FQVINC[k].list().find(x=>x.id===id);if(!it)return;
  const opt=(val,label,sel)=>`<option value="${val}" ${val===sel?'selected':''}>${label}</option>`;
  let extra='',cur='';
@@ -1178,11 +1178,60 @@ function fqVincDlg(v){const [k,id]=v.split('|'),it=FQVINC[k].list().find(x=>x.id
   if(k==='m'){it.conta=f.conta.value;const uso=f.uso.value;if(uso!==cur){[...FQPDV,...FQTOT].forEach(d=>{if(d.maq===it.id)d.maq='';});if(uso){const [t,i]=uso.split(':');(t==='p'?FQPDV:FQTOT).find(d=>d.id===i).maq=it.id;}}}
   closeDlg();fRe();toast('Vínculos salvos');});}
 
+/* ---------- Extrato de um aparelho (maquininha, PDV ou totem), por mês: só consulta, e os extratos não se somam (25/12/2026) ---------- */
+/* exemplos: a venda de balcão do módulo é repartida entre os PDVs instalados dele; o totem ainda não envia vendas */
+const FQDESC=[{pdv:'pd1',date:'2026-09-19',time:'16:42',quem:'Rafael Pereira',vendas:3,canc:1,tot:186.5},{pdv:'pd2',date:'2026-08-23',time:'12:10',quem:'Camila Sousa',vendas:1,canc:0,tot:59}];
+const fqNum=s=>[...s.id].reduce((a,c)=>a+c.charCodeAt(0),0);
+const fqPl=(n,um,varios)=>`${n} ${n===1?um:varios}`;
+const fqSoma=(L,f)=>fqR(L.reduce((a,x)=>a+(f(x)||0),0));
+/* venda dividida traz os pagamentos em s.pays */
+const fqPagtos=s=>s.pays?s.pays.map(p=>[p.method,p.amount/100]):[[s.method,s.total/100]];
+const fqDia=x=>`${dBR(x.date)} ${x.time}`,fqOrd=(a,b)=>(b.date+b.time).localeCompare(a.date+a.time);
+function fqPdvVendas(p){const L=FQPDV.filter(x=>x.mod===p.mod&&x.inst),i=L.indexOf(p);return i<0?[]:FOOD_SALES.filter(s=>s.store===p.mod&&!s.app&&(s.status==='completed'||s.status==='cancelled')&&fqNum(s)%L.length===i);}
+/* o que a operadora informou da maquininha no mês */
+function fqMaqLinhas(m,ym){
+ if(m.mod==='fin')return [['06',420],['13',385],['20',512],['27',298]].map(([d,v],i)=>{const t=fqR(v*.0199);return {date:`${ym}-${d}`,time:'11:40',tipo:'Venda',forma:i%2?'Crédito':'Débito',par:1,bruto:v,taxa:t,liq:fqR(v-t),sit:`${ym}-${d}`<'2026-09-24'?'Conciliada':'A conferir'};});
+ fqSales();
+ const p=FQPDV.find(x=>x.maq===m.id),M=FQMAQ.filter(x=>x.mod===m.mod&&x.cc&&!FQPDV.some(d=>d.maq===x.id)),i=M.indexOf(m);
+ const S0=p?fqPdvVendas(p):i<0?[]:FOOD_SALES.filter(s=>s.store===m.mod&&!s.app&&fqNum(s)%M.length===i);
+ return S0.filter(s=>s.date.startsWith(ym)&&fqPagtos(s).some(p=>p[0]==='Cartão')).flatMap(s=>{const n=fqNum(s),h=Math.floor(n/6),forma=h%3===0?'Débito':'Crédito',par=forma==='Crédito'&&h%4===1?3:1,bruto=fqR(fqSoma(fqPagtos(s).filter(p=>p[0]==='Cartão'),p=>p[1])),sit=fqStat(s).st==='conferir'?'A conferir':'Conciliada';
+  const taxa=sit==='A conferir'&&n%2===0?null:fqR(bruto*(forma==='Débito'?.0199:par>1?.0499:.0349)),v={date:s.date,time:s.time,tipo:'Venda',forma,par,bruto,taxa,liq:taxa==null?null:fqR(bruto-taxa),sit};
+  return s.status==='cancelled'?[v,{...v,tipo:'Cancelamento',par:1,bruto:-bruto,taxa:null,liq:null}]:[v];});}
+const fqExtLinha=(cells,st='')=>`<div class="ex-r"${st}><span class="ex-d">${cells[0]}</span><span class="ex-t">${cells[1]}</span><span class="ex-s">${cells[2]}</span><span class="ex-o">${cells[3]}</span><span class="ex-s">${cells[4]}</span></div>`;
+const fqExtTab=(heads,rows,foot='',vazio='')=>`<section class="card mtab rise" style="--d:2"><div class="ex-r thead">${heads.map(h=>`<span>${h}</span>`).join('')}</div>${rows.join('')||vazio}${foot?`<div class="tfoot"><span>${foot}</span></div>`:''}</section>`;
+const fqExtAviso=t=>`<p class="fi-note rise" style="--d:1">${ic('info',15)}<span>${t}</span></p>`;
+const fqExtVazio=(ym,t)=>`<div class="mempty"><p>Sem movimento em ${monthName(ym)}</p><span>${t}</span></div>`;
+function fqExtMaq(m,ym){const L=fqMaqLinhas(m,ym).sort(fqOrd),V=L.filter(x=>x.tipo==='Venda'),C=L.filter(x=>x.tipo==='Cancelamento'),sem=V.filter(x=>x.taxa==null).length,nm=MONTHS[+ym.slice(5)-1];
+ const nao='<span class="soft">não informada</span>',val=(v,x)=>v!=null?R$(v):x.tipo==='Venda'?nao:'—';
+ const formas=['Débito','Crédito'].map(f=>[f,V.filter(x=>x.forma===f)]).filter(([,l])=>l.length);
+ return fqExtAviso('Uma venda no cartão feita no PDV ou no totem aparece aqui e no extrato dele. <b>Não some os extratos.</b>')
+ +sxKpis([['Vendas em '+nm,R$(fqSoma(V,x=>x.bruto)),fqPl(V.length,'venda','vendas')],['Taxa',R$(fqSoma(V,x=>x.taxa)),sem?fqPl(sem,'venda sem taxa informada','vendas sem taxa informada'):'informada pela operadora'],['Líquido',R$(fqSoma(V,x=>x.liq)),'só do que foi informado'],['Cancelamentos',R$(Math.abs(fqSoma(C,x=>x.bruto))),fqPl(C.length,'cancelamento','cancelamentos')]])
+ +(formas.length?fqExtTab(['Forma','Vendas','Bruto','Taxa','Líquido'],formas.map(([f,l])=>fqExtLinha([`<b>${f}</b>`,fqPl(l.length,'venda','vendas'),R$(fqSoma(l,x=>x.bruto)),R$(fqSoma(l,x=>x.taxa)),R$(fqSoma(l,x=>x.liq))]))):'')
+ +fqExtTab(['Data','Lançamento','Bruto','Taxa','Líquido'],L.map(x=>fqExtLinha([fqDia(x),`<b>${x.tipo} · ${x.forma}${x.par>1?` ${x.par}x`:''}</b><small>${x.tipo==='Venda'?x.sit:'Informado pela operadora'}</small>`,R$(x.bruto),val(x.taxa,x),val(x.liq,x)])),L.length?fqPl(L.length,'lançamento','lançamentos'):'',fqExtVazio(ym,'Aqui entra só o que a operadora já informou.'));}
+function fqExtPdv(k,d,ym){const nm=MONTHS[+ym.slice(5)-1],V=k==='p'?fqPdvVendas(d).filter(s=>s.date.startsWith(ym)):[],D=k==='p'?FQDESC.filter(x=>x.pdv===d.id&&x.date.startsWith(ym)):[];
+ const ok=V.filter(s=>s.status==='completed'),canc=V.filter(s=>s.status==='cancelled'),tot=l=>fqSoma(l,s=>s.total/100),dv=fqSoma(D,x=>x.vendas),dc=fqSoma(D,x=>x.canc);
+ const L=[...V.map(s=>({date:s.date,time:s.time,s})),...D.map(x=>({date:x.date,time:x.time,x}))].sort(fqOrd);
+ const pg=ok.flatMap(fqPagtos),formas=['Dinheiro','Pix','Cartão'].map(f=>[f,pg.filter(p=>p[0]===f)]).filter(([,l])=>l.length);
+ const K=[['Vendido em '+nm,R$(tot(ok)),'sem canceladas nem descartes'],['Vendas',String(ok.length),'concluídas'],['Cancelamentos',String(canc.length),R$(tot(canc))]];
+ if(k==='p')K.push(['Descartes da fila',R$(fqSoma(D,x=>x.tot)),D.length?`${fqPl(dv,'venda','vendas')} e ${fqPl(dc,'cancelamento','cancelamentos')}`:'nenhum no mês',D.length?'var(--st-sol)':'']);
+ return fqExtAviso('Uma venda no cartão aparece aqui e no extrato da maquininha. <b>Não some os extratos.</b>')+sxKpis(K)
+ +(formas.length?fqExtTab(['Forma','Pagamentos','Valor','',''],formas.map(([f,l])=>fqExtLinha([`<b>${f}</b>`,fqPl(l.length,'pagamento','pagamentos'),R$(fqSoma(l,p=>p[1])),'','']))):'')
+ +fqExtTab(['Data','Lançamento','Valor','Fora do vendido','Situação'],L.map(l=>{const s=l.s,x=l.x;
+  if(x)return fqExtLinha([fqDia(l),`<b>Descarte da fila</b><small>Por ${esc(x.quem)} · ${fqPl(x.vendas,'venda','vendas')} e ${fqPl(x.canc,'cancelamento','cancelamentos')}</small>`,'',R$(x.tot),`<span style="color:var(--st-sol)">${ic('alert',13,2.2)} Descartada no PDV</span>`],' style="background:var(--st-sol-bg)"');
+  const c=s.status==='cancelled',v=R$(s.total/100);return fqExtLinha([fqDia(l),`<b>Venda ${esc(s.id)}</b><small>${s.pays?s.pays.map(p=>`${esc(p.method)} ${R$(p.amount/100)}`).join(' + '):esc(s.method)}</small>`,c?'':v,c?v:'',c?`Cancelada em ${dBR(s.date).slice(0,5)}`:'Concluída']);}),
+  L.length?fqPl(L.length,'movimento','movimentos'):'',fqExtVazio(ym,k==='t'?'O totem ainda não envia vendas ao Alva.':'Use o seletor de mês para ver outros meses.'));}
+function fqExtrato(){const [k,id]=S.fex.split('|'),it=FQVINC[k].list().find(x=>x.id===id);if(!it){S.fex=null;return fCon();}
+ const ym=S.relM[0]==='Y'?RELN:S.relM;
+ return `<nav class="crumb rise"><span class="soft">Financeiro</span>${ic('chevR',13,2)}<button class="lnk back" data-a="fqExtBack">Contas financeiras</button>${ic('chevR',13,2)}<span>${esc(it.n)}</span></nav>`
+ +fHead(esc(it.n),k==='m'?`Maquininha · ${esc(it.adq)} · o que a operadora informou`:`${k==='p'?'PDV':'Totem'} · ${FQMODM[it.mod]} · tudo que passou por ele`)
+ +fMes()+(k==='m'?fqExtMaq(it,ym):fqExtPdv(k,it,ym));}
+
 /* ---------- Contas financeiras ---------- */
 const fPendConta=(c,i)=>LANCS.filter(l=>l.st==='pend'&&(l.acc?l.acc===c.n:i===0)).length;
 const fApply=l=>{if(l&&(l.tr||l.imp)){const c=FCONTAS.find(x=>x.n===l.acc);if(c)c.atual+=l.tipo==='e'?l.v:-l.v;}};
 function fCon(){
  if(S.fcx!=null&&FCONTAS[S.fcx])return fExtrato(S.fcx);
+ if(S.fex)return fqExtrato();
  const fk=S.fck||'c';
  return fHead('Contas financeiras','Onde está o dinheiro da igreja',fqAct(fk))
  +`<section class="card kpis4 k3 rise" style="--d:1"><div class="k4"><span class="kl">Saldo total</span><span class="kv">${R$(fSaldo())}</span><span class="kd">somando todas as contas</span></div><div class="k4"><span class="kl">Contas ativas</span><span class="kv">${FCONTAS.length}</span><span class="kd">bancárias, caixas e carteiras</span></div><div class="k4"><span class="kl">Aguardando aprovação</span><span class="kv">${APROVS.length}</span><span class="kd">ainda não contam no saldo</span></div></section>
@@ -1489,7 +1538,7 @@ const FIA={
  feCfg:()=>{closeDlg();S.spTab='conectores';A.nav('parametros');},
  feUp:()=>{openDlg(`${dlgHead('Enviar documentos','PDF ou imagem. Pode escolher vários de uma vez e tratar depois.')}<label class="cp-pick"><input type="file" id="feFiles" multiple accept=".pdf,image/*"><span class="cp-t">${ic('upload',18,2)}<b>Escolher arquivos</b><small>ou arraste para cá</small></span></label><div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button></div>`,'sm');
   $('#feFiles').onchange=e=>{const n=feAdd(e.target.files);closeDlg();S.fet='pend';fRe();toast(`${n.length} ${n.length===1?'documento':'documentos'} na caixa de entrada`);};},fpk:v=>{S.fpk=v;fRe();},plCt:()=>{S.plCt=!S.plCt;fRe();},
- fcxOpen:v=>{S.fcx=+v;fGo();},fcxBack:()=>{S.fcx=null;fGo();},
+ fcxOpen:v=>{S.fcx=+v;fGo();},fcxBack:()=>{S.fcx=null;fGo();},fqExt:v=>{S.fex=v;fGo();},fqExtBack:()=>{S.fex=null;fGo();},
  fctOpen:(v,b,e)=>{if(e&&e.target.closest('.pc-a'))return;S.fct=v;S.fctTab='pend';S.fctH='todos';fGo();},fctBack:()=>{S.fct=null;fGo();},fctTab:v=>{S.fctTab=v;fRe();},fctH:v=>{S.fctH=v;fRe();},fctK:v=>{S.fctK=v;fRe();},ftk:v=>{S.ftk=v;S.tsel=[];fRe();},ftkGo:v=>{S.ftk=v;S.tsel=[];A.nav('fpag');},
  tSel:v=>{const a=S.tsel||(S.tsel=[]),i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);fRe();},
  tSelAll:()=>{S.tsel=PAGAR.filter(t=>tSd(t)>0&&tDd(t,'p')>=0).map(t=>t.id);fRe();},tSelClr:()=>{S.tsel=[];fRe();},
@@ -1551,7 +1600,7 @@ const FIA={
  fqVend:v=>{S.fqSt=v;S.fqFm='todas';S.fqSf='todas';S.fqN=20;fGo();},fqVendBack:()=>{S.fqSt=null;fGo();},
  fqFm:v=>{S.fqFm=v;S.fqN=20;fRe();},fqSf:v=>{S.fqSf=v;S.fqN=20;fRe();},fqMais:()=>{S.fqN=(S.fqN||20)+20;fRe();},
  fqSale:v=>fqSaleDlg(v),fqAwClose:v=>fqAwClose(v),fqCfVer:v=>{S.fqCf=S.fqCf===v?'':v;fRe();},fqCfOk:v=>{closeDlg();setTimeout(()=>fqConfirma(v),60);},rcMais:()=>{S.rcN=(S.rcN||10)+20;fRe();},fqCx:v=>{S.fqCxI=v;S.fqCt=null;S.fqFm='todas';S.fqSf='todas';S.fqN=30;S.fqCq='';fGo();},fqCxTab:v=>{S.fqCt=v;S.fqFm='todas';S.fqSf='todas';S.fqN=30;S.fqCq='';fRe();},fqLc:v=>fqLcDlg(v),fqZEnc:v=>{const u=pcuGet(v),j=u&&u.cx&&typeof zJob==='function'?zJob(u.cx.ownerId):null;if(!j||pcPend(u)||cxAdvPend(u.cx).length)return;j.enc={by:'Financeiro',d:NOWD};cxUnitAll(u.cx).forEach(y=>{y.status='encerrado';y.closedAt=NOWD;});zLog(j,'Obra encerrada pelo Financeiro','Financeiro');S.fqCxI=null;fGo();toast('Obra encerrada. Ela sai do quadro e fica em Encerradas');},fqIniOk:v=>{const u=pcuGet(v);if(u&&u.cx&&u.cx.ini){u.cx.ini.st='confirmado';fRe();toast('Saldo inicial confirmado');}},fqVerba:v=>fqVerbaForm(v),fqAdv:v=>fqAdvForm(v),fqAdvOk:v=>{const [k,id]=v.split('|'),u=pcuGet(k),a=u&&u.cx&&cxAdvs(u.cx).find(y=>y.id===id);if(!a)return;const ret=cxAdvSettle(u.cx,a);fRe();toast(ret>0?'Baixa dada. '+R$(ret/100)+' sem justificativa voltam para a igreja':'Baixa dada: tudo justificado');},lcVerba:()=>{closeDlg();setTimeout(()=>fqVerbaForm(),60);},fqCxBack:()=>{S.fqCxI=null;fGo();},fqPay:v=>fqPayDlg(v),
- fqAttGo:()=>{S.fck=FQPDV.some(p=>!p.cc)?'p':FQTOT.some(t=>!t.cc)?'t':'m';S.fqSem=true;S.active='fcon';render();},fqSem:v=>{S.fqSem=!!v;fRe();},fqVinc:v=>fqVincDlg(v),
+ fqAttGo:()=>{S.fck=FQPDV.some(p=>!p.cc)?'p':FQTOT.some(t=>!t.cc)?'t':'m';S.fqSem=true;S.fex=null;S.active='fcon';render();},fqSem:v=>{S.fqSem=!!v;fRe();},fqVinc:v=>fqVincDlg(v),
  fqImp:()=>{S.im={step:1,type:'maq',conta:0,file:null,filter:'todas',adq:(FQMAQ[0]||{}).adq};A.nav('fimp');},
  fqImpPag:()=>{S.im={step:1,type:'pag',conta:0,file:null,filter:'todas',adq:'Asaas'};A.nav('fimp');},
  fqVerCd:()=>{S.fpv='vd';A.nav('fprev');},
