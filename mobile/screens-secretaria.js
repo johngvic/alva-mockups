@@ -2,7 +2,7 @@
  * Spec `secretariat`: o ato é Realizado (Done) ou Informado (Reported); o informado de outra igreja nasce Pendente e a Secretaria Aceita ou Recusa
  * (recusa com motivo em texto livre; aceitar Consagração pede o cargo). O documento é Válido ou Revogado (com motivo); o pedido de declaração é
  * Pendente, Emitida ou Recusada. A situação do membro (afastamento, desligamento, volta) é confirmada em "Precisam de atenção", sem recusa.
- * Registrar ato, modelos, arquivo, cargos e mandatos (concedem acesso), análises e a página Mensagens ficam na web ou no módulo Comunicação. */
+ * Registrar ato, modelos, arquivo, cargos e mandatos, análises e a página Mensagens ficam na web ou no módulo Comunicação. */
 const SEC_TYPES=['Batismo','Casamento','Consagração','Apresentação','Curso concluído'];
 const SEC_AST={pe:['warning','Pendente'],re:['ok','Realizado'],in:['info','Informado'],rc:['danger','Recusado']};
 const SEC_SIGN='Thiago Barros · Secretário(a)';

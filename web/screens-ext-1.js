@@ -18,7 +18,7 @@ const CAREA={dViewMeet,hViewMeet,hEditMeet:id=>{closeDlg();HA.hCall(id);},careMe
 /* Identity: demonstration of users, roles and scoped access. No authorization engine. */
 const ID_HISTORY={};
 const idChurch=()=>CHURCHES[S.church||0];
-USERS[3].active=false;SCOPES.push(SC('Integração',USERS[0].n,'Admin'));
+USERS[3].active=false;
 const idChurchId=()=>IGREJAS.find(g=>g.n.startsWith(idChurch().n))?.id||'g1';
 const idStatus=u=>u.revoked?'Revogado':!u.active?'Suspenso':u.last==='convite enviado'?'Convidado':'Ativo';
 const idLast=u=>u.LastLoginAt?new Date(u.LastLoginAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Nunca acessou';

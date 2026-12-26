@@ -132,7 +132,7 @@ Object.assign(A,{
  itgNo:id=>{const g=itgG(),p=itgP(id);reasonSheet({title:'Recusar pedido',callout:esc(p.n)+' · pedido de integração em '+esc(g.n),ph:'Ex.: pediu para entrar na próxima turma',btn:'Recusar',who:p.n.split(' ')[0],done:'Recusado',ms:600,
   run:async why=>{g.ppl.splice(g.ppl.indexOf(p),1);await closeSheet();softRender();toast('info','Pedido recusado',p.n.split(' ')[0]+' vê o motivo no app.');itgSheet();}});},
  /* reenviar e-mail: o pedido vai para Comunicação, que envia (INT-UC-17 e 18); só quem ainda tem etapa em aberto */
- itgResend:()=>{const g=itgG(),n=itgOpen1(g);if(!n){toast('info','Nada a reenviar','Ninguém com etapa em aberto.');return;}toast('success','E-mail reenviado',n+(n===1?' pessoa':' pessoas'));},
+ itgResend:()=>{const g=itgG();if(!itgOpen1(g)){toast('info','Nada a reenviar','Ninguém com etapa em aberto.');return;}loteRun({titulo:'Reenviar e-mails',items:g.ppl.filter(p=>p.st==='pe'||p.st==='ac'),nome:p=>p.n,apply:()=>{},fim:n=>toast('success','E-mail reenviado',n+(n===1?' pessoa':' pessoas'))});},
  itgResend1:id=>{const p=itgP(id);toast('success','E-mail reenviado',p.n);},
  itgFilaOpen:id=>itgFilaSheet(id),
  itgCall:id=>{const g=itgCur(),i=ITG_FILA.findIndex(x=>x.id===id);if(!g||i<0)return;const p=ITG_FILA.splice(i,1)[0];g.ppl.push({id:g.id+'q'+p.id,n:p.n,st:'ac',step:0});closeSheet();softRender();toast('success','Pessoa chamada',p.n+' foi aceita em '+g.n+' e avisada no app.');},

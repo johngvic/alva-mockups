@@ -111,20 +111,19 @@ function kdSalaPage(){
 /* ---------- diálogos do dia ---------- */
 /* o leitor USB funciona como teclado: digita o conteúdo do QR e aperta Enter. O QR traz um token longo (KID-API-44, `qr`); o código de 6 letras é o digitado (`code`) */
 const kdVisit=raw=>{const D=kdInit(),v=raw.replace(/^ALVA-KIDS:/,'').slice(-6);return D.ci.filter(c=>c.code===v&&c.st!=='left');};
+/* um código por criança (26/12/2026): a entrada e a saída são de uma criança por vez, cada uma com o código dela */
+const kdNovoCodigo=()=>'B'+Math.random().toString(36).slice(2,7).toUpperCase();
 function kdScanDlg(code){
- const L=kdVisit(code);if(!L.length){toast('Código não encontrado. Confira as letras ou use a entrada manual.');return;}
- const wait=L.filter(c=>c.st==='wait'),inn=L.filter(c=>c.st==='in'),walk=inn.length&&inn.every(c=>kdKid(c.kid).walk);
- /* a autorização é por criança: o adulto de um irmão não leva o outro; bloqueado não aparece */
- const auth=[...new Map(inn.flatMap(c=>kdKid(c.kid).guard.filter(g=>g.st==='ativo')).map(g=>[g.n,g])).values()];
- const takes=n=>inn.filter(c=>kdKid(c.kid).guard.some(g=>g.n===n&&g.st==='ativo'));
- const d=openDlg(dlgHead('Crianças desta visita',wait.length?'Confirme quem está entrando':walk?'Criança sem cadastro: sai pelo código, com quem a trouxe':'Toque em quem está buscando e confira pela foto')
- +`<div class="kd-vis">${L.map(c=>{const k=kdKid(c.kid);return `<div class="kd-vk"><b>${esc(k.n)}</b><span class="soft">${esc(kdSalaN(kdSess(c.sess)))}</span>${kdAlerts(k)}</div>`;}).join('')}</div>
- ${inn.length&&!walk?`<p class="fl" style="margin:14px 0 8px">Responsáveis autorizados</p><div class="kd-gs">${auth.map((g,i)=>{const t=takes(g.n);return `<button type="button" class="kd-g" data-g="${esc(g.n)}">${pav(g.n,kTone(i),'lg')}<b>${esc(g.n.split(' ')[0])}</b><small>${esc(g.rel)}</small>${inn.length>1&&t.length<inn.length?`<small class="soft">só ${esc(t.map(c=>kdKid(c.kid).n.split(' ')[0]).join(' e '))}</small>`:''}</button>`;}).join('')}</div><p class="hint" id="kdStay" hidden></p>`:''}
- <div class="dfoot">${S.kdVol?'':'<button type="button" class="btn sec" id="kdTroca" style="margin-right:auto">Trocar código</button>'}<button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdGo" ${inn.length&&!wait.length&&!walk?'disabled':''}>${wait.length?(wait.length>1?`Confirmar entrada das ${wait.length}`:'Confirmar entrada'):'Entregar'}</button></div>`,'sm');
- const tr=d.querySelector('#kdTroca');if(tr)tr.onclick=()=>{const nc=Math.random().toString(36).slice(2,8).toUpperCase();L.forEach(c=>c.code=nc);closeDlg();toast(`Código trocado. O novo vai para o app do responsável; o antigo deixa de valer.`);};
- let who='',leave=walk?inn:[];d.querySelectorAll('.kd-g[data-g]').forEach(b=>b.onclick=()=>{who=b.dataset.g;leave=takes(who);d.querySelectorAll('.kd-g').forEach(x=>x.classList.toggle('on',x===b));const go=d.querySelector('#kdGo');go.disabled=false;go.textContent=`Entregar para ${who.split(' ')[0]}`;const stay=inn.filter(c=>!leave.includes(c)),h=d.querySelector('#kdStay');h.hidden=!stay.length;h.textContent=stay.length?`${stay.map(c=>kdKid(c.kid).n.split(' ')[0]).join(' e ')} ${stay.length>1?'ficam':'fica'} na sala: ${who.split(' ')[0]} não é responsável autorizado.`:'';});
- d.querySelector('#kdGo').onclick=()=>{if(wait.length){wait.forEach(c=>c.st='in');closeDlg();kdRe();toast(`${wait.length>1?wait.length+' crianças entraram':kdKid(wait[0].kid).n.split(' ')[0]+' entrou'} · os responsáveis foram avisados`);return;}
-  leave.forEach(c=>{c.st='left';c.out='11:10';});closeDlg();kdRe();toast(`${leave.map(c=>kdKid(c.kid).n.split(' ')[0]).join(' e ')} entregue${leave.length>1?'s':''}${who?` para ${who.split(' ')[0]}`:''}`,()=>{leave.forEach(c=>{c.st='in';c.out='';});kdRe();});};
+ const c=kdVisit(code)[0];if(!c){toast('Código não encontrado. Confira as letras ou use a entrada manual.');return;}
+ const k=kdKid(c.kid),nm=k.n.split(' ')[0],wait=c.st==='wait',walk=!wait&&k.walk,auth=wait?[]:k.guard.filter(g=>g.st==='ativo');
+ const d=openDlg(dlgHead('Criança deste código',wait?'Confirme quem está entrando':walk?'Criança sem cadastro: sai pelo código, com quem a trouxe':'Toque em quem está buscando e confira pela foto')
+ +`<div class="kd-vis"><div class="kd-vk"><b>${esc(k.n)}</b><span class="soft">${esc(kdSalaN(kdSess(c.sess)))}</span>${kdAlerts(k)}</div></div>
+ ${auth.length?`<p class="fl" style="margin:14px 0 8px">Responsáveis autorizados</p><div class="kd-gs">${auth.map((g,i)=>`<button type="button" class="kd-g" data-g="${esc(g.n)}">${pav(g.n,kTone(i),'lg')}<b>${esc(g.n.split(' ')[0])}</b><small>${esc(g.rel)}</small></button>`).join('')}</div>`:''}
+ <div class="dfoot">${S.kdVol?'':'<button type="button" class="btn sec" id="kdTroca" style="margin-right:auto">Trocar código</button>'}<button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdGo" ${!wait&&!walk?'disabled':''}>${wait?'Confirmar entrada':'Entregar'}</button></div>`,'sm');
+ const tr=d.querySelector('#kdTroca');if(tr)tr.onclick=()=>{c.code=kdNovoCodigo();closeDlg();toast(`Código de ${nm} trocado. O novo vai para o app do responsável; o antigo deixa de valer.`);};
+ let who='';d.querySelectorAll('.kd-g[data-g]').forEach(b=>b.onclick=()=>{who=b.dataset.g;d.querySelectorAll('.kd-g').forEach(x=>x.classList.toggle('on',x===b));const go=d.querySelector('#kdGo');go.disabled=false;go.textContent=`Entregar para ${who.split(' ')[0]}`;});
+ d.querySelector('#kdGo').onclick=()=>{if(wait){c.st='in';closeDlg();kdRe();toast(`${nm} entrou · os responsáveis foram avisados`);return;}
+  c.st='left';c.out='11:10';closeDlg();kdRe();toast(`${nm} entregue${who?` para ${who.split(' ')[0]}`:''}`,()=>{c.st='in';c.out='';kdRe();});};
 }
 function kdBalcaoDlg(){
  const D=kdInit(),G=[...new Map(D.kids.flatMap(k=>k.guard.filter(g=>g.st==='ativo').map(g=>[g.n,g]))).values()].sort((a,b)=>a.n.localeCompare(b.n));
@@ -141,14 +140,24 @@ function kdBalcaoDlg(){
   box.innerHTML=`<p class="fl" style="margin:0 0 6px">Crianças de ${esc(g.n.split(' ')[0])}</p>${K.map(k=>{const busy=D.ci.some(c=>c.kid===k.id&&c.st!=='left'),s=open.find(x=>x.turmas.includes(k.turma));
    return `<div class="kd-bk"><label class="kd-ck"><input type="checkbox" value="${k.id}"><span><b>${esc(k.n)}</b><small>${kdAge(k.age)}</small></span></label>${`<span class="selw"><select data-k="${k.id}" aria-label="Sala de ${esc(k.n)}">${open.map(x=>`<option value="${x.id}" ${s&&x.id===s.id?'selected':''}>${esc(kdSalaN(x))}${x.turmas.includes(k.turma)?'':' (fora da idade)'}</option>`).join('')}</select>${ic('updown',14)}</span>`}</div>`;}).join('')}`;
   box.querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=()=>{sel=[...box.querySelectorAll('input:checked')].map(x=>x.value);ok.disabled=!sel.length;ok.textContent=sel.length>1?`Fazer check-in de ${sel.length}`:'Fazer check-in';});
-  ok.onclick=()=>{const dup=sel.map(kdKid).find(k=>D.ci.some(c=>c.kid===k.id&&c.st!=='left'));if(dup){toast(`${dup.n.split(' ')[0]} já fez check-in hoje`);return;}const code='B'+Math.random().toString(36).slice(2,7).toUpperCase(),gid=g.id,now=!!d.querySelector('#kdNote').value.trim();sel.forEach(id=>D.ci.push({id:'kk'+(++D.seq),kid:id,sess:box.querySelector(`select[data-k="${id}"]`).value,st:now?'in':'wait',code,guard:gid,at:'10:02',out:'',printed:!!S.kdPrinter}));closeDlg();kdRe();if(S.kdPrinter){toast('Check-in feito · etiquetas enviadas');return;}D.shown=D.shown||{};D.shown[code]=1;setTimeout(()=>kdCodeOnce(code,sel.map(id=>kdKid(id).n.split(' ')[0])),260);};};
+  /* uma criança por vez: cada uma com o seu código e o seu resultado; a que falha não segura as outras */
+  ok.onclick=()=>{const gid=g.id,now=!!d.querySelector('#kdNote').value.trim(),feitos=[],falhas=[];
+   sel.forEach(id=>{const nm=kdKid(id).n.split(' ')[0],sid=box.querySelector(`select[data-k="${id}"]`).value,s=kdSess(sid);
+    if(D.ci.some(c=>c.kid===id&&c.st!=='left')){falhas.push([nm,'já fez check-in hoje']);return;}
+    if(kdIn(s).length+kdWait(s).length>=s.cap){falhas.push([nm,kdSalaN(s)+' está lotada']);return;}
+    const code=kdNovoCodigo();D.ci.push({id:'kk'+(++D.seq),kid:id,sess:sid,st:now?'in':'wait',code,guard:gid,at:'10:02',out:'',printed:!!S.kdPrinter});feitos.push([nm,code]);});
+   closeDlg();kdRe();
+   if(feitos.length&&!S.kdPrinter){setTimeout(()=>kdCodeOnce(feitos,falhas),260);return;}
+   if(falhas.length){setTimeout(()=>openDlg(dlgHead('Resultado do check-in',`${feitos.length} com sucesso · ${falhas.length} sem sucesso`)+feitos.map(x=>kdResRow(x[0],'Check-in feito · etiquetas enviadas',1)).join('')+falhas.map(x=>kdResRow(x[0],'Não entrou: '+x[1],0)).join('')+'<div class="dfoot"><button type="button" class="btn pri" data-a="closeDlg">Fechar</button></div>','sm'),260);return;}
+   toast(feitos.length>1?`${feitos.length} check-ins feitos, um código por criança · etiquetas enviadas`:'Check-in feito · etiquetas enviadas');};};
  d.querySelector('#kdGB').onclick=look;d.querySelector('#kdGQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();look();}};
 }
+const kdResRow=(nm,txt,ok)=>`<div class="sx-note" style="--c:var(--${ok?'st-int':'st-rec'});margin:0 0 8px">${ic(ok?'check':'alert',16,2)}<span><b>${esc(nm)}</b><br><small>${esc(txt)}</small></span></div>`;
 /* KID-P-79: sem a etiqueta do responsável, a equipe vê o código de retirada uma única vez, para anotar numa pulseira improvisada */
-function kdCodeOnce(code,names){
- openDlg(dlgHead('Anote o código de retirada','A etiqueta do responsável não saiu. O código aparece só agora.')
- +`<div class="kd-once"><b>${esc(code)}</b><span>${esc(names.join(' e '))}</span></div>
- <p class="hint" style="margin:12px 0 0">Escreva o código numa pulseira para cada criança. Ele não volta a aparecer nesta tela; o responsável também o vê no app.</p>
+function kdCodeOnce(feitos,falhas){
+ openDlg(dlgHead(feitos.length>1?'Anote os códigos de retirada':'Anote o código de retirada','A etiqueta do responsável não saiu. O código aparece só agora.')
+ +feitos.map(([nm,code])=>`<div class="kd-once"><b>${esc(code)}</b><span>${esc(nm)}</span></div>`).join('')+(falhas||[]).map(x=>kdResRow(x[0],'Não entrou: '+x[1],0)).join('')
+ +`<p class="hint" style="margin:12px 0 0">Cada criança tem o seu código: escreva na pulseira dela. Ele não volta a aparecer nesta tela; o responsável também o vê no app.</p>
  <div class="dfoot"><button type="button" class="btn pri" id="kdNoted">Já anotei</button></div>`,'sm');
  /* não fecha com Esc nem com clique fora: o código não volta a aparecer */
  const d=$$('.dlgw').pop();d.dataset.lock='1';d.querySelector('.dlg').addEventListener('click',e=>e.stopPropagation());d.addEventListener('click',e=>{if(e.target===d)e.stopImmediatePropagation();},true);

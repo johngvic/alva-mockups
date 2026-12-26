@@ -224,3 +224,15 @@ phone.addEventListener('input',e=>{if(e.target.id)clearErr(e.target.id);const t=
  if(t.id==='mNasc'||t.id==='fNasc'){const d=t.value.replace(/\D/g,'').slice(0,8);t.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d;}
  if(t.id==='mTel')t.value=maskPhone(t.value);});
 
+/* Lote (26/12/2026): o servidor processa um item por vez; a tela mostra o resultado e refaz só o que falhou.
+   Demonstração: na primeira tentativa o último item falha e, com três ou mais, o penúltimo é recusado. */
+let LOTE=null;
+function loteRun(o){
+ const L=o.items,rec=!o.again&&L.length>2?L.slice(-2,-1):[],fal=!o.again&&L.length>1?L.slice(-1):[],ok=L.filter(x=>!rec.includes(x)&&!fal.includes(x));
+ ok.forEach(o.apply);softRender();
+ if(!rec.length&&!fal.length){o.fim(ok.length);return;}
+ LOTE={...o,items:fal,again:true};
+ const row=(x,r)=>`<div class="vr"><span class="grow stack" style="gap:2px"><span class="vn">${esc(o.nome(x))}</span><span class="vs">${r?'Recusado: mudou enquanto você via. Não reenviar.':'Falhou agora. Tente de novo.'}</span></span></div>`;
+ sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${o.titulo}</h3><p class="callout">${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso</p></div><div class="vl">${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}</div><button type="button" class="btn primary md block" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button><button type="button" class="btn outline md block" data-a="closeSheet">Fechar</button></div>`);
+}
+A.loteDeNovo=()=>{const o=LOTE;LOTE=null;if(o)closeSheet().then(()=>loteRun(o));};

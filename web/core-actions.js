@@ -38,3 +38,16 @@ $('#q').addEventListener('input',e=>cmdList(e.target.value));
 $('#res').addEventListener('click',e=>{const b=e.target.closest('.ri');if(b)cmdPick(+b.dataset.i);});
 $('#res').addEventListener('mousemove',e=>{const b=e.target.closest('.ri');if(b&&+b.dataset.i!==sel){sel=+b.dataset.i;$$('.ri').forEach(x=>x.classList.toggle('sel',x===b));}});
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')cmdClose();});
+
+/* Lote (26/12/2026): o servidor processa um item por vez; a tela mostra o resultado e refaz só o que falhou.
+   Demonstração: na primeira tentativa o último item falha e, com três ou mais, o penúltimo é recusado. */
+let LOTE=null;
+function loteRun(o){
+ const L=o.items,rec=!o.again&&L.length>2?L.slice(-2,-1):[],fal=!o.again&&L.length>1?L.slice(-1):[],ok=L.filter(x=>!rec.includes(x)&&!fal.includes(x));
+ ok.forEach(o.apply);if(o.after)o.after();
+ if(!rec.length&&!fal.length){closeDlg();toast(o.done(ok.length),o.undo);return;}
+ LOTE={...o,items:fal,again:true};
+ const row=(x,r)=>`<div class="sx-note" style="--c:var(--${r?'ink-muted':'st-rec'});margin:0 0 8px">${ic(r?'x':'alert',16,2)}<span><b>${esc(o.nome(x))}</b><br><small>${r?'Recusado: mudou enquanto você via. Não reenviar; confira o item.':'Falhou agora. Tente de novo.'}</small></span></div>`;
+ openDlg(`${dlgHead(o.titulo,`${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso`)}${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Fechar</button><button type="button" class="btn pri" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button></div>`,'sm');
+}
+A.loteDeNovo=()=>{const o=LOTE;LOTE=null;if(o)loteRun(o);};

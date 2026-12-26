@@ -247,7 +247,7 @@ Object.assign(A,{
  egCurso:id=>egCursoSheet(id),egTurma:id=>{if(S.eg.cur!==id){S.eg.tab='det';S.eg.fa='todos';}egFicha(id);},
  egNota:v=>{const [t,i]=v.split('|');egNotaSheet(t,+i);},
  egLib:v=>{const [t,i]=v.split('|'),x=egNotaL(egT(t))[+i];x.st='lb';softRender();toast('success','Nota liberada',x.n.split(' ')[0]+' é avisado(a).');egNotaSheet(t,+i);},
- egLibT:id=>{const l=egNotaL(egT(id)).filter(x=>x.st==='co');l.forEach(x=>{x.st='lb';});egOk('Notas liberadas',l.length+(l.length===1?' aluno avisado':' alunos avisados'),id);},
+ egLibT:id=>{loteRun({titulo:'Liberar notas',items:egNotaL(egT(id)).filter(x=>x.st==='co'),nome:x=>x.n,apply:x=>{x.st='lb';},fim:n=>egOk('Notas liberadas',n+(n===1?' aluno avisado':' alunos avisados'),id)});},
  egAprova:v=>{const [t,i]=v.split('|'),x=egNotaL(egT(t))[+i];reasonSheet({title:'Aprovar mesmo assim?',callout:esc(x.n)+'. O módulo conta como concluído.',ph:'Ex.: entregou o trabalho por fora',btn:'Aprovar',who:'o aluno',done:'Aprovado',run:async why=>{x.why=why;await closeSheet();egOk('Módulo aprovado',x.n,t);}});},
  egTab:v=>{S.eg.tab=v;egFicha(S.eg.cur);},egFa:v=>{S.eg.fa=v;egFicha(S.eg.cur);},
  egCancT:id=>{closeSheet().then(()=>egCancAfc(egT(id)));},
@@ -272,7 +272,7 @@ Object.assign(A,{
  egCham:v=>{const [t,e]=v.split('|');egCham(t,e);},
  egApr:id=>egAprSheet(id),
  egSel:id=>{const s=S.eg.sel;S.eg.sel=s.includes(id)?s.filter(x=>x!==id):[...s,id];softRender();},
- egAprN:()=>{const l=egApr.filter(x=>S.eg.sel.includes(x.id)&&x.st==='an');vsConfirm('Aprovar '+egPl(l.length,'item','itens')+'?','Os itens passam a aparecer para os alunos.','Aprovar',()=>{l.forEach(x=>{x.st='ap';});S.eg.sel=[];closeSheet().then(()=>{softRender();toast('success','Aprovados',egPl(l.length,'item','itens'));});});},
+ egAprN:()=>{const l=egApr.filter(x=>S.eg.sel.includes(x.id)&&x.st==='an');vsConfirm('Aprovar '+egPl(l.length,'item','itens')+'?','Os itens passam a aparecer para os alunos.','Aprovar',()=>{S.eg.sel=[];closeSheet().then(()=>loteRun({titulo:'Aprovar itens',items:l,nome:x=>x.n,apply:x=>{x.st='ap';},fim:n=>toast('success','Aprovados',egPl(n,'item','itens'))}));});},
  egAprOk:id=>{const x=egApr.find(y=>y.id===id);x.st='ap';x.why='';closeSheet().then(()=>{softRender();toast('success','Aprovado',x.n);});},
  egAprAj:id=>{const x=egApr.find(y=>y.id===id);reasonSheet({title:'Pedir ajuste',callout:esc(x.n),ph:'O que precisa mudar',btn:'Pedir ajuste',who:'quem enviou',done:'Ajuste pedido',run:async why=>{x.st='aj';x.why=why;await closeSheet();softRender();toast('info','Ajuste pedido',x.n);}});},
  egAprIn:id=>{const x=egApr.find(y=>y.id===id);reasonSheet({title:'Inativar o item?',callout:esc(x.n)+'. Ele sai do ar para os alunos.',ph:'Por que está sendo inativado',btn:'Inativar',who:'quem enviou',done:'Inativado',run:async why=>{x.st='in';x.why=why;await closeSheet();softRender();toast('info','Item inativado',x.n);}});}

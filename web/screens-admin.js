@@ -112,12 +112,6 @@ const MODMAP=[['Integração','userplus','integracao'],['Cuidado','heart','cuida
 const MODAREAS=MODMAP.map(m=>m[0]);
 const MODMIN={'Integração':'Integração','Cuidado':'Pastoral','Kids':'Kids','Ensino':'Ensino','Agenda':'Eventos','Espaços':'Zeladoria','Loja':'Eventos','Mercado Social':'Mercado Social','Almoxarifado':'Almoxarifado','Cafeteria':'Cafeteria','Restaurante':'Cozinha','Conteúdo':'Mídia','Comunicação':'Comunicação','Secretaria':'Secretaria','Financeiro':'Financeiro'};
 const modOn=nav=>{const m=MODMAP.find(x=>x[2]===nav);return !m||!!MODMIN[m[0]];};
-/* acessos gravados pelos mandatos da Secretaria (os mandatos não dão permissão nestas telas) */
-const SAREAS=[['Almoxarifado','box'],['Casas e redes','home'],['Ministérios','users'],['Integração','userplus'],['Financeiro','wallet']];
-const SPERM={Visualizar:['Só consulta','eye','var(--ink-muted)','var(--surface-2)'],Editar:['Cria e altera','pen','var(--st-ace)','var(--st-ace-bg)'],Admin:['Administra a área — pode conceder acesso','shield','var(--st-rec)','var(--st-rec-bg)']};
-let _scid=0;const SC=(area,who,perm)=>({id:'sc'+(++_scid),area,who,perm});
-const SCOPES=[SC('Almoxarifado','Lucas Teixeira','Admin'),SC('Integração','Helena Duarte','Editar')];
-
 /* ---------- peças ---------- */
 const acxTag=(t,c='')=>`<span class="acx-tag ${c}">${t}</span>`;
 const acxRoleTag=g=>`${rPill(g.role)}${g.role===ACX_ADM?'':`<span class="acx-lv">${g.lv}</span>`}`;

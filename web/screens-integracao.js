@@ -290,7 +290,7 @@ const IA={
  iEdit:v=>{S.iedit=v;reITab();$(`#isec-${v} input`)?.focus();},
  iCancel:()=>{S.iedit=null;reITab();},
  imf:v=>{S.imf=v;reITab();},
- resend:(v,b)=>busy(b,1000,'E-mail reenviado',()=>toast(`E-mail reenviado para ${icount(ibyId(S.integ),'pendente')+icount(ibyId(S.integ),'aceito')} pessoas com etapas em aberto`)),
+ resend:(v,b)=>busy(b,1000,'E-mail reenviado',()=>loteRun({titulo:'Reenviar e-mails',items:ibyId(S.integ).ppl.filter(p=>p.st==='pendente'||p.st==='aceito'),nome:p=>p.n,apply:()=>{},done:n=>`E-mail reenviado para ${n} ${n===1?'pessoa':'pessoas'} com etapas em aberto`})),
  doCurrent:(v,b)=>{b.classList.add('busy');setTimeout(()=>{const g=ibyId(S.integ);INTEGS.forEach(x=>x.current=false);g.current=true;closeDlg();render();toast(`${g.n} agora é a integração atual`);},700);},
  igPrev:v=>{const p=INTEGS.flatMap(g=>g.ppl).find(x=>x.id===v);if(!p||!p.prev)return;openDlg(`${dlgHead('Já saiu da igreja antes',esc(p.n))}
   <p class="sx-kv"><span>Situação</span><b>${p.prev.s}</b></p><p class="sx-kv"><span>Em</span><b>${dBR(p.prev.d)}</b></p><p class="sx-kv"><span>Motivo</span><b>${esc(p.prev.r)}</b></p>

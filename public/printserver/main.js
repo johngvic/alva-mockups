@@ -161,8 +161,9 @@ function kidsCheckin() {
   const c = CHILDREN[S.kidN % CHILDREN.length], two = S.kidN % 3 === 0; S.kidN++;
   const kids = [c]; if (two) kids.push({ name: 'Miguel ' + c.name.split(' ').pop(), age: 8, room: 'Sala Embaixadores', allergy: false, atypical: false, guardian: c.guardian });
   const group = uid(), origin = 'Check-in no Kids';
-  const list = kids.map(k => makeRouted('KidsChild', { name: k.name, age: k.age, room: k.room, allergy: k.allergy, atypical: k.atypical, code: uid() }, origin, { group }));
-  list.push(makeRouted('KidsGuardian', { name: c.guardian, pickup: code6(), children: kids.map(k => k.name.split(' ')[0]), code: uid() }, origin, { group }));
+  /* um código por criança: a etiqueta dela e a do responsável, com o código dela */
+  const list = kids.flatMap(k => [makeRouted('KidsChild', { name: k.name, age: k.age, room: k.room, allergy: k.allergy, atypical: k.atypical, code: uid() }, origin, { group }),
+    makeRouted('KidsGuardian', { name: c.guardian, pickup: code6(), children: [k.name.split(' ')[0]], code: uid() }, origin, { group })]);
   push(list); logSync('Fila', true, plural(list.length, 'etiqueta recebida', 'etiquetas recebidas') + ' do Kids');
   if (!warnNoPrint(list)) notify('ok', 'Check-in no Kids', plural(list.length, 'etiqueta na fila', 'etiquetas na fila'));
   liveRefresh();
@@ -597,9 +598,9 @@ function manualPreview() {
   if (!d.kids.length) return '<p class="note">Marque ao menos uma criança.</p>';
   const pc = routeFor('KidsChild'), pg = routeFor('KidsGuardian'), mc = pc ? pc.media : 'Roll62x30', mg = pg ? pg.media : mc;
   const code = '••••••';
-  const kids = d.kids.map((k, i) => labelHTML('KidsChild', mc, { name: k.name || 'Nome da criança', age: k.age === '' ? '–' : k.age, room: k.room || 'Sala', allergy: k.allergy, atypical: k.atypical, shownCode: code, attention: !d.known, code: 'manual-c' + i }, { mm: fitMM(mc, 320, 170, 4.2) })).join('');
-  const guard = labelHTML('KidsGuardian', mg, { name: d.guardian || 'Nome do responsável', pickup: code, children: d.kids.map(k => (k.name || 'Criança').split(' ')[0]), code: 'manual-g' }, { mm: fitMM(mg, 320, 170, 4.2) });
-  return kids + guard + '<span class="lblcap">Mesmo código em todas. Ele não aparece na tela, só no papel.</span>';
+  const labels = d.kids.map((k, i) => labelHTML('KidsChild', mc, { name: k.name || 'Nome da criança', age: k.age === '' ? '–' : k.age, room: k.room || 'Sala', allergy: k.allergy, atypical: k.atypical, shownCode: code, attention: !d.known, code: 'manual-c' + i }, { mm: fitMM(mc, 320, 170, 4.2) })
+    + labelHTML('KidsGuardian', mg, { name: d.guardian || 'Nome do responsável', pickup: code, children: [(k.name || 'Criança').split(' ')[0]], code: 'manual-g' + i }, { mm: fitMM(mg, 320, 170, 4.2) })).join('');
+  return labels + '<span class="lblcap">Um código por criança. Ele não aparece na tela, só no papel.</span>';
 }
 function paintManualPreview() { const el = $('#manprev'); if (el) el.innerHTML = manualPreview(); }
 function manualForm() {
@@ -630,7 +631,7 @@ function manualView() {
   const body = mode === 'offline' ? manualForm() : mode === 'search' ? manualSearch() : mode === 'found' ? manualSearch() + manualFound()
     : manualSearch() + '<div class="banner info">' + ic('user') + '<span><b>Não encontramos.</b> Entra como avulso, sem criar cadastro. A saída é pela leitura do código.</span></div>' + manualForm();
   const btn = mode === 'search' ? '' : '<button class="btn pri lg" data-a="manPrint">' + ic('printer') + (mode === 'found' ? 'Fazer check-in e imprimir' : 'Imprimir etiquetas') + '</button>';
-  return '<div class="pg" style="max-width:1240px"><h1>Impressão manual</h1><p class="sub">Para quem não consegue usar o aplicativo ou se cadastrar. Saem sempre a etiqueta de cada criança e uma do responsável.</p>'
+  return '<div class="pg" style="max-width:1240px"><h1>Impressão manual</h1><p class="sub">Para quem não consegue usar o aplicativo ou se cadastrar. Para cada criança saem a etiqueta dela e a do responsável, com o código dela.</p>'
     + top + manualNoPrint() + '<div class="studio manual"><div class="list">' + body + manualError() + btn + '</div><div class="stage" id="manprev">' + manualPreview() + '</div></div></div>';
 }
 const manualNoPrint = () => {
@@ -651,12 +652,16 @@ function manualPrint() {
   const mode = manualMode(), d = manualData(); if (mode === 'search') return;
   S.man.err = manualProblem(mode, d);
   if (S.man.err) return rerender();
-  const offline = mode === 'offline', code = code6(), group = uid();
+  const offline = mode === 'offline', group = uid();
   const origin = offline ? 'Impressão manual sem internet' : mode === 'found' ? 'Check-in manual no Kids' : 'Check-in avulso no Kids';
-  const extra = offline ? { group, manualId: group } : { group };
-  const list = d.kids.map(k => makeRouted('KidsChild', { name: k.name, age: k.age, room: k.room, allergy: k.allergy, atypical: k.atypical, shownCode: code, attention: !d.known, code: uid() }, origin, Object.assign({}, extra)));
-  list.push(makeRouted('KidsGuardian', { name: d.guardian, pickup: code, children: d.kids.map(k => k.name.split(' ')[0]), code: uid() }, origin, Object.assign({}, extra)));
-  if (offline) S.manual.unshift({ id: group, at: Date.now(), code, guardian: d.guardian, phone: S.man.g.phone.trim(), email: S.man.g.email.trim(), kids: d.kids.map(k => ({ name: k.name, age: k.age, room: k.room })) });
+  /* uma criança por vez: código, etiquetas e item de envio próprios */
+  const list = [];
+  d.kids.forEach(k => {
+    const code = code6(), manualId = uid(), extra = () => offline ? { group, manualId } : { group };
+    list.push(makeRouted('KidsChild', { name: k.name, age: k.age, room: k.room, allergy: k.allergy, atypical: k.atypical, shownCode: code, attention: !d.known, code: uid() }, origin, extra()));
+    list.push(makeRouted('KidsGuardian', { name: d.guardian, pickup: code, children: [k.name.split(' ')[0]], code: uid() }, origin, extra()));
+    if (offline) S.manual.unshift({ id: manualId, at: Date.now(), code, guardian: d.guardian, phone: S.man.g.phone.trim(), email: S.man.g.email.trim(), kids: [{ name: k.name, age: k.age, room: k.room }] });
+  });
   push(list); logSync('Fila', true, plural(list.length, 'etiqueta', 'etiquetas') + ' da impressão manual' + (offline ? ', aguardando envio' : ''));
   S.man = emptyMan(); S.manDone = group; rerender();
   if (!warnNoPrint(list)) toast('ok', plural(list.length, 'etiqueta na fila', 'etiquetas na fila') + '.');

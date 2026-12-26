@@ -353,7 +353,7 @@ rpDef('secretaria','Secretaria','Atos, documentos emitidos e mandatos da igreja.
  {k:'mandatos',l:'Cargos e mandatos',rows:()=>SX_MAND.slice(),
   chip:{l:'Situação',by:r=>sxMandSt(r),items:[rpC('vigente','Vigentes',rpOk),rpC('agendado','Agendados',rpInfo),rpC('encerrado','Encerrados',rpOff)]},
   fl:[{k:'cg',l:'Cargo',opts:()=>SX_CARGOS.map(c=>[c.id,c.n]),ok:(r,v)=>r.cg===v}],
-  cols:[rpCol('p','Pessoa',r=>r.pessoa),rpCol('cg','Cargo',r=>sxCargo(r.cg).n),rpCol('i','Início',r=>rpD(r.ini),{raw:r=>r.ini}),rpCol('f','Fim',r=>r.fim?rpD(r.fim):'Sem prazo'),rpCol('st','Situação',r=>({vigente:'Vigente',agendado:'Agendado',encerrado:'Encerrado'})[sxMandSt(r)]),rpCol('ac','Acesso concedido',r=>r.sc?(sxCargo(r.cg).ac.area+' · '+sxCargo(r.cg).ac.perm):'—')]}
+  cols:[rpCol('p','Pessoa',r=>r.pessoa),rpCol('cg','Cargo',r=>sxCargo(r.cg).n),rpCol('i','Início',r=>rpD(r.ini),{raw:r=>r.ini}),rpCol('f','Fim',r=>r.fim?rpD(r.fim):'Sem prazo'),rpCol('st','Situação',r=>({vigente:'Vigente',agendado:'Agendado',encerrado:'Encerrado'})[sxMandSt(r)])]}
 ]);
 
 rpDef('multi','Igrejas da organização','Redes de igrejas e igrejas da organização.',[
