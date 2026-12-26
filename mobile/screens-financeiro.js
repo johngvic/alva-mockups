@@ -84,7 +84,33 @@ const finCardItems=()=>finCardG.flatMap(g=>g.items.map(i=>({g,i})));
 function finCardSheet(){const ed=can('financeiro','editar'),sel=finCardItems().filter(x=>S.fcard.sel.includes(x.i.id)),bruto=sel.reduce((a,x)=>a+x.i.v,0),est=sel.reduce((a,x)=>a+x.i.est,0);
  sheet(`<div class="stack g5"><h3 class="t2">Cartão e cobrança online</h3>${finCardG.map(g=>`<div class="stack g2"><div class="row between" style="align-items:center;gap:8px;flex-wrap:wrap"><p class="eb2">${g.op} · ${cuFmt(cuISO(g.off))} · ${brl(g.items.reduce((a,i)=>a+i.v-i.est,0))}</p>${vsTag(FCARD[g.st][0],FCARD[g.st][1])}</div><div class="vl">${g.items.map(i=>{const zero=i.est>=i.v;return `<div class="vr">${ed&&g.st!=='rc'&&!zero?`<button type="button" class="btn ${S.fcard.sel.includes(i.id)?'primary':'outline'} sm" data-a="finCardSel" data-v="${i.id}" aria-pressed="${S.fcard.sel.includes(i.id)}" aria-label="Selecionar ${esc(i.d)}">${ic('check',16,2.4)}</button>`:''}<span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(i.d)}</span><span class="vs">${zero?'Cancelado por estorno · original '+brl(i.v):i.est?'Original '+brl(i.v)+' · estornado '+brl(i.est)+' · saldo '+brl(i.v-i.est):brl(i.v)}</span></span></div>`;}).join('')}</div></div>`).join('')}
   ${sel.length?`<p class="callout">${sel.length} selecionado${sel.length>1?'s':''}: a receber ${brl(bruto)}${est?' − estorno '+brl(est):''} = depósito de ${brl(bruto-est)}.</p><button class="btn primary md block" data-a="finCardPay">Dar baixa nos selecionados</button>`:''}<button class="tlink" data-a="closeSheet">Fechar</button></div>`);}
+/* ---- Balcão em dinheiro e Pix (FIN-UC-77; no app desde 25/12/2026): a confirmar, somado por dia, área e forma ---- */
+const finBal=[{id:'b1',off:-1,area:'Cafeteria',forma:'Dinheiro',items:[['Venda 1042',24],['Venda 1043',18.5],['Venda 1044',35]]},
+ {id:'b2',off:-1,area:'Cafeteria',forma:'Pix',items:[['Venda 1045',12],['Venda 1046',41]]},
+ {id:'b3',off:-2,area:'Loja',forma:'Dinheiro',items:[['Venda 318',60],['Venda 319',45]]}];
+const finBalTot=l=>l.reduce((a,i)=>a+i[1],0);
+function finBalSheet(){sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Balcão em dinheiro e Pix</h3><p class="callout">Vendas do balcão a confirmar, somadas por dia, área e forma.</p></div>
+  <div class="vl">${finBal.map(g=>`<button class="vr tap" data-a="finBalG" data-v="${g.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${g.area} · ${g.forma}</span><span class="vs">${cuFmt(cuISO(g.off))} · ${g.items.length} ${g.items.length===1?'venda':'vendas'}</span></span><span class="vn">${brl(finBalTot(g.items))}</span></button>`).join('')||vsEmpty('Nada a confirmar','Todo o dinheiro e Pix do balcão já foi conferido.')}</div>
+  <button class="tlink" data-a="closeSheet">Fechar</button></div>`);}
+function finBalGroup(id){const g=finBal.find(x=>x.id===id);if(!g){finBalSheet();return;}const ed=can('financeiro','editar');
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${g.area} · ${g.forma}</h3><span class="vs">${cuFmt(cuISO(g.off))} · ${brl(finBalTot(g.items))}</span></div>
+  <div class="vl">${g.items.map((i,n)=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${i[0]}</span><span class="vs">${brl(i[1])}</span></span>${ed?`<button class="link" data-a="finBalOne" data-v="${id}|${n}">Confirmar</button>`:''}</div>`).join('')}</div>
+  <div class="stack g3">${ed?`<button class="btn primary md block" data-a="finBalAll" data-v="${id}">Confirmar o grupo</button>`:''}<button class="tlink" data-a="finBal">Voltar</button></div></div>`);}
+function finBalForm(id,n){const g=finBal.find(x=>x.id===id),items=n==null?g.items.slice():[g.items[n]],tot=finBalTot(items),acc=g.forma==='Dinheiro'?'Caixa físico':'Conta principal (banco)';
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Confirmar recebimento</h3><p class="callout">${g.area} · ${g.forma} · ${items.length} ${items.length===1?'venda':'vendas'} · esperado ${brl(tot)}. Entra em ${acc}.</p></div>
+  ${field({id:'fbD',label:'Data do recebimento',type:'date',val:cuToday()})}
+  ${field({id:'fbV',label:'Valor recebido',val:tot.toFixed(2).replace('.',','),im:'decimal'})}
+  ${field({id:'fbM',label:'Motivo (se o valor for diferente)',area:true,ph:'Ex.: troco dado a mais',max:200})}
+  <div class="stack g3"><button type="button" class="btn primary block" id="fbGo">Confirmar recebimento</button><button type="button" class="tlink" data-a="finBalG" data-v="${id}">Voltar</button></div></div>`,sh=>{
+  $('#fbGo',sh).addEventListener('click',()=>{const date=cuVal(sh,'fbD')||cuToday(),v=Number(cuVal(sh,'fbV').replace(/\./g,'').replace(',','.')),why=cuVal(sh,'fbM');
+   if(date>cuToday()){setErr('fbD','A data não pode ser futura.');return;}
+   if(!(v>0)){setErr('fbV','Informe o valor recebido.');return;}
+   const dif=Math.round((v-tot)*100)/100;
+   if(dif&&!why){setErr('fbM','Explique a diferença de '+brl(Math.abs(dif))+'.');return;}
+   items.forEach(i=>g.items.splice(g.items.indexOf(i),1));if(!g.items.length)finBal.splice(finBal.indexOf(g),1);
+   closeSheet().then(()=>{softRender();toast('success','Recebimento confirmado',(dif?(dif<0?'Quebra':'Sobra')+' de caixa de '+brl(Math.abs(dif))+'. ':'')+(can('financeiro','excluir')?brl(v):'Aguarda a aprovação do Admin.'));finBalGroup(id);});});});}
 Object.assign(A,{
+ finBal:()=>finBalSheet(),finBalG:id=>finBalGroup(id),finBalAll:id=>finBalForm(id,null),finBalOne:v=>{const [id,n]=v.split('|');finBalForm(id,+n);},
  finEstF:v=>{S.est.f=v;softRender();},finEstOpen:id=>finEstSheet(id),
  finEstDev:id=>{const x=finEst.find(y=>y.id===id);finDevSheet('Marcar como devolvido',esc(x.who)+' · '+brl(x.v),d=>{x.st='de';x.off=-cuDays(d.date);x.back=cuFmt(d.date)+' · '+d.forma+(d.obs?' · '+d.obs:'');closeSheet().then(()=>{softRender();toast('success','Devolução registrada',x.who);});});},
  finCard:()=>{S.fcard.sel=[];finCardSheet();},

@@ -138,7 +138,7 @@ Object.assign(A,{
 {const f=gMod('financeiro'),add=['Contas financeiras','Plano e centros de custo'].filter(s=>!f[5].includes(s));f[5]=[...f[5],...add];add.forEach(s=>{APPSEC['financeiro|'+s]={noAdd:1,ro:1};});
  if(!f[5].includes('Estornos'))f[5].splice(f[5].indexOf('Aprovações')+1,0,'Estornos');}
 /* estornos (FIN-ADM-08 e 09) e contas a receber de cartão e online (agrupadas por operadora e data) */
-LSD.financeiro['Contas a pagar e a receber'].head=()=>'<button class="btn outline md block" data-a="finCard">Cartão e cobrança online</button>';
+LSD.financeiro['Contas a pagar e a receber'].head=()=>'<button class="btn outline md block" data-a="finBal">Balcão em dinheiro e Pix</button><button class="btn outline md block" data-a="finCard">Cartão e cobrança online</button>';
 /* o caixa da obra da Zeladoria é o mesmo caixa: gasto = despesas do caixa */
 function cxWorkBox(r){if(!r._cx){const base=r.gasto||0,c=cxMk({own:r.id,type:'obra',n:'Caixa da obra',verba:r.verba,st:r.st==='co'?'en':'ab',items:base?[cxIt('out',base,'Gastos até agora',{who:r.resp||'Equipe',off:-6})]:[]});CXS.push(c);Object.defineProperty(r,'gasto',{get:()=>{const x=cxTot(c);return x.out+x.ag;},configurable:true});r._cx=c.id;}return CXS.find(x=>x.id===r._cx);}
 ZW.filter(r=>r.st==='ex'||r.st==='co').forEach(cxWorkBox);

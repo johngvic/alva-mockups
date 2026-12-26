@@ -56,6 +56,13 @@ const esSorted=x=>x.dates.slice().sort((a,b)=>(eById(a.ev)?.d||'')<(eById(b.ev)?
 const dateState=d=>{const e=eById(d.ev);if(e&&past(e))return 'past';const ms=d.blocks.flatMap(b=>b.members);if(!ms.length)return 'empty';if(ms.some(m=>m.st==='recusado')||d.blocks.some(b=>!b.members.length))return 'acao';if(ms.some(m=>m.st!=='confirmado'))return 'wait';return 'ok';};
 function teamsFor(min){const mn=MINIS.find(m=>m.n===min);return (mn?mn.teams:[]).map((t,i)=>t.ppl?{n:t.n,m:t.ppl.slice()}:({n:t.n,m:MEMBERS.filter(x=>x.tit).slice(i*2,i*2+Math.min(3,t.m)).map(x=>x.n)}));}
 
+/* A preencher: bloco de data de hoje em diante sem ninguém que não tenha recusado */
+const esNobody=b=>!b.members.some(m=>m.st!=='recusado');
+const esUnfilled=x=>x.dates.flatMap(d=>{const e=eById(d.ev);return !e||past(e)?[]:d.blocks.filter(esNobody).map(b=>({x,e,b}));});
+function esUnfStrip(){const l=ESCALAS.flatMap(esUnfilled).sort((a,b)=>a.e.d<b.e.d?-1:1);if(!l.length)return '';
+ return `<section class="card rise" style="--d:2;padding:14px 16px 6px;margin-bottom:20px"><p class="fl">A preencher · ${l.length} ${l.length===1?'bloco sem ninguém':'blocos sem ninguém'}</p>
+  <div class="ckd-l">${l.slice(0,5).map(z=>`<button class="ckd-r" data-a="esUnf" data-v="${z.x.id}">${dTile(z.e)}<span class="dkt"><b>${esc(z.b.label)} · ${esc(z.x.min)}</b><span>${esc(z.e.t)} · ${wd(z.e.d)}, ${dBR(z.e.d)} às ${z.e.time}</span></span><span style="margin-left:auto">${ic('chevR',15,2)}</span></button>`).join('')}</div></section>`;}
+
 /* ---------- list ---------- */
 function escList(){
  const c=k=>ESCALAS.filter(x=>x.st===k).length,q=norm(S.esq);
@@ -69,6 +76,7 @@ function escList(){
   <div class="k4"><span class="kl">Em criação</span><span class="kv">${c('criacao')}</span><span class="kd">ainda não enviadas</span></div>
  </section>
  ${ckStrip()}
+ ${esUnfStrip()}
  <section class="card mtab rise" style="--d:3"><div class="tbar"><label class="sbox">${ic('search',16)}<input id="esq" placeholder="Buscar escala ou ministério" value="${esc(S.esq)}" autocomplete="off"></label>
   <div class="chips">${[['todos','Todas',ESCALAS.length],['aprovada','Aprovadas',c('aprovada')],['aguardando','Aguardando aceite',c('aguardando')],['criacao','Em criação',c('criacao')]].map(x=>`<button class="chipf ${S.esf===x[0]?'on':''}" data-a="esF" data-v="${x[0]}">${x[0]!=='todos'?`<i style="background:${EST[x[0]][1]}"></i>`:''}${x[1]}<small>${x[2]}</small></button>`).join('')}</div></div>
   ${l.length?`<div class="trow es thead"><span>Escala</span><span>Datas</span><span>Aceites</span><span>Status</span><span></span></div>${l.map(x=>esRow(x,'esOpen')).join('')}`:'<div class="mempty"><p>Nenhuma escala.</p><span>Nada corresponde a esse filtro.</span></div>'}
@@ -102,7 +110,7 @@ function escDetail(){
  const act=x.st==='criacao'?`<button class="btn pri" data-a="esSend" ${ms.length?'':'disabled title="Adicione pessoas antes de enviar"'}>${ic('mail',15)}Enviar para os escalados</button>`:x.st==='aguardando'?(allOk?`<button class="btn pri" data-a="esApprove">${ic('check',15,2.4)}Aprovar escala</button>`:''):'';
  return `<nav class="crumb rise"><span class="soft">Agenda</span>${ic('chevR',13,2)}<button class="lnk back" data-a="esBack">Escalas</button>${ic('chevR',13,2)}<span>${esc(x.n)}</span></nav>
  <header class="card prof rise" style="--d:1"><div class="pid"><div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>${esc(x.n)}</h1>${esDone(x)?esPillDone:esPill(x.st)}</div><p>Ministério de ${esc(x.min)}${x.desc?' · '+esc(x.desc):''}</p></div></div>
-  <div class="pact">${msgBtn('escala|'+x.n+'|'+ms.length)}${act}<div style="position:relative"><button class="ibtn" data-a="esMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="esPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="esDup">${ic('layers',17)}Duplicar para o próximo mês</button><hr><button class="pi danger" data-a="esDel">${ic('x',17)}Excluir escala</button></div></div></div>
+  <div class="pact">${msgBtn('escala|'+x.n+'|'+ms.length)}${act}<div style="position:relative"><button class="ibtn" data-a="esMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="esPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="esDel">${ic('x',17)}Excluir escala</button></div></div></div>
   ${x.st==='criacao'?`<div class="esflow"><span class="on"><i>1</i>Montar</span><b></b><span><i>2</i>Escalados aceitam</span><b></b><span><i>3</i>Aprovada</span></div>`:x.st==='aguardando'?`<div class="esflow"><span class="done"><i>${ic('check',11,3)}</i>Montar</span><b class="on"></b><span class="on"><i>2</i>Escalados aceitam</span><b></b><span><i>3</i>Aprovada</span></div>`:''}
   <div class="ikpi hk"><div><b>${x.dates.length}</b><span>Datas</span></div><div><b>${bl}</b><span>Blocos</span></div><div><b>${ms.length}</b><span>Pessoas escaladas</span></div><div><b>${ok}<small class="kof">/${ms.length}</small></b><span>Aceitaram</span></div></div>
   <div class="ptabs" role="tablist">${[['det','Detalhes'],['datas','Datas',x.dates.length],['ck','Check-in'],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.estab===t[0]?'on':''}" data-a="esTab" data-v="${t[0]}">${t[0]==='ck'&&ckToday(x)?'<i class="cklive"></i>':''}${t[1]}${t[2]?`<small>${t[2]}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
@@ -148,7 +156,8 @@ function esBlock(x,d,b){
  return `<div class="esb"><div class="esbh"><input class="esbl-in" value="${esc(b.label)}" data-ref="${r}" aria-label="Nome do bloco" ${pd?'readonly':''}>${d.blocks.length>1&&!pd?`<button class="ibtn sm" data-a="esDelBlock" data-v="${r}" aria-label="Remover bloco" title="Remover bloco">${ic('x',14)}</button>`:''}</div>
   <div class="esbc"><div><p class="fl">Time e pessoas</p>
    ${b.team?`<span class="esteam">${ic('users',13)}${esc(b.team)}${pd?'':`<button data-a="esTeamClr" data-v="${r}" aria-label="Tirar time">${ic('x',11,2.4)}</button>`}</span>`:''}
-   ${b.members.length?`<div class="esms">${b.members.map((m,i)=>`<div class="esm">${pav(m.n,TONES[m.n.length%6],'')}<span class="dkt"><b>${esc(m.n)}</b><span>${esc(m.role)}${m.over&&m.st!=='recusado'?` <em class="lm-x" title="Escalado(a) acima do limite mensal">${ic('alert',10,2.6)}Exceção ao limite</em>`:''}${m.sub?` <em class="es-sub" title="${esc(m.sub.why)}">${ic('swap',10,2.4)}no lugar de ${esc(m.sub.from.split(' ')[0])}</em>`:''}</span></span>${!pd&&m.st!=='recusado'&&['over','full','pause'].includes(lmUse(m.n,ym).st)?lmPill(m.n,ym):''}${pd?attPill(m):msPill(m,x.st==='aguardando'&&m.st==='aguardando',r+'|'+i)}${pd?'':`<button class="ibtn sm" data-a="esSwap" data-v="${r}|${i}" aria-label="Substituir ${esc(m.n)}" title="Substituir">${ic('swap',13)}</button><button class="ibtn sm" data-a="esDelM" data-v="${r}|${i}" aria-label="Remover ${esc(m.n)}" title="Remover">${ic('x',13)}</button>`}</div>`).join('')}</div>`:`<p class="esempty">${ic('alert',13,2)}Ninguém escalado neste bloco.</p>`}
+   ${b.members.length?`<div class="esms">${b.members.map((m,i)=>`<div class="esm">${pav(m.n,TONES[m.n.length%6],'')}<span class="dkt"><b>${esc(m.n)}</b><span>${esc(m.role)}${m.over&&m.st!=='recusado'?` <em class="lm-x" title="Escalado(a) acima do limite mensal">${ic('alert',10,2.6)}Exceção ao limite</em>`:''}${m.sub?` <em class="es-sub" title="${esc(m.sub.why)}">${ic('swap',10,2.4)}no lugar de ${esc(m.sub.from.split(' ')[0])}</em>`:''}</span></span>${!pd&&m.st!=='recusado'&&['over','full','pause'].includes(lmUse(m.n,ym).st)?lmPill(m.n,ym):''}${pd?attPill(m):msPill(m,x.st==='aguardando'&&m.st==='aguardando',r+'|'+i)}${pd?'':`<button class="ibtn sm" data-a="esSwap" data-v="${r}|${i}" aria-label="Substituir ${esc(m.n)}" title="Substituir">${ic('swap',13)}</button><button class="ibtn sm" data-a="esDelM" data-v="${r}|${i}" aria-label="Remover ${esc(m.n)}" title="Remover">${ic('x',13)}</button>`}</div>`).join('')}</div>`:`<p class="esempty">${ic('alert',13,2)}${pd?'':'A preencher: '}Ninguém escalado neste bloco.</p>`}
+   ${!pd&&b.members.length&&esNobody(b)?`<p class="esempty">${ic('alert',13,2)}A preencher: quem foi convidado recusou.</p>`:''}
    ${pd?'':`<div class="row2" style="margin-top:8px">`}${pd?'':`${b.team?'':`<button class="btn sec sm" data-a="esTeam" data-v="${r}">${ic('users',13)}Selecionar time</button>`}<button class="btn sec sm" data-a="esAddM" data-v="${r}">${ic('plus',13,2.2)}Pessoa</button>${x.st!=='criacao'?`<button class="btn sec sm" data-a="esNotify" data-v="${r}" ${pend?'':'disabled'}>${ic('bell',13)}Notificar</button>`:''}`}${pd?'':`</div>`}</div>
   <div><p class="fl">Conteúdo <small>repertório, material de apoio…</small></p>
    ${x.min==='Kids'?kAulaPrevista(d,b):''}
@@ -183,6 +192,7 @@ const EA={
  esExpMenu:()=>{const p=$('#esExpPop');closePops(p);p.classList.toggle('open');},
  esMenu:()=>{const p=$('#esPop');closePops(p);p.classList.toggle('open');},
  esF:v=>{S.esf=v;render();},
+ esUnf:v=>{S.esc=v;S.estab='datas';S.esview='blocos';S.esM=null;S.esSel=null;render();window.scrollTo({top:0});},
  esOpen:v=>{S.esc=v;S.estab='det';S.esview='blocos';S.esM=null;S.esSel=null;render();window.scrollTo({top:0});},
  esBack:()=>{S.esc=null;render();},
  esTab:v=>{S.estab=v;esRe();},
@@ -275,7 +285,6 @@ const EA={
  esDoSend:(v,bt)=>{bt.classList.add('busy');setTimeout(()=>{const x=esById(S.esc);x.st='aguardando';esMembers(x).forEach(m=>{if(m.st==='rascunho')m.st='aguardando';});closeDlg();esRe();toast('Pedidos enviados. Você será avisado quando responderem.');},800);},
  esRemind:(v,bt)=>busy(bt,800,'Lembrete enviado',()=>{const x=esById(S.esc),p=esMembers(x).filter(m=>m.st==='aguardando');toast(`Lembrete enviado para ${p.map(m=>m.n.split(' ')[0]).join(', ')}`);}),
  esApprove:(v,bt)=>{bt.classList.add('busy');setTimeout(()=>{const x=esById(S.esc);x.st='aprovada';esRe();toast(`${x.n} aprovada`);},600);},
- esDup:()=>{closePops();const x=esById(S.esc),c=JSON.parse(JSON.stringify(x));c.id='es'+Date.now();c.n=x.n.replace(/— \w+$/,'')+'(cópia)';c.st='criacao';c.dates=[];ESCALAS.unshift(c);S.esc=c.id;render();toast('Escala duplicada sem datas. Adicione as do próximo mês.');},
  esDel:()=>{closePops();const x=esById(S.esc),n=esMembers(x).length;confirmDel({title:`Excluir ${x.n}?`,body:`${n&&x.st!=='criacao'?`As ${n} pessoas escaladas são avisadas do cancelamento. `:''}Os eventos continuam no Calendário. Esta ação não pode ser desfeita.`,label:'Excluir escala',typed:n&&x.st!=='criacao'?x.n:null,onConfirm:()=>{ESCALAS.splice(ESCALAS.indexOf(x),1);S.esc=null;render();toast(`${x.n} excluída`);}});},
 };
 

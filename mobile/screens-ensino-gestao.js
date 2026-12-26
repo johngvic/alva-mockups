@@ -82,8 +82,27 @@ function egCursoSheet(id){const c=egC(id),ts=egTurmas.filter(t=>t.curso===id);
 function egTurmasBody(){const f=S.eg.f,F={todas:()=>true,ab:t=>t.st==='ab'&&!egLot(t),lo:egLot,an:t=>t.st==='an',fe:t=>egClosed(t),br:t=>t.st==='br'},l=egTurmas.filter(F[f]);
  return vsChips('egF',f,[['todas','Todas'],['ab','Abertas'],['lo','Lotadas'],['an','Em andamento'],['fe','Encerradas'],['br','Em breve']])+fndBox('egTl','Buscar turma')
   +`<div id="egTl">${egList(l.map(t=>egVr(t.n,egAtivos(t).length+' de '+t.vagas+' vagas · '+(t.preco?brl(t.preco):'Gratuita'),egTag(EG_TST,t.st),'egTurma',t.id)),'Nenhuma turma aqui.')}</div><p class="vs">Criar e editar turma é na web.</p>`;}
-const EG_TABS=[['det','Detalhes'],['mat','Matriculados'],['fila','Fila'],['pre','Presença'],['pro','Progresso'],['cup','Cupons'],['ree','Reembolso'],['cx','Caixas'],['msg','Mensagens']];
+const EG_TABS=[['det','Detalhes'],['mat','Matriculados'],['fila','Fila'],['pre','Presença'],['not','Notas'],['pro','Progresso'],['cup','Cupons'],['ree','Reembolso'],['cx','Caixas'],['msg','Mensagens']];
+/* ---------- notas e correção de prova (ENS-UC-47, 48 e 52; no app desde 25/12/2026) ---------- */
+const EG_NST={cr:['warning','A corrigir'],co:['info','Corrigida'],lb:['ok','Liberada'],ne:['off','Não enviou']};
+const egNotaL=t=>t.notas||(t.notas=egAtivos(t).map((a,i)=>({n:a.n,pres:a.pres,st:['cr','co','lb','cr','ne'][i%5],obj:[3.5,4,3,2.5,0][i%5],dis:[null,5,5.5,null,null][i%5],com:'',why:''})));
+const egNum=v=>String(v).replace('.',',');
+const egFinal=x=>x.dis==null?null:x.obj+x.dis;
+const egSit=x=>x.why?['ok','Aprovado mesmo assim']:x.st==='ne'?['danger','Sem prova']:x.st!=='lb'?['off','Aguardando nota']:egFinal(x)>=7&&x.pres>=EG_MIN?['ok','Aprovado']:['danger','Reprovado'];
+function egNotas(t){const l=egNotaL(t),co=l.filter(x=>x.st==='co').length;
+ return `<p class="vs">Prova do módulo · nota mínima 7 · presença mínima ${EG_MIN}%</p>`+(egE()&&co?`<button class="btn primary md block" data-a="egLibT" data-v="${t.id}">Liberar ${co===1?'a nota corrigida':'as '+co+' notas corrigidas'}</button>`:'')
+  +egList(l.map((x,i)=>{const s=egSit(x);return egVr(x.n,'Presença '+x.pres+'% · '+(egFinal(x)==null?EG_NST[x.st][1]:'nota '+egNum(egFinal(x))+' · '+EG_NST[x.st][1].toLowerCase()),vsTag(s[0],s[1]),'egNota',t.id+'|'+i);}),'Ninguém matriculado.');}
+function egNotaSheet(tid,i){const t=egT(tid),x=egNotaL(t)[i],v=tid+'|'+i,ed=x.st!=='ne'&&(x.st==='lb'?egAd():egE()),s=egSit(x);
+ egSheet(esc(x.n),`<div class="row g2" style="flex-wrap:wrap">${vsTag(EG_NST[x.st][0],EG_NST[x.st][1])}${vsTag(s[0],s[1])}</div>
+  ${x.st==='ne'?'<p class="callout">Não enviou a prova deste módulo.</p>':`<p class="vs">Objetivas (correção automática): ${egNum(x.obj)} de 4</p>
+  <div class="callout"><b>Explique a diferença entre lei e graça.</b><br>A lei mostra o padrão de Deus e a nossa necessidade; a graça é o que Deus faz por nós em Cristo.</div>
+  ${ed?field({id:'egPt',label:'Pontos da dissertativa (0 a 6)',val:x.dis==null?'':egNum(x.dis),im:'decimal'})+field({id:'egCo',label:'Comentário (opcional)',area:true,val:x.com,max:500}):`<p class="vs">Dissertativa: ${x.dis==null?'sem correção':egNum(x.dis)+' de 6'}${x.com?' · '+esc(x.com):''}</p>`}
+  ${x.st==='lb'&&!ed?'<p class="vs">Nota liberada: só quem administra o Ensino corrige.</p>':''}`}
+  ${x.st==='co'&&egE()?`<button type="button" class="btn outline md block" data-a="egLib" data-v="${v}">Liberar nota</button>`:''}
+  ${x.why?`<p class="vs">Aprovado mesmo assim: ${esc(x.why)}</p>`:egAd()&&['lb','ne'].includes(x.st)&&s[0]==='danger'?`<button type="button" class="btn outline md block" data-a="egAprova" data-v="${v}">Aprovar mesmo assim</button>`:''}`,
+  ed?'Salvar correção':'',sh=>{const go_=$('#egGo',sh);if(go_)go_.addEventListener('click',()=>{const raw=cuVal(sh,'egPt').replace(',','.'),p=Number(raw);if(raw===''||!(p>=0&&p<=6)){egErr(sh,'Dê de 0 a 6 pontos na dissertativa.');return;}x.dis=p;x.com=cuVal(sh,'egCo');if(x.st==='cr')x.st='co';closeSheet().then(()=>{softRender();toast('success','Correção salva',x.n.split(' ')[0]);egNotaSheet(tid,i);});});},['egTab','not']);}
 function egAba(t){const k=S.eg.tab,c=egC(t.curso);
+ if(k==='not')return egNotas(t);
  if(k==='mat'){const f=S.eg.fa,l=t.alunos.map((a,i)=>({a,i})).filter(x=>f==='todos'||x.a.st===f);
   return (egE()&&!egClosed(t)&&!egStarted(t)&&!egLot(t)?`<button class="btn primary md block" data-a="egMatr" data-v="${t.id}">Matricular membro</button>`:egStarted(t)&&!egClosed(t)?'<p class="vs">Depois do primeiro encontro não há matrícula nova.</p>':'')
    +vsChips('egFa',f,[['todos','Todos'],['ag','Aguardando pagamento'],['ok','Matriculado'],['ca','Cancelado'],['tr','Trancado'],['tf','Transferido']])
@@ -226,6 +245,10 @@ function egAprSheet(id){const x=egApr.find(y=>y.id===id);if(!egE()){toast('info'
 Object.assign(A,{
  egF:v=>{S.eg.f=v;softRender();},egFk:v=>{S.eg.fila=v;softRender();},egSit:v=>{S.eg.sit=v;S.eg.sel=[];softRender();},egTipo:v=>{S.eg.tipo=v;S.eg.sel=[];softRender();},
  egCurso:id=>egCursoSheet(id),egTurma:id=>{if(S.eg.cur!==id){S.eg.tab='det';S.eg.fa='todos';}egFicha(id);},
+ egNota:v=>{const [t,i]=v.split('|');egNotaSheet(t,+i);},
+ egLib:v=>{const [t,i]=v.split('|'),x=egNotaL(egT(t))[+i];x.st='lb';softRender();toast('success','Nota liberada',x.n.split(' ')[0]+' é avisado(a).');egNotaSheet(t,+i);},
+ egLibT:id=>{const l=egNotaL(egT(id)).filter(x=>x.st==='co');l.forEach(x=>{x.st='lb';});egOk('Notas liberadas',l.length+(l.length===1?' aluno avisado':' alunos avisados'),id);},
+ egAprova:v=>{const [t,i]=v.split('|'),x=egNotaL(egT(t))[+i];reasonSheet({title:'Aprovar mesmo assim?',callout:esc(x.n)+'. O módulo conta como concluído.',ph:'Ex.: entregou o trabalho por fora',btn:'Aprovar',who:'o aluno',done:'Aprovado',run:async why=>{x.why=why;await closeSheet();egOk('Módulo aprovado',x.n,t);}});},
  egTab:v=>{S.eg.tab=v;egFicha(S.eg.cur);},egFa:v=>{S.eg.fa=v;egFicha(S.eg.cur);},
  egCancT:id=>{closeSheet().then(()=>egCancAfc(egT(id)));},
  egCert:v=>{const [tid,n]=v.split('|'),t=egT(tid);egSheet('Certificado',`<div class="callout" style="text-align:center"><b>${esc(n)}</b><br>concluiu ${esc(egC(t.curso).n)}<br>${esc(t.n)}</div>`,'',null,['egTurma',tid]);},
