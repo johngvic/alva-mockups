@@ -50,7 +50,7 @@ const egBind=(sh,f,after)=>sh.addEventListener('click',e=>{const b=e.target.clos
  if(Array.isArray(f[g])){f[g]=f[g].includes(v)?f[g].filter(x=>x!==v):[...f[g],v];b.setAttribute('aria-pressed',f[g].includes(v));}
  else{f[g]=v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));}
  if(after)after(g);});
-const egSheet=(title,body,btn,onMount,back)=>sheet(`<div class="stack g5"><h3 class="t2">${title}</h3>${body}<div class="otpmsg" id="egEr" role="alert" style="min-height:0"></div><div class="stack g3">${btn?`<button type="button" class="btn primary block" id="egGo">${btn}</button>`:''}${back?`<button type="button" class="tlink" data-a="${back[0]}" data-v="${back[1]}">Voltar</button>`:'<button type="button" class="tlink" data-a="closeSheet">Fechar</button>'}</div></div>`,onMount);
+const egSheet=(title,body,btn,onMount,back)=>sheet(`<div class="stack g5"><h3 class="t2">${title}</h3>${body}<div class="otpmsg" id="egEr" role="alert" style="min-height:0"></div><div class="stack g3">${btn?`<button type="button" class="btn primary block" id="egGo">${btn}</button>`:''}${back?`<button type="button" class="tlink" data-a="${back[0]}" data-v="${back[1]}">Voltar</button>`:'<button type="button" class="tlink" data-a="closeSheet">'+(btn?'Cancelar':'Fechar')+'</button>'}</div></div>`,onMount);
 const egErr=(sh,m)=>{$('#egEr',sh).textContent=m;};
 const egOk=(t,m,id)=>{softRender();toast('success',t,m);if(id)egFicha(id);};
 /* maquininhas ativas (Administração › Equipamentos): com cartão, a escolha é obrigatória; sem nenhuma, o recebimento é baixado à mão no Financeiro */
@@ -120,7 +120,7 @@ function egAba(t){const k=S.eg.tab,c=egC(t.curso);
  return egKv([['Curso',c.n],['Professor',t.prof],['Vagas',egAtivos(t).length+' de '+t.vagas],['Valor',t.preco?brl(t.preco):'Gratuita'],['Próximo encontro',prox?cuFmt(prox.date)+' · '+prox.time:'Nenhum'],['Na fila',String(t.fila.length)]])
   +(egAd()&&!egClosed(t)?`<button class="btn danger md block" data-a="egCancT" data-v="${t.id}">Cancelar turma</button>`:'');}
 function egFicha(id){const t=egT(id);if(!t)return;S.eg.cur=id;
- sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(t.n)}</h3>${egTag(EG_TST,t.st)}</div>${vsChips('egTab',S.eg.tab,EG_TABS)}<div class="stack g3">${egAba(t)}</div><button class="tlink" data-a="closeSheet">Fechar</button></div>`);}
+ sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(t.n)}</h3>${egTag(EG_TST,t.st)}</div>${vsChips('egTab',S.eg.tab,EG_TABS)}<div class="stack g3">${egAba(t)}</div><button class="tlink" data-a="closeSheet">${/<button/.test(egAba(t))?'Cancelar':'Fechar'}</button></div>`);}
 function egCancAfc(t){const at=egAtivos(t),pg=at.filter(a=>a.pago),tot=pg.reduce((n,a)=>n+a.pago,0),fut=egFut(t);
  afcTela({title:`Cancelar a turma ${t.n}?`,sub:'A turma não recebe mais ninguém.',
   blocks:[{tone:'cancel',t:'Matrículas canceladas',txt:'Todos são avisados. Quem veio transferido fica trancado, sem devolução automática',n:at.length,items:at.map(a=>({t:a.n,s:a.pago?'Pago · '+a.forma:'Cobrança cancelada'}))},

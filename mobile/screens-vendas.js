@@ -82,7 +82,7 @@ function vsBody(k,sec){const M={'Visão geral':vsOverview,'Itens':vsItems,'Cupon
 
 /* ---- sheets ---- */
 const vsDone=(t,m)=>{closeSheet();softRender();toast('success',t,m);};
-const vsConfirm=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div><div class="row g3"><button class="btn outline md grow" data-a="closeSheet">Voltar</button><button class="btn danger md grow" id="vcY">${yes}</button></div></div>`,sh=>$('#vcY',sh).addEventListener('click',()=>{fn();}));
+const vsConfirm=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div><div class="row g3"><button class="btn outline md grow" data-a="closeSheet">Cancelar</button><button class="btn danger md grow" id="vcY">${/^Cancelar/.test(yes)?'Confirmar':yes}</button></div></div>`,sh=>$('#vcY',sh).addEventListener('click',()=>{fn();}));
 function vsItemSheet(id){const k=vsK(),it=vsItem(k,id),s=vsStock(it);
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${esc(it.name)}</h3><p class="callout">${esc(vsCat(k,it.cat).name)} · ${vsMoney(it.price)}${it.barcode?' · cód. '+it.barcode:''}</p></div>
  <div class="vk"><div><b>${it.stock}</b><span>Em estoque</span></div><div><b>${it.min}</b><span>Mínimo</span></div><div>${vsTag(s[1],it.active?(it.stock<=0?'Sem estoque':it.stock<=it.min?'Baixo':'Em dia'):'Inativo')}<span style="margin-top:8px">Situação</span></div></div>

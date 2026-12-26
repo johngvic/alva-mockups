@@ -80,10 +80,10 @@ function afcTela(o){
   ${o.blocked?`<div class="afc-b lost"><b>${esc(o.blocked.t)}</b><small>${esc(o.blocked.txt)}</small></div>`:''}${pick}${choice}<div class="stack g3" data-afc-bl>${blocos()}</div>
   ${o.lost&&o.lost.length?`<div class="afc-b lost"><b>${esc(o.lostT||'Não volta se reativar')}</b><ul class="afc-ls">${o.lost.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
   ${o.why?field({id:'afcWhy',label:'Motivo',area:true,ph:o.why,max:200}):''}
-  <div class="afc-foot"><p class="afc-miss" aria-live="polite"></p><button type="button" class="btn dangerfill block" id="afcOk"></button><button type="button" class="tlink" data-a="closeSheet">Desistir</button></div></div>`,sh=>{
+  <div class="afc-foot"><p class="afc-miss" aria-live="polite"></p><button type="button" class="btn dangerfill block" id="afcOk"></button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>{
   const ok=$('#afcOk',sh),miss=$('.afc-miss',sh),mail=$('.afc-mail',sh);
   const why=$('#afcWhy',sh);if(why)why.addEventListener('input',()=>{st.why=why.value;paint();});
-  const paint=()=>{const m=o.blocked?'Resolva o impedimento para continuar':o.choice&&!st.choice?o.choice.miss:(o.pick||[]).some(p=>!st.pick[p.id])?'Escolha manter ou cancelar em cada item':o.why&&!(st.why||'').trim()?'Escreva o motivo para continuar':'';ok.disabled=!!m;miss.textContent=m;ok.textContent=typeof o.ok==='function'?o.ok(st):o.ok;
+  const paint=()=>{const m=o.blocked?'Resolva o impedimento para continuar':o.choice&&!st.choice?o.choice.miss:(o.pick||[]).some(p=>!st.pick[p.id])?'Escolha manter ou cancelar em cada item':o.why&&!(st.why||'').trim()?'Escreva o motivo para continuar':'';ok.disabled=!!m;miss.textContent=m;const okT=typeof o.ok==='function'?o.ok(st):o.ok;ok.textContent=/^(Cancelar|Desistir)/.test(okT)?'Confirmar':okT;
    if(mail)mail.hidden=!(o.pick||[]).some(p=>p.mail&&st.pick[p.id]==='keep');};
   $('.afc',sh).addEventListener('click',e=>{const ch=e.target.closest('[data-afc-ch]');if(ch){st.choice=ch.dataset.afcCh;$$('[data-afc-ch]',sh).forEach(b=>b.setAttribute('aria-checked',b===ch));$('[data-afc-bl]',sh).innerHTML=blocos();paint();return;}const p=e.target.closest('[data-afc-pk]');if(!p)return;const [id,k]=p.dataset.afcPk.split('|');st.pick[id]=k;p.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===p));paint();});
   ok.addEventListener('click',async()=>{if(ok.disabled)return;await closeSheet();o.onOk(st);});

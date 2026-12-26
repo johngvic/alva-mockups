@@ -131,7 +131,7 @@ function rgDlg(e,rid){
   ${blocked?`<div class="rgwarn">${ic('alert',14,2)}O check-in libera quando o pagamento for confirmado.</div>`:''}
   <div class="tks">${tk.map(t=>{const c=r.ck[t.k];return `<div class="tk ${c?'in':''}"><div class="tkl"><div class="tk1"><b>${esc(t.n)}</b><span class="stp" style="--c:${t.tag==='Compra'?'var(--st-ace)':'var(--st-int)'};--b:${t.tag==='Compra'?'var(--st-ace-bg)':'var(--st-int-bg)'}"><i></i>${t.tag}</span>${t.price?`<span class="mono who">${brl(t.price)}</span>`:''}</div>${t.code?`<span class="mono tkc">${t.code}</span>`:''}</div>
    ${e.checkin==='off'?'':c?`<button class="tks-st ok" data-a="rgCk" data-v="${r.id}|${t.k}" title="Desfazer check-in">${ic('check',13,2.6)}Entrou às ${c}</button>`:`<button class="tks-st" data-a="rgCk" data-v="${r.id}|${t.k}" ${blocked?'disabled':''}>Aguardando · fazer check-in</button>`}</div>`;}).join('')}</div>
-  <div class="dfoot" style="justify-content:space-between;margin-top:18px">${e.paid&&r.pay!=='pago'?`<button class="btn sec" data-a="rgLinkD" data-v="${r.id}">${ic('mail',15)}Reenviar link</button>`:'<span></span>'}<button class="btn sec" data-a="closeDlg">Fechar</button></div>`,'');
+  <div class="dfoot" style="justify-content:space-between;margin-top:18px">${e.paid&&r.pay!=='pago'?`<button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="rgLinkD" data-v="${r.id}">${ic('mail',15)}Reenviar link</button>`:'<span></span><button class="btn sec" data-a="closeDlg">Fechar</button>'}</div>`,'');
 }
 /* ---------- calendário ---------- */
 function calPage(){
@@ -282,7 +282,7 @@ const qdSeriesOf=items=>{const g={};items.filter(x=>qdSerKey(x)&&!x.cancelled).f
 function qdRenewFor(items,o){if(!qdInWin(EVTODAY))return '';const y=EVTODAY.slice(0,4);
  return qdRenewBanner(qdSeriesOf(items).filter(a=>a[a.length-1].d.slice(0,4)===y&&!a.some(x=>x.renewed)).map(a=>({id:(o.pre||'')+qdSerKey(a[0]),t:o.title(a[0]),txt:a[0].rep==='quinzenal'?'A cada 2 semanas':a[0].rep==='mensal'?'Todo mês':'Toda semana',last:a[a.length-1].d})),o.act);}
 function qdRenewPreset(items,sid){const l=qdSeriesOf(items).find(a=>qdSerKey(a[0])===sid);if(!l)return null;const m0=l[l.length-1],y=+m0.d.slice(0,4)+1,days=m0.rdays||[...new Set(l.map(m=>dow(m.d)))].sort(),rp=m0.rep||'semanal',u=UF('x','00:00','01:00',rp,{days,mode:'semana',date:m0.d,from:m0.d});let d0=y+'-01-01';for(let i=0;i<400&&!ruleOn(u,d0);i++)d0=addD(d0,1);return {m0,q:{freq:rp,days,start:d0,mmode:'semana',endK:'data',endD:y+'-12-31'}};}
-function qdScope(o){openDlg(dlgHead(o.title,o.sub||'')+'<form id="qdScF" class="fgrid one" novalidate><div class="fld"><div class="yn" role="radiogroup"><label><input type="radio" name="sc" value="one" checked><span>Só este encontro</span></label><label><input type="radio" name="sc" value="next"><span>Este e os próximos ('+o.n+')</span></label></div></div><p class="hint" style="margin:0">'+o.body+'</p><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Voltar</button><button type="submit" class="btn pri'+(o.danger?' danger':'')+'">'+o.label+'</button></div></form>','sm');
+function qdScope(o){openDlg(dlgHead(o.title,o.sub||'')+'<form id="qdScF" class="fgrid one" novalidate><div class="fld"><div class="yn" role="radiogroup"><label><input type="radio" name="sc" value="one" checked><span>Só este encontro</span></label><label><input type="radio" name="sc" value="next"><span>Este e os próximos ('+o.n+')</span></label></div></div><p class="hint" style="margin:0">'+o.body+'</p><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn '+(/^Cancelar/.test(o.label)?'dang':'pri'+(o.danger?' danger':''))+'">'+(/^Cancelar/.test(o.label)?'Confirmar':o.label)+'</button></div></form>','sm');
  $('#qdScF').onsubmit=e=>{e.preventDefault();const next=new FormData($('#qdScF')).get('sc')==='next';closeDlg();o.run(next);};}
 function qdEditDlg(o){const v=o.vals,t=TODAY.toISOString().slice(0,10);
  openDlg(dlgHead(o.title,o.sub||'')+'<form class="fgrid" id="qdEdF" novalidate style="grid-template-columns:1fr 1fr">'
@@ -484,7 +484,7 @@ const GA={
   openDlg(`${dlgHead(`Cancelar a compra de ${esc(f)}?`,'O cancelamento é da compra inteira, com todos os ingressos e itens. A vaga fica livre.')}<form id="rgCxF" class="fgrid one" novalidate>
    ${rfEquipeCampo(pol,gt,r.cm?'Foi paga no balcão: o valor fica pendente em Financeiro › Estornos até o Financeiro devolver.':'O reembolso é solicitado ao provedor de pagamento, automaticamente.')}
    <label class="fld"><span class="fl">Motivo</span><input name="why" placeholder="Ex.: pediu o cancelamento" autocomplete="off"><span class="err"></span></label>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Voltar</button><button type="submit" class="btn pri">Cancelar compra</button></div></form>`,'sm');
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn dang">Confirmar</button></div></form>`,'sm');
   const fm=$('#rgCxF');rfEquipeLigar(fm,pol.p,gt);fm.addEventListener('submit',ev=>{ev.preventDefault();const p=+fm.p.value,bad=(el,m)=>{const fl=el.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent=m;};
    const er=rfEquipeErro(fm.p.value,pol.p);if(er)return bad(fm.p,er);if(!fm.why.value.trim())return bad(fm.why,'Informe o motivo');
    gr.forEach(x=>{x.st='cancelada';x.pay=p>0?'reembolso':'pago';x.cxWhy=fm.why.value.trim();x.cxPct=p;});const dv=Math.round(gt*p)/100;if(dv>0)fesEntrar(e,[fesDeReg(r,dv)],'Compra cancelada');closeDlg();rerEv();toast(!(dv>0)?'Compra cancelada sem reembolso':r.cm?`Compra cancelada · ${R$(dv)} para o Financeiro devolver`:`Compra cancelada · reembolso de ${p}% solicitado`);});},
@@ -511,7 +511,7 @@ const GA={
  escSwap:v=>{const x=MYESC[+v];if(!x)return;
   openDlg(`${dlgHead('Pedir troca',`${esc(x.t)} · ${wd(x.d)} ${fmtD(x.d)}`)}<form class="fgrid one" id="swF" novalidate><p class="hint" style="margin:0">Você deixa de estar nesta escala e a liderança de ${esc(x.min)} procura outra pessoa.</p>
    <label class="fld"><span class="fl">Motivo</span><textarea class="ta" name="m" rows="3" maxlength="200" placeholder="Ex.: viajo nesse fim de semana; posso trocar com alguém do time?"></textarea><span class="err"></span></label>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Voltar</button><button type="submit" class="btn pri">Pedir troca</button></div></form>`,'sm');
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Pedir troca</button></div></form>`,'sm');
   const f=$('#swF');f.m.addEventListener('input',()=>f.m.closest('.fld').classList.remove('bad'));
   f.addEventListener('submit',e=>{e.preventDefault();const why=f.m.value.trim();if(!why){const fl=f.m.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent='Informe o motivo';return;}
    x.off=true;x.why=why;closeDlg();render();toast('Troca pedida · a liderança de '+x.min+' vai procurar outra pessoa');});},

@@ -58,7 +58,7 @@ function wrhSheet(id){const l=WRH_LOANS.find(x=>x.id===id),ed=can('almox','edita
  const rows=[['Item',l.item+' × '+l.q],['Quem',l.who],['Devolve até',cuFmt(l.until)+', '+l.tm],...(l.st==='pr'?[['Já devolvido',String(l.back)]]:[]),...(l.res?[['Origem / resultado',l.res]]:[]),...(l.st==='ca'&&l.why?[['Motivo',l.why]]:[]),...(l.st==='ag'&&it?[['Disponível agora',wrhAvail(it)+' de '+it.qty]]:[]),...(l.note?[['Observação',l.note]]:[])];
  sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(l.item)}</h3>${wrhTag(l)}</div><div class="vl">${rows.map(([a,v])=>`<div class="vr"><span class="vs" style="min-width:104px">${a}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>
   ${l.st==='ag'&&it&&wrhAvail(it)<l.q?'<p class="callout">Não há disponibilidade suficiente para entregar agora.</p>':''}
-  <div class="stack g3">${b.join('')}<button class="tlink" data-a="closeSheet">Fechar</button></div></div>`);}
+  <div class="stack g3">${b.join('')}<button class="tlink" data-a="closeSheet">${b.length?'Cancelar':'Fechar'}</button></div></div>`);}
 const wrhCtr=(k,l,max)=>`<div class="vr"><span class="grow vn">${l}</span><span class="row g2"><button type="button" class="btn outline sm" data-ctr="${k}" data-d="-1" aria-label="Menos ${l}">−</button><b id="wc_${k}" style="min-width:24px;text-align:center">0</b><button type="button" class="btn outline sm" data-ctr="${k}" data-d="1" aria-label="Mais ${l}">+</button></span></div>`;
 function wrhRetSheet(id){const l=WRH_LOANS.find(x=>x.id===id),rest=l.q-l.back;
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Registrar devolução</h3><p class="callout">${esc(l.item)} × ${l.q} · ${esc(l.who)}. Resta devolver <b id="wRest">${rest}</b>.</p></div>
@@ -84,7 +84,7 @@ function wrhNewSheet(itemId){const emp=WRH_ITEMS.filter(i=>i.st==='at'&&i.kind==
   ${field({id:'wnQ',label:'Quantidade',ph:'1',im:'numeric',val:'1'})}
   <div class="stack g2"><span class="eb2">Devolve até</span><div class="row g2" style="flex-wrap:wrap" id="wnD">${[['3 dias',3],['1 semana',7],['2 semanas',14],['1 mês',30]].map(([t,d],i)=>`<button type="button" class="chip" data-days="${d}" aria-pressed="${i===1}">${t}</button>`).join('')}</div></div>
   <div class="otpmsg" id="wnEr" role="alert" style="min-height:0"></div>
-  <div class="stack g3"><button type="button" class="btn primary block" id="wnGo">Emprestar</button><button type="button" class="tlink" data-a="closeSheet">Voltar</button></div></div>`,sh=>{let days=7;
+  <div class="stack g3"><button type="button" class="btn primary block" id="wnGo">Emprestar</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>{let days=7;
   sh.querySelectorAll('[data-it]').forEach(b=>b.addEventListener('click',()=>{S.wrh.item=b.getAttribute('data-it');sh.querySelectorAll('[data-it]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}));
   sh.querySelectorAll('[data-who]').forEach(b=>b.addEventListener('click',()=>{S.wrh.who=b.getAttribute('data-who');sh.querySelectorAll('[data-who]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}));
   sh.querySelectorAll('[data-days]').forEach(b=>b.addEventListener('click',()=>{days=+b.getAttribute('data-days');sh.querySelectorAll('[data-days]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}));

@@ -71,8 +71,8 @@ function sclSheet(id,back){const s=SCL.find(x=>x.id===id);if(!s)return;if(back!=
   ${bar}${prim}
   ${c.tot?fndBox('sclPl','Buscar pessoa'):''}<div class="stack g4" id="sclPl">${dates||vsEmpty('Nenhuma data ainda',mt?'Escolha um culto ou evento do calendário.':'Ainda não há datas.')}</div>
   ${mt?`<button class="btn outline md block" data-a="sclAddDate" data-v="${id}">Adicionar data</button>`:''}
-  ${s.st!=='ca'&&can(sclMod(),'excluir')?`<button class="btn danger md block" data-a="sclCancel" data-v="${id}">Cancelar a escala</button>`:''}<button class="tlink" data-a="sclBack">${S.scl.back?'Voltar':'Fechar'}</button></div>`);}
-const sclAsk=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div><div class="stack g3"><button class="btn primary md block" id="scY">${yes}</button><button class="tlink" id="scN">Voltar</button></div></div>`,sh=>{$('#scY',sh).addEventListener('click',fn);$('#scN',sh).addEventListener('click',()=>{sclSheet(S.scl.cur);});});
+  ${s.st!=='ca'&&can(sclMod(),'excluir')?`<button class="btn danger md block" data-a="sclCancel" data-v="${id}">Cancelar a escala</button>`:''}<button class="tlink" data-a="sclBack">${S.scl.back?'Voltar':can(sclMod(),'editar')||can(sclMod(),'excluir')?'Cancelar':'Fechar'}</button></div>`);}
+const sclAsk=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div><div class="stack g3"><button class="btn ${/^Cancelar/.test(yes)?'dangerfill':'primary'} md block" id="scY">${/^Cancelar/.test(yes)?'Confirmar':yes}</button><button class="tlink" id="scN">Cancelar</button></div></div>`,sh=>{$('#scY',sh).addEventListener('click',fn);$('#scN',sh).addEventListener('click',()=>{sclSheet(S.scl.cur);});});
 /* ficha da pessoa dentro da escala */
 function sclPerson(sid,did,bid,name){const s=SCL.find(x=>x.id===sid),d=s.dates.find(x=>x.id===did),b=d.blocks.find(x=>x.id===bid),p=b.ppl.find(x=>x.n===name);if(!p)return;S.scl.cur=sid;
  const ed=can(sclMod(),'editar')&&s.st!=='ca',tel=sclTel(p.n).replace(/\D/g,''),fut=d.date>=cuToday(),started=sclStarted(d);

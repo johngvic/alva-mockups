@@ -331,4 +331,4 @@ function dupDlg(ps){const [a,c]=ps[S.dupI];
   <div class="cmp">${[a,c].map((m,i)=>`<label class="cmpc"><span class="cmph">${mav(m)}<span><b>${esc(m.n)}</b><small>Cadastro de ${monthLabel(m.int).toLowerCase()}</small></span></span>
    <dl>${rowsC.map(r=>{const same=val(a,r[1])===val(c,r[1]);return `<div class="${same?'':'diff'}"><dt>${r[0]}</dt><dd>${esc(val(m,r[1]))}</dd></div>`;}).join('')}</dl></label>`).join('')}</div>
   <p class="who" style="margin:12px 0 0">Os campos marcados são diferentes. Ignorar tira o par desta lista e mantém os dois cadastros como estão.</p>
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="notDup">Ignorar</button></div>`,'lg');}
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="notDup">Ignorar</button></div>`,'lg');}

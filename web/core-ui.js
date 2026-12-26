@@ -151,7 +151,7 @@ function afcTela(o){
   ${pick}${(o.blocks||[]).filter(b=>b.n!==0&&!b.when).map(block).join('')}${cash}${choice}${(o.blocks||[]).filter(b=>b.n!==0&&b.when).map(b=>`<div data-afc-when="${b.when}" hidden>${block(b)}</div>`).join('')}
   ${o.lost&&o.lost.length?`<div class="afc-lost"><p>${ic('alert',15,2.2)}<b>${esc(o.lostT||'Não volta se reativar')}</b></p><ul>${o.lost.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
   ${o.why&&!o.blocked?`<label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="afcWhy" rows="2" maxlength="200" placeholder="${esc(o.why)}"></textarea></label>`:''}
-  <div class="afc-foot"><p class="afc-miss" aria-live="polite"></p><button type="button" class="btn sec" data-a="closeDlg">Desistir</button><button type="button" class="btn dang" id="afcOk"></button></div></div>`,'afc-dlg');
+  <div class="afc-foot"><p class="afc-miss" aria-live="polite"></p><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn dang" id="afcOk"></button></div></div>`,'afc-dlg');
  const root=$$('.dlg.afc-dlg').pop(),ok=$('#afcOk',root)||root.querySelector('#afcOk'),miss=root.querySelector('.afc-miss');
  const paint=()=>{let m='';
   if(o.blocked)m=o.blocked.t;
@@ -159,7 +159,7 @@ function afcTela(o){
   else if(o.cash&&!st.cash)m='Diga o que fazer com o dinheiro do caixa';
   else if(o.choice&&!st.choice)m=o.choice.miss;
   else if(o.why&&!st.why.trim())m='Escreva o motivo para liberar';
-  ok.disabled=!!m;miss.textContent=m;ok.textContent=typeof o.ok==='function'?o.ok(st):o.ok;
+  ok.disabled=!!m;miss.textContent=m;const okT=typeof o.ok==='function'?o.ok(st):o.ok;ok.textContent=/^(Cancelar|Desistir)/.test(okT)?'Confirmar':okT;
   root.querySelectorAll('[data-afc-to]').forEach(f=>{f.hidden=f.dataset.afcTo!==st.cash;if(!f.hidden)st.to=f.querySelector('select').value;});
   root.querySelectorAll('[data-afc-when]').forEach(d=>{d.hidden=d.dataset.afcWhen!==st.choice;});
   const mail=root.querySelector('.afc-mail');if(mail)mail.hidden=!(o.pick||[]).some(p=>p.mail&&st.pick[p.id]==='keep');};

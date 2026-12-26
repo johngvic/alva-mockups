@@ -346,7 +346,7 @@ function zLog(j,t,by){j.hist.push([NOWD,t,by||ME.n]);}
 function zFieldMoney(name,label,v=''){return `<label class="fld"><span class="fl">${label}</span><input name="${name}" inputmode="decimal" value="${v}" placeholder="0,00" autocomplete="off"><span class="err"></span></label>`;}
 const zNum=s=>{const n=parseFloat(String(s).replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n;};
 function zForm(title,sub,body,submit,onOk,cls='sm'){
- openDlg(`${dlgHead(title,sub)}<form id="zF" class="fgrid one" novalidate>${body}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${submit}</button></div></form>`,cls);
+ openDlg(`${dlgHead(title,sub)}<form id="zF" class="fgrid one" novalidate>${body}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn ${/^Cancelar/.test(submit)?'dang':'pri'}">${/^Cancelar/.test(submit)?'Confirmar':submit}</button></div></form>`,cls);
  const f=$('#zF');f.addEventListener('input',e=>e.target.closest('.fld')&&e.target.closest('.fld').classList.remove('bad'));
  f.addEventListener('submit',e=>{e.preventDefault();onOk(f,(name,msg)=>{const i=f.querySelector('[name='+name+']');if(!i)return;const fl=i.closest('.fld');fl.classList.add('bad');const er=fl.querySelector('.err');if(er)er.textContent=msg;i.focus();});});
  return f;

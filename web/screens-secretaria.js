@@ -221,7 +221,7 @@ function sxAtoView(id){
   ${inf&&a.dec&&!pend?`<p class="fi-note">${ic('info',15)}<span>Mesmo aceito, é um ato de outra igreja: a Secretaria <b>não emite certidão nem certificado</b> dele.</span></p>`:''}
   ${a.t==='curso'?`<p class="fi-note">${ic('info',15)}<span>O ato nasce quando a pessoa conclui o curso ou a jornada, em Conteúdo. O <b>certificado sai sozinho</b> quando há modelo e mandato vigente. Se não saiu, aparece <b>Aguardando emissão</b> e a Secretaria emite aqui.</span></p>`:''}
   ${ev?`<p class="fi-note">${ic('info',15)}<span>Gerado do evento <b>${esc(ev.t)}</b>, em Agenda › Eventos. Pedido, vaga e confirmação ficam lá; <b>a certidão ou o certificado é emitido aqui</b>.</span></p>`:''}
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button>${pend?`<button class="btn sec" data-a="sxAtoRecusar" data-v="${a.id}">Recusar</button><button class="btn pri" data-a="sxAtoAceitar" data-v="${a.id}">Aceitar</button>`:''}${ev?`<button class="btn pri" data-a="sxOpenEv" data-v="${ev.id}">Abrir o evento</button>`:''}</div>`,'sc-dlg');
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">${pend||ev?'Cancelar':'Fechar'}</button>${pend?`<button class="btn sec" data-a="sxAtoRecusar" data-v="${a.id}">Recusar</button><button class="btn pri" data-a="sxAtoAceitar" data-v="${a.id}">Aceitar</button>`:''}${ev?`<button class="btn pri" data-a="sxOpenEv" data-v="${ev.id}">Abrir o evento</button>`:''}</div>`,'sc-dlg');
 }
 function sxAtoNew(){
  const people=sxInteg().filter(m=>!SX_BLOCK.includes(sxSitOf(m)));
@@ -323,10 +323,10 @@ function sxDocView(id){
   <div class="sx-ph">${sunMark(18)}<b>Alva Sede</b><small>Av. Paulista, 1200 · São Paulo, SP</small></div><h2>${esc((d.tit||d.t).toUpperCase())}</h2><p>${esc(d.text)}</p>${d.obs?`<p class="sx-obs">${esc(d.obs)}</p>`:''}<p class="sx-city">São Paulo, ${dBR(d.d)}.</p>
   <div class="sx-sg"><div class="sx-sig"><span></span><b>${esc(sn)}</b><small>${esc(sc||'')}</small></div><div class="sx-val">${qrSvg(parseInt(d.num.replace('-','')))}<span>Código de validação<br><b>${d.code}</b></span></div></div></div>
   ${d.st==='revogado'?`<p class="fi-note">${ic('alert',15)}<span><b>Documento revogado.</b> ${esc(d.why||'')}</span></p>`:''}
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button>${d.st==='valido'?`<button class="btn sec" data-a="sxDocRevoke" data-v="${d.id}">Revogar</button>`:''}<button class="btn sec" data-a="sxToast" data-v="PDF gerado e baixado (simulado)">${ic('download',15)}Baixar PDF</button>${d.bb?`<button class="btn pri" data-a="sxBbSend" data-v="${d.id}" ${d.st==='valido'?'':'disabled'}>${ic('mail',15)}${BBP.find(x=>x.id===d.bb).certOk?'Reenviar à família':'Enviar à família'}</button>`:`<button class="btn pri" data-a="${m&&m.e?'sxToast':''}" data-v="${m&&m.e?'Enviado para '+esc(m.e)+' (simulado)':''}" ${m&&m.e?'':'disabled title="Sem e-mail cadastrado"'}>${ic('mail',15)}Enviar por e-mail</button>`}</div>`,'sc-dlg sc-wide');
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button>${d.st==='valido'?`<button class="btn sec" data-a="sxDocRevoke" data-v="${d.id}">Revogar</button>`:''}<button class="btn sec" data-a="sxToast" data-v="PDF gerado e baixado (simulado)">${ic('download',15)}Baixar PDF</button>${d.bb?`<button class="btn pri" data-a="sxBbSend" data-v="${d.id}" ${d.st==='valido'?'':'disabled'}>${ic('mail',15)}${BBP.find(x=>x.id===d.bb).certOk?'Reenviar à família':'Enviar à família'}</button>`:`<button class="btn pri" data-a="${m&&m.e?'sxToast':''}" data-v="${m&&m.e?'Enviado para '+esc(m.e)+' (simulado)':''}" ${m&&m.e?'':'disabled title="Sem e-mail cadastrado"'}>${ic('mail',15)}Enviar por e-mail</button>`}</div>`,'sc-dlg sc-wide');
 }
 function sxValidate(){
- openDlg(dlgHead('Validar documento','Qualquer pessoa pode conferir o código impresso, sem entrar no sistema.')+`<form id="sxF" class="fgrid one" novalidate>${sxF('Código de validação','<input name="c" placeholder="Ex.: AV25919K" autocomplete="off">')}<div id="sxRes"></div><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Fechar</button><button type="submit" class="btn pri">Validar</button></div></form>`,'sc-dlg');
+ openDlg(dlgHead('Validar documento','Qualquer pessoa pode conferir o código impresso, sem entrar no sistema.')+`<form id="sxF" class="fgrid one" novalidate>${sxF('Código de validação','<input name="c" placeholder="Ex.: AV25919K" autocomplete="off">')}<div id="sxRes"></div><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Validar</button></div></form>`,'sc-dlg');
  const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();const c=f.c.value.trim().toUpperCase(),d=SX_DOCS.find(x=>x.code===c),r=$('#sxRes');
   r.innerHTML=!c?'':!d?`<div class="sx-vr bad">${ic('x',18,2.2)}<span><b>Código não encontrado</b><small>Confira o código ou peça outra via à secretaria.</small></span></div>`
   :d.st==='revogado'?`<div class="sx-vr bad">${ic('alert',18,2)}<span><b>Documento revogado</b><small>${esc(d.t)} nº ${d.num} · ${esc(d.why||'')}</small></span></div>`
@@ -561,14 +561,14 @@ function sxPendDlg(id){
  openDlg(dlgHead(T,esc(x.m)+' · decisão da Disciplina')+`<div class="sx-lock sm">${ic('lock',16,2)}<span>Os pastores tratam o caso e a observação fica só com eles. Aqui você confirma a situação.</span></div>
   <p class="sx-kv"><span>Pessoa</span><b>${esc(x.m)}</b></p><p class="sx-kv"><span>Origem</span><b>Caso de disciplina · ${ret?'encerrado':SX_DISC_T[x.t][0].toLowerCase()}</b></p><p class="sx-kv"><span>Situação hoje</span><b>${SX_SITS[sxSitOf(m)][0]}</b></p><p class="sx-kv"><span>Nova situação</span><b>${SX_SITS[tgt][0]}</b></p>
   ${sxImpactHtml(m,tgt)}
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Agora não</button><button class="btn pri" data-a="sxPendOk" data-v="${x.id}">${T}</button></div>`,'sc-dlg');
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="sxPendOk" data-v="${x.id}">${T}</button></div>`,'sc-dlg');
 }
 function sxDiView(id){
  const x=SX_DISC.find(y=>y.id===id);sxLog('Consultou','Disciplina',x.m,SX_DISC_T[x.t][0]);
  openDlg(dlgHead('Registro de disciplina',esc(x.m)+' · '+SX_DISC_T[x.t][0])+`<div class="sx-lock sm">${ic('lock',16,2)}<span>Consulta registrada na auditoria.</span></div>
   <p class="sx-kv"><span>Desde</span><b>${dBR(x.d)}</b></p><p class="sx-kv"><span>Responsável</span><b>${esc(x.resp)}</b></p><p class="sx-kv"><span>Revisão</span><b>${x.rev?dBR(x.rev)+(sxRevDue(x)?' (vencida)':''):'—'}</b></p>${x.req?`<p class="sx-kv"><span>Situação do membro</span><b>${x.conf?'Confirmada pela Secretaria em '+dBR(x.conf):x.st==='vigente'?'Aguardando a Secretaria':'Pendente encerrado, sem efeito'}</b></p>`:''}<p class="sx-kv"><span>Observação restrita</span><b>${esc(x.obs)}</b></p>
   <h4 class="sx-h4">Histórico</h4><ol class="sx-hist">${x.h.slice().reverse().map(h=>`<li><span>${dBR(h[0])}</span>${esc(h[1])}</li>`).join('')}</ol>
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button>${x.st==='vigente'?`<button class="btn sec" data-a="sxDiRev" data-v="${x.id}">Registrar revisão</button><button class="btn pri" data-a="sxDiEnd" data-v="${x.id}">Encerrar registro</button>`:''}</div>`,'sc-dlg');
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">${x.st==='vigente'?'Cancelar':'Fechar'}</button>${x.st==='vigente'?`<button class="btn sec" data-a="sxDiRev" data-v="${x.id}">Registrar revisão</button><button class="btn pri" data-a="sxDiEnd" data-v="${x.id}">Encerrar registro</button>`:''}</div>`,'sc-dlg');
 }
 Object.assign(A,{
  sxDiF:v=>{S.sxDi=v;render();},sxDiOpen:v=>sxDiView(v),sxPendDisc:v=>sxPendDlg(v),

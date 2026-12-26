@@ -1,7 +1,7 @@
 /* ================= Administração › Parâmetros do sistema (só superusuários; ajuste pontual de protótipo) =================
    Mostra que existe: abas por área, descrição, faixa, padrão, valor atual e Restaurar padrão. Sem persistência. */
 Object.assign(S,{spTab:'comunicacao'});
-const SPTABS=[['geral','Geral'],['seguranca','Segurança e acesso'],['comunicacao','Comunicação'],['comunidade','Comunidade'],['quadros','Quadros e tarefas'],['arquivos','Arquivos'],['eventos','Eventos e inscrições'],['caixas','Caixas e verbas'],['pdv','PDV e vendas'],['impressao','Impressão'],['financeiro','Financeiro e doações'],['conectores','Conectores']];
+const SPTABS=[['geral','Geral'],['seguranca','Segurança e acesso'],['comunicacao','Comunicação'],['comunidade','Comunidade'],['quadros','Quadros e tarefas'],['arquivos','Arquivos'],['eventos','Eventos e inscrições'],['caixas','Caixas e verbas'],['pdv','PDV e vendas'],['impressao','Impressão'],['financeiro','Financeiro e doações']];
 const SPAR=[
  {a:'geral',k:'system.parameterCacheSeconds',n:'Tempo até uma mudança valer',d:'Quanto tempo, no máximo, o sistema leva para passar a usar um valor que você alterou aqui.',u:'segundos',min:5,max:600,def:60},
  {a:'geral',k:'facilities.agenda.maxRangeDays',n:'Período da agenda de uma sala',d:'Maior período que a agenda de ocupações de uma sala pode consultar de uma vez.',u:'dias',min:7,max:93,def:31},
@@ -78,101 +78,28 @@ function spReceiptPreview(p){return `<div class="sp-prev"><b>Pré-visualização
 /* modelos das etiquetas, pulseiras e crachás: mesmo jeito do comprovante (texto com marcas, prévia e padrão) */
 function spLabelPreview(p){const D={logo:'[logo da igreja]',igreja:'Alva Sede',qr:'▦▦ QR',nome:/kidsGuardian/.test(p.k)?'Camila Andrade':/kids/.test(p.k)?'Lia Andrade':'Mariana Costa',idade:'4 anos',sala:'Sala Sementinha',alertas:'⚠ ALERGIA',codigo:'M7WK2Q',criancas:'Lia, Miguel',evento:'Conferência Raízes 2026',ingresso:'Passaporte completo'};
  return `<div class="sp-prev"><b>Pré-visualização com um exemplo</b><pre>${esc(String(p.val).replace(/\{\{(\w+)\}\}/g,(m,k)=>k in D?D[k]:m))}</pre><small class="sp-marks">Marcas: {{logo}} {{igreja}} {{nome}} {{idade}} {{sala}} {{alertas}} {{codigo}} {{criancas}} {{evento}} {{ingresso}} {{qr}}. O tamanho é ajustado ao papel pelo programa de impressão; o nome encolhe para caber.</small></div>`;}
+const spRow=p=>`<div class="sp-r${p.long?' long':''}">
+   <div class="sp-i"><div class="sp-t"><b>${esc(p.n)}</b>${p.church?`<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>A igreja pode personalizar</span>`:''}</div><p>${esc(p.d)}</p><code class="sp-k">${esc(p.k)}</code></div>
+   <div class="sp-v"><label class="fld">${p.long?`<textarea data-sp="${p.k}" class="ta sp-long" rows="${p.a==='impressao'?7:14}" spellcheck="false" aria-label="${esc(p.n)}">${esc(String(p.val))}</textarea>`:p.sel?`<span class="selw"><select data-sp="${p.k}" aria-label="${esc(p.n)}">${p.sel.map(o=>`<option value="${o[0]}" ${o[0]===p.val?'selected':''}>${esc(o[1])}</option>`).join('')}</select>${ic('updown',14)}</span>`:p.u?`<span class="sp-unit"><input data-sp="${p.k}" ${p.txt?'':'type="number"'} value="${esc(String(p.val))}" ${p.txt||p.min==null?'':`min="${p.min}" max="${p.max}"`} aria-label="${esc(p.n)}"><em>${p.u}</em></span>`:`<input data-sp="${p.k}" ${p.txt?'':'type="number"'} value="${esc(String(p.val))}" ${p.txt||p.min==null?'':`min="${p.min}" max="${p.max}"`} aria-label="${esc(p.n)}">`}</label>
+    ${p.long?(p.a==='impressao'?spLabelPreview(p):spReceiptPreview(p)):''}
+    <small class="sp-d">Padrão <b>${p.long?'modelo padrão do Alva':p.sel?p.sel.find(o=>o[0]===p.def)[1]:p.def}${p.u?' '+p.u:''}</b>${p.min!=null?` · de ${p.min.toLocaleString('pt-BR')} a ${p.max.toLocaleString('pt-BR')}`:''}</small>
+    <div class="err" id="spE-${p.k.replace(/\W/g,'_')}"></div>
+    ${p.val!==p.def?`<button class="btn ghost sm sp-rs" data-a="spRestore" data-v="${p.k}">${ic('swap',13)}Restaurar padrão</button>`:''}</div></div>`;
 function sysParamsPage(){
- if(S.spTab==='conectores')return spConnPage();
  const l=SPAR.filter(p=>p.a===S.spTab);
  const changed=SPAR.filter(p=>p.val!==p.def).length;
  return `${admHead('Parâmetros do sistema','Valores técnicos e padrões do produto')}
  <section class="card kpis4 k3 rise" style="--d:1"><div class="k4"><span class="kl">Parâmetros</span><span class="kv">${SPAR.length}</span><span class="kd">em ${SPTABS.length} áreas</span></div><div class="k4"><span class="kl">Alterados</span><span class="kv">${changed}</span><span class="kd">${changed?'diferentes do padrão':'todos no padrão'}</span></div><div class="k4"><span class="kl">Personalizáveis pela igreja</span><span class="kv">${SPAR.filter(p=>p.church).length}</span><span class="kd">com padrão aqui</span></div></section>
  <div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('shield',13,2)}<span><b>Só SuperAdmin e SuperOperator alteram.</b> <small>O que a igreja pode personalizar herda o padrão daqui.</small></span></div>
  <div class="utabs rise" style="--d:2" role="tablist">${SPTABS.map(t=>`<button role="tab" class="${S.spTab===t[0]?'on':''}" aria-selected="${S.spTab===t[0]}" data-a="spTab" data-v="${t[0]}">${t[1]}<small class="cnt">${SPAR.filter(p=>p.a===t[0]).length}</small></button>`).join('')}</div>
- <section class="card sp-card rise" style="--d:3">${l.length?l.map(p=>`<div class="sp-r${p.long?' long':''}">
-   <div class="sp-i"><div class="sp-t"><b>${esc(p.n)}</b>${p.church?`<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>A igreja pode personalizar</span>`:''}</div><p>${esc(p.d)}</p><code class="sp-k">${esc(p.k)}</code></div>
-   <div class="sp-v"><label class="fld">${p.long?`<textarea data-sp="${p.k}" class="ta sp-long" rows="${p.a==='impressao'?7:14}" spellcheck="false" aria-label="${esc(p.n)}">${esc(String(p.val))}</textarea>`:p.sel?`<span class="selw"><select data-sp="${p.k}" aria-label="${esc(p.n)}">${p.sel.map(o=>`<option value="${o[0]}" ${o[0]===p.val?'selected':''}>${esc(o[1])}</option>`).join('')}</select>${ic('updown',14)}</span>`:p.u?`<span class="sp-unit"><input data-sp="${p.k}" ${p.txt?'':'type="number"'} value="${esc(String(p.val))}" ${p.txt||p.min==null?'':`min="${p.min}" max="${p.max}"`} aria-label="${esc(p.n)}"><em>${p.u}</em></span>`:`<input data-sp="${p.k}" ${p.txt?'':'type="number"'} value="${esc(String(p.val))}" ${p.txt||p.min==null?'':`min="${p.min}" max="${p.max}"`} aria-label="${esc(p.n)}">`}</label>
-    ${p.long?(p.a==='impressao'?spLabelPreview(p):spReceiptPreview(p)):''}
-    <small class="sp-d">Padrão <b>${p.long?'modelo padrão do Alva':p.sel?p.sel.find(o=>o[0]===p.def)[1]:p.def}${p.u?' '+p.u:''}</b>${p.min!=null?` · de ${p.min.toLocaleString('pt-BR')} a ${p.max.toLocaleString('pt-BR')}`:''}</small>
-    <div class="err" id="spE-${p.k.replace(/\W/g,'_')}"></div>
-    ${p.val!==p.def?`<button class="btn ghost sm sp-rs" data-a="spRestore" data-v="${p.k}">${ic('swap',13)}Restaurar padrão</button>`:''}</div></div>`).join(''):'<p class="who" style="padding:18px 20px">Nenhum parâmetro geral além do tempo de cache. Os demais ficam nas áreas ao lado.</p>'}
+ <section class="card sp-card rise" style="--d:3">${l.length?l.map(spRow).join(''):'<p class="who" style="padding:18px 20px">Nenhum parâmetro geral além do tempo de cache. Os demais ficam nas áreas ao lado.</p>'}
  </section>`;
 }
 A.spTab=v=>{S.spTab=v;render();window.scrollTo({top:0});};
-A.spRestore=v=>{const p=SPAR.find(x=>x.k===v);p.val=p.def;cmRe();toast('Parâmetro restaurado ao padrão');};
-document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-sp]');if(!i)return;const p=SPAR.find(x=>x.k===i.dataset.sp);if(!p)return;
+A.spRestore=v=>{const p=SPAR.concat(CN_PAR).find(x=>x.k===v);p.val=p.def;cmRe();toast('Parâmetro restaurado ao padrão');};
+document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-sp]');if(!i)return;const p=SPAR.concat(CN_PAR).find(x=>x.k===i.dataset.sp);if(!p)return;
  const er=document.getElementById('spE-'+p.k.replace(/\W/g,'_'));
  if(p.sel){p.val=i.value;cmRe();toast('Parâmetro salvo (vale para o que vier depois)');return;}
  if(p.txt){p.val=i.value.trim()||p.def;cmRe();toast('Parâmetro salvo (vale para o que vier depois)');return;}
  const n=Number(i.value);if(!Number.isFinite(n)||n<p.min||n>p.max){if(er)er.textContent='Use um valor entre '+p.min.toLocaleString('pt-BR')+' e '+p.max.toLocaleString('pt-BR')+'.';return;}
  p.val=n;cmRe();toast('Parâmetro salvo (vale para o que vier depois)');});
-
-/* ---------- Conectores (pagamento e comércio) ---------- */
-/* ---------- Conectores: conexões da igreja aberta; cada conexão guarda a credencial de Produção e, se quiser, a de Homologação; o ambiente ativo decide qual vale ---------- */
-const CN_PROV={Pagamento:['Asaas','Stripe'],Comércio:['Totify'],Mensagens:['WhatsApp Business']};
-const CN_ICON={Pagamento:'wallet',Comércio:'bag',Mensagens:'message'};
-const CN_ENV={prod:'Produção',hom:'Homologação'};
-const CN_KINDS=[['key','Chave de API','enviada em um cabeçalho'],['bearer','Bearer token','Authorization: Bearer'],['cc','Client credentials','ID e segredo do cliente'],['basic','Usuário e senha','Basic, em base64'],['hdr','Cabeçalho personalizado','nome e valor']];
-const CN_LIST=[{k:'pay',cap:'Pagamento',prov:'Asaas',on:true,env:'prod',cred:{prod:{kind:'key',hint:'7f3a'},hom:{kind:'key',hint:'91c0'}},hook:'https://api.alva.app/webhooks/payments/asaas/9c1e4b7a',tested:{prod:'Testada hoje, 09:12',hom:'Testada em 12/10'}},
-  {k:'com',cap:'Comércio',prov:'Totify',on:false,env:'prod',cred:{prod:{kind:'cc',hint:'c21e'},hom:null},hook:'https://api.alva.app/webhooks/commerce/totify/5d20a8f3',tested:{prod:'Nunca testada',hom:null}},
-  {k:'wa',cap:'Mensagens',prov:'WhatsApp Business',on:true,env:'prod',cred:{prod:{kind:'bearer',hint:'a4d2'},hom:null},hook:'https://api.alva.app/webhooks/messaging/whatsappbusiness/e17b30c9',tested:{prod:'Testada ontem, 18:40',hom:null},num:'(11) 90000-0000'}];
-const cnList=()=>CN_LIST;
-const cnGet=k=>cnList().find(x=>x.k===k);
-const cnKind=k=>CN_KINDS.find(x=>x[0]===k)[1];
-const cnPill=(t,on)=>`<span class="stp" style="--c:var(${on?'--st-int':'--ink-muted'});--b:var(${on?'--st-int-bg':'--surface-2'})"><i></i>${t}</span>`;
-const cnCredTxt=(c,e)=>{const x=c.cred[e];return x?`${cnKind(x.kind)} · ••••${x.hint}`:'<span class="soft">Não cadastrada</span>';};
-function spConnPage(){
- const L=cnList();
- return `${admHead('Parâmetros do sistema','Valores técnicos e padrões do produto',`<button class="btn pri" data-a="cnNew">${ic('plus',15,2.2)}Nova conexão</button>`)}
- <div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('shield',13,2)}<span><b>Só SuperAdmin e SuperOperator alteram.</b> <small>O que a igreja pode personalizar herda o padrão daqui.</small></span></div>
- <div class="utabs rise" style="--d:2" role="tablist">${SPTABS.map(t=>`<button role="tab" class="${S.spTab===t[0]?'on':''}" aria-selected="${S.spTab===t[0]}" data-a="spTab" data-v="${t[0]}">${t[1]}<small class="cnt">${t[0]==='conectores'?L.length:SPAR.filter(p=>p.a===t[0]).length}</small></button>`).join('')}</div>
- <div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('link',13,2)}<span><b>Uma conexão ativa por capacidade.</b> <small>Cada conexão guarda a credencial de Produção e, se quiser, a de Homologação; o ambiente ativo decide qual vale. As credenciais ficam mascaradas e nunca aparecem em log nem em auditoria.</small></span></div>
- <div class="rise" style="--d:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:stretch">${L.map(c=>{const v=c.view||c.env,x=c.cred[v],isAct=c.env===v;return `<section class="card fd-card cn-card" style="display:flex;flex-direction:column"><div class="sh"><div style="display:flex;align-items:center;gap:10px"><span class="ax-mi" style="--c:var(--brand-text);--b:var(--brand-soft)">${ic(CN_ICON[c.cap],16,2)}</span><div><h2 style="margin:0">${c.cap}</h2><p class="fd-sub" style="margin:0">${c.prov}</p></div></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${c.env==='hom'?`<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>Homologação ativa</span>`:''}${cnPill(c.on?'Ativa':'Inativa',c.on)}</span></div>
-  <div class="segc" role="group" style="align-self:flex-start;margin-bottom:12px">${['prod','hom'].map(e=>`<button type="button" aria-pressed="${v===e}" data-a="cnView" data-v="${c.k}|${e}">${CN_ENV[e]}${c.env===e?' · ativo':''}</button>`).join('')}</div>
-  ${x?`<div class="fd-lines">${c.num?`<div class="fd-ln"><span>Número de recebimento</span><b>${esc(c.num)}</b></div>`:''}<div class="fd-ln"><span>Credencial</span><b>${cnCredTxt(c,v)}</b></div><div class="fd-ln"><span>Último teste</span><b>${c.tested[v]||'Nunca testada'}</b></div><div class="fd-ln"><span>Situação</span>${isAct?`<span>${cnPill('Ambiente ativo',true)}</span>`:`<span style="display:flex;align-items:center;gap:8px"><span class="soft">Não é o ativo</span><button class="btn sec sm" data-a="cnEnv" data-v="${c.k}|${v}">Ativar este ambiente</button></span>`}</div></div>`:`<div class="fd-lines"><div class="fd-ln"><span>Credencial</span><span class="soft">${CN_ENV[v]} ainda não cadastrada</span></div></div>`}
-  <div class="cn-hk"><span class="fl">URL do webhook</span><div class="cn-hkb"><code>${c.hook.replace(/[^/]+$/,'••••••••')}</code><button class="ibtn sm" data-a="cnRev" data-v="${c.k}" title="Revelar" aria-label="Revelar">${ic('eye',15)}</button><button class="ibtn sm" data-a="cnRegen" data-v="${c.k}" title="Regenerar" aria-label="Regenerar">${ic('swap',15)}</button></div></div>
-  <div class="dfoot" style="margin-top:auto;padding-top:14px">${x?`<button class="btn sec" data-a="cnTest" data-v="${c.k}|${v}">Testar</button>`:''}<button class="btn sec" data-a="cnCred" data-v="${c.k}|${v}">${x?'Trocar credenciais':'Cadastrar credencial'}</button><button class="btn ${c.on?'sec':'pri'}" data-a="cnToggle" data-v="${c.k}">${c.on?'Desativar':'Ativar'}</button></div></section>`;}).join('')}</div>
- ${cnFailCard()}`;
-}
-/* vínculos com falha (CNX-WEB-02): o envio ao provedor esgotou as tentativas; Reprocessar devolve o vínculo à fila (CNX-API-31) */
-const CN_FAIL=[{id:'f1',mod:'Cafeteria',item:'Cappuccino 300 ml',n:5,err:'O provedor não respondeu no prazo',next:'Hoje, 10:40'},
-  {id:'f2',mod:'Loja',item:'Camiseta Alva · M',n:3,err:'Categoria do produto não existe no provedor',next:'Hoje, 11:05'},
-  {id:'f3',mod:'Restaurante',item:'Prato do dia',n:4,err:'Credencial recusada pelo provedor',next:'Hoje, 11:20'}];
-const cnFailCard=()=>`<section class="card pc rise" style="--d:3"><div class="sh"><h2>Vínculos com falha</h2><span class="who">${CN_FAIL.length} ${CN_FAIL.length===1?'item':'itens'}</span></div>
-  ${CN_FAIL.length?CN_FAIL.map(x=>`<div class="kz-row"><span class="kz-tx2"><b>${esc(x.item)} <span class="soft" style="font-weight:400">· ${x.mod}</span></b><small style="white-space:normal">${x.n} tentativas · Último erro: ${esc(x.err)} · Próxima tentativa: ${x.next}</small></span><button class="btn sec sm" data-a="cnReproc" data-v="${x.id}">${ic('swap',14)}Reprocessar</button></div>`).join(''):'<p class="who" style="margin:0">Nenhum vínculo com falha.</p>'}</section>`;
-A.cnReproc=v=>{const i=CN_FAIL.findIndex(x=>x.id===v),x=CN_FAIL[i];if(!x)return;CN_FAIL.splice(i,1);cmRe();toast(`${x.item} voltou para a fila de envio`);};
-/* formulário de credencial: ambiente, tipo e os campos do tipo */
-const cnFields=kind=>{const I=(n,l,t,ph)=>`<label class="fld ${['cc','basic','hdr'].includes(kind)?'half':''}"><span class="fl">${l}</span><input name="${n}" type="${t||'text'}" placeholder="${ph||''}" autocomplete="off"><span class="err"></span></label>`;
- return ({key:I('sec','Chave de API','password','Cole a chave'),bearer:I('sec','Token','password','Cole o token'),cc:I('id','Client ID')+I('sec','Client secret','password'),basic:I('usr','Usuário')+I('sec','Senha','password'),hdr:I('hn','Nome do cabeçalho','text','Ex.: X-API-Key')+I('sec','Valor','password')})[kind]
-  +`<div class="cn-xw"><button type="button" class="lnk cn-xt">${ic('plus',13,2.2)}Cabeçalhos extras <small>opcional</small></button><div class="igr-fold" inert><div><label class="fld"><textarea class="ta" name="extra" rows="2" placeholder="Nome: valor, um por linha" aria-label="Cabeçalhos extras"></textarea><span class="hint">Só para provedores que pedem algo além da credencial.</span></label></div></div></div>`;};
-const cnCredBlock=(env,fixed)=>`${fixed?`<input type="hidden" name="env" value="${env}">`:`<div class="fld"><span class="fl">Ambiente</span><div class="yn" role="radiogroup">${['prod','hom'].map(e=>`<label><input type="radio" name="env" value="${e}" ${e===env?'checked':''}><span>${CN_ENV[e]}</span></label>`).join('')}</div><span class="hint">Cada ambiente tem a sua credencial.</span></div>`}
- <label class="fld"><span class="fl">Tipo de credencial</span><span class="selw"><select name="kind">${CN_KINDS.map(k=>`<option value="${k[0]}">${k[1]} · ${k[2]}</option>`).join('')}</select>${ic('updown',14)}</span></label>
- <div id="cnFlds" class="cn-flds">${cnFields('key')}</div>`;
-const cnBindCred=f=>{f.elements.namedItem('kind').addEventListener('change',e=>{$('#cnFlds').innerHTML=cnFields(e.target.value);});
- f.addEventListener('click',e=>{const t=e.target.closest('.cn-xt');if(!t)return;const w=t.closest('.cn-xw'),fd=w.querySelector('.igr-fold'),on=!fd.classList.contains('open');fd.classList.toggle('open',on);fd.toggleAttribute('inert',!on);w.classList.toggle('on',on);if(on)setTimeout(()=>fd.querySelector('textarea').focus(),200);});f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));};
-const cnReadCred=f=>{const fd=new FormData(f),sec=(fd.get('sec')||'').trim();if(!sec){const i=f.elements.namedItem('sec'),fl=i.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent='Informe este campo';i.focus();return null;}return {env:fd.get('env'),cred:{kind:fd.get('kind'),hint:sec.slice(-4).padStart(4,'•')}};};
-A.cnView=v=>{const [k,env]=v.split('|');cnGet(k).view=env;cmRe();};
-A.cnTest=v=>{const [k,e]=v.split('|'),c=cnGet(k)||cnList()[0],env=e||c.env;c.tested[env]='Testada agora';cmRe();toast('Conexão testada em '+CN_ENV[env].toLowerCase()+': respondeu normalmente (simulado)');};
-A.cnToggle=v=>{const c=cnGet(v);if(!c.on)cnList().filter(x=>x!==c&&x.cap===c.cap).forEach(x=>{x.on=false;});c.on=!c.on;cmRe();toast(c.on?c.prov+' ativada para '+c.cap.toLowerCase():c.prov+' desativada');};
-A.cnCopy=v=>{const c=cnGet(v);try{navigator.clipboard&&navigator.clipboard.writeText(c.hook);}catch(e){}toast('URL do webhook copiada');};
-A.cnEnv=v=>{const [k,env]=v.split('|'),c=cnGet(k);if(c.env===env)return;
- if(!c.cred[env])return;
- confirmDel({title:env==='hom'?`Ativar a homologação de ${c.prov}?`:`Voltar para a produção de ${c.prov}?`,
-  body:env==='hom'?'A conexão é testada antes. Daqui em diante, pagamentos e vendas passam pelo ambiente de testes do provedor e entram nos números da igreja como qualquer outro. Pagamentos de produção ainda pendentes não migram.':`A conexão é testada antes.${c.cap==='Comércio'?' Os itens vendidos no totem são republicados no provedor de produção e os códigos dos produtos mudam.':''} Pagamentos de homologação ainda pendentes não migram.`,
-  label:env==='hom'?'Ativar homologação':'Voltar para produção',onConfirm:()=>{c.env=env;c.tested[env]='Testada agora';cmRe();toast(env==='hom'?'Homologação ativa para '+c.cap.toLowerCase():'Produção ativa para '+c.cap.toLowerCase());}});};
-A.cnCred=v=>{const [k,env]=v.split('|'),c=cnGet(k);
- openDlg(`${dlgHead(c.cred[env||c.view||c.env]?'Trocar credenciais':'Cadastrar credencial',c.cap+' · '+c.prov+' · '+CN_ENV[env||c.view||c.env])}<form id="cnF" class="fgrid one" novalidate>${cnCredBlock(env||c.view||c.env,true)}<p class="hint" style="margin:0">Os campos começam vazios: a credencial atual nunca aparece. A anterior fica guardada enquanto houver pagamentos ou pedidos nela.</p><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></form>`,'sm');
- const f=$('#cnF');cnBindCred(f);
- f.addEventListener('submit',e=>{e.preventDefault();const r=cnReadCred(f);if(!r)return;c.cred[r.env]=r.cred;c.tested[r.env]='Nunca testada';closeDlg();cmRe();toast('Credencial de '+CN_ENV[r.env].toLowerCase()+' atualizada');});};
-A.cnNew=()=>{
- openDlg(`${dlgHead('Nova conexão','Capacidade, provedor e a primeira credencial.')}<form id="cnF" class="fgrid cn-f" novalidate>
-  <label class="fld half"><span class="fl">Capacidade</span><span class="selw"><select name="cap">${Object.keys(CN_PROV).map(x=>`<option>${x}</option>`).join('')}</select>${ic('updown',14)}</span></label>
-  <label class="fld half"><span class="fl">Provedor</span><span class="selw"><select name="prov">${CN_PROV.Pagamento.map(x=>`<option>${x}</option>`).join('')}</select>${ic('updown',14)}</span></label>
-  ${cnCredBlock('prod')}
-  <label class="tog"><input type="checkbox" name="on" checked><span class="sw"></span><span><b>Ativar agora</b><small>Só uma conexão fica ativa por capacidade; a que estiver ativa é desativada</small></span></label>
-  <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Criar conexão</button></div></form>`,'sm');
- const f=$('#cnF');cnBindCred(f);
- f.elements.namedItem('cap').addEventListener('change',e=>{f.elements.namedItem('prov').innerHTML=CN_PROV[e.target.value].map(x=>`<option>${x}</option>`).join('');});
- f.addEventListener('submit',e=>{e.preventDefault();const r=cnReadCred(f);if(!r)return;const fd=new FormData(f),cap=fd.get('cap'),prov=fd.get('prov'),on=!!fd.get('on'),L=cnList();
-  if(on)L.filter(x=>x.cap===cap).forEach(x=>{x.on=false;});
-  L.push({k:'n'+Date.now(),cap,prov,on,env:r.env,cred:{prod:r.env==='prod'?r.cred:null,hom:r.env==='hom'?r.cred:null},hook:'https://api.alva.app/webhooks/'+(cap==='Pagamento'?'payments':cap==='Mensagens'?'messaging':'commerce')+'/'+norm(prov).replace(/\W/g,'')+'/'+Math.random().toString(16).slice(2,10),tested:{prod:null,hom:null}});
-  closeDlg();cmRe();toast('Conexão criada'+(cap==='Comércio'?'. Copie a URL do webhook para o painel do provedor':''));});};
-A.cnRev=v=>{const c=cnGet(v);openDlg(`${dlgHead('URL do webhook',c.cap+' · '+c.prov)}<p class="hint" style="margin:0 0 10px">O segredo vale para esta igreja; quem o tiver pode enviar avisos. Cole esta URL no painel do provedor.</p><div style="display:flex;gap:8px;align-items:center"><code style="flex:1;word-break:break-all">${c.hook}</code><button class="btn sec sm" data-a="cnCopy" data-v="${c.k}">${ic('copy',14)}Copiar</button></div><div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button></div>`,'sm');};
-A.cnRegen=v=>{const c=cnGet(v);confirmDel({title:`Regenerar a URL de ${c.prov}?`,body:'A URL atual deixa de funcionar. Atualize o painel do provedor com a nova.',label:'Regenerar',onConfirm:()=>{c.hook=c.hook.replace(/[^/]+$/,Math.random().toString(16).slice(2,10));cmRe();toast('Nova URL gerada. Revele para copiar');}});};

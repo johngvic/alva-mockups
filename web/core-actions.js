@@ -1,5 +1,5 @@
 const A={
- nav:v=>{S.active=v;S.navOpen={};S.sala=null;S.slTab='dados';S.uEd=null;S.chp=null;S.chpEd=null;S.case=null;S.member=null;S.integ=null;S.disc=null;S.casa=null;S.chamada=null;S.mini=null;S.user=null;S.evt=null;S.bbd=null;S.esc=null;S.preg=null;S.mat=null;S.camp=null;S.jor=null;S.cur=null;S.pw=null;S.fct=null;S.fcx=null;S.fex=null;S.fqSt=null;S.fqCxI=null;S.acxSub=null;S.pltOrgId=null;closePops();$('#side').classList.remove('open');render();window.scrollTo({top:0});},
+ nav:v=>{S.active=v;S.apImp=null;S.navOpen={};S.sala=null;S.slTab='dados';S.uEd=null;S.chp=null;S.chpEd=null;S.case=null;S.member=null;S.integ=null;S.disc=null;S.casa=null;S.chamada=null;S.mini=null;S.user=null;S.evt=null;S.bbd=null;S.esc=null;S.preg=null;S.mat=null;S.camp=null;S.jor=null;S.cur=null;S.pw=null;S.fct=null;S.fcx=null;S.fex=null;S.fqSt=null;S.fqCxI=null;S.acxSub=null;S.pltOrgId=null;closePops();$('#side').classList.remove('open');render();window.scrollTo({top:0});},
  churchMenu:(v,b)=>{const p=$('#churchPop');closePops(p);p.classList.toggle('open');b.setAttribute('aria-expanded',p.classList.contains('open'));},
  setChurch:v=>{if(S.ro){S.ro=null;S.church=+v;S.active='hoje';render();toast(`Agora em ${CHURCHES[S.church].n}`);return;}S.church=+v;softSide();if(S.active==='usuarios'){S.user=null;S.acxSub=null;render();}toast(`Agora em ${CHURCHES[S.church].n}`);},
  meMenu:()=>{const p=$('#mePop');closePops(p);p.classList.toggle('open');},
@@ -48,6 +48,6 @@ function loteRun(o){
  if(!rec.length&&!fal.length){closeDlg();toast(o.done(ok.length),o.undo);return;}
  LOTE={...o,items:fal,again:true};
  const row=(x,r)=>`<div class="sx-note" style="--c:var(--${r?'ink-muted':'st-rec'});margin:0 0 8px">${ic(r?'x':'alert',16,2)}<span><b>${esc(o.nome(x))}</b><br><small>${r?'Recusado: mudou enquanto você via. Não reenviar; confira o item.':'Falhou agora. Tente de novo.'}</small></span></div>`;
- openDlg(`${dlgHead(o.titulo,`${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso`)}${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Fechar</button><button type="button" class="btn pri" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button></div>`,'sm');
+ openDlg(`${dlgHead(o.titulo,`${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso`)}${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button></div>`,'sm');
 }
 A.loteDeNovo=()=>{const o=LOTE;LOTE=null;if(o)loteRun(o);};

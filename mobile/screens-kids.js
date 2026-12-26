@@ -37,7 +37,7 @@ function kdPlanSheet(tid,iso){const t=kdTurma(tid),a=kdAula(tid,iso),k=S.kd.kind
   ${vsChips('kdK',k,KID_KINDS.map(x=>[x[0],x[0]]))}${fndBox('kdLb','Buscar pelo título')}
   <div class="vl" id="kdLb">${l.map(x=>`<button class="vr tap" data-q="${esc(x.t)}" data-pick="${esc(x.t)}" aria-pressed="${!!(S.kd.pick&&S.kd.pick.t===x.t&&S.kd.pick.kind===x.kind)}"><span class="grow vn">${esc(x.t)}</span><span class="vs">${x.kind}</span></button>`).join('')||vsEmpty('Nada neste tipo','Cadastre o conteúdo na web.')}</div>
   <div class="otpmsg" id="kdEr" role="alert" style="min-height:0"></div>
-  <div class="stack g3"><button type="button" class="btn primary block" id="kdGo">Definir aula</button><button type="button" class="tlink" data-a="closeSheet">Voltar</button></div></div>`,sh=>{
+  <div class="stack g3"><button type="button" class="btn primary block" id="kdGo">Definir aula</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>{
   sh.querySelectorAll('[data-pick]').forEach(bt=>bt.addEventListener('click',()=>{const t2=bt.getAttribute('data-pick');S.kd.pick={tid:tid+iso,t:t2,kind:k};sh.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',String(x===bt)));$('#kdEr',sh).textContent='';}));
   $('#kdGo',sh).addEventListener('click',()=>{if(!S.kd.pick||S.kd.pick.tid!==tid+iso){$('#kdEr',sh).textContent='Escolha a aula na lista.';return;}KID_PLAN[tid][iso]={t:S.kd.pick.t,kind:S.kd.pick.kind};S.kd.pick=null;closeSheet().then(()=>{softRender();toast('success','Aula definida',t.n+' · '+sclDate(iso));});});});}
 Object.assign(A,{

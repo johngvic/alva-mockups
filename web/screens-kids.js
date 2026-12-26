@@ -205,7 +205,7 @@ const KA={
  kAulas:v=>{closePops();const t=tById(v),l=K_SUNDAYS.filter(d=>kAulaOn(t,d));
   openDlg(`${dlgHead('Aulas · '+esc(t.n),faixa(t))}
    ${l.map(d=>{const a=kAulaOn(t,d);return `<div class="ct1"><span class="cti">${ic('book',16)}</span><span class="ctt"><b>${esc(a.t)}</b><small>${esc(a.kind)} · ${wd(d)} ${fmtD(d)}</small></span></div>`;}).join('')||'<p class="who" style="margin:0">Nenhuma aula definida para esta turma.</p>'}
-   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn sec" data-a="kPlanFill" data-v="${t.id}">Preencher a partir de uma série</button><button class="btn pri" data-a="nav" data-v="kplano">Abrir o planejamento</button></div>`,'sm');},
+   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn sec" data-a="kPlanFill" data-v="${t.id}">Preencher a partir de uma série</button><button class="btn pri" data-a="nav" data-v="kplano">Abrir o planejamento</button></div>`,'sm');},
  kCultoNew:()=>{closePops();evForm('culto',{type:'Culto',t:'Culto Kids · tarde',min:kidsMin().n,rooms:SALAS.filter(s=>s.active&&s.esp).map(s=>s.esp),f:'15:00',to:'17:00',back:'kplano'});},
  kPlanOff:v=>{const cur=kSundayOf(NOWD);if(S.kpMode==='month'){const ms=[...new Set(K_SUNDAYS.map(d=>d.slice(0,7)))],i=ms.indexOf(S.kpMonth||cur.slice(0,7));S.kpMonth=ms[Math.max(0,Math.min(ms.length-1,i+ +v))];}else{const c=S.kpo==null?Math.max(0,K_SUNDAYS.indexOf(cur)):S.kpo;S.kpo=Math.max(0,Math.min(K_SUNDAYS.length-4,c+4*(+v)));}render();},
  kPlanMode:v=>{S.kpMode=v;S.kpo=null;S.kpMonth=null;render();},

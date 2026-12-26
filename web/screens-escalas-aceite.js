@@ -22,7 +22,7 @@ Object.assign(A,{
  esMeNo:ref=>{const {x,m,ev}=esInvFind(ref);
   openDlg(`${dlgHead('Recusar escala',`${esc(ev.t)} · ${fmtD(ev.d)} · ${esc(m.role)}`)}<form id="enF" novalidate><p class="fl" style="margin:0 0 8px">Motivo</p><div class="en-w">${['Viagem','Trabalho','Saúde','Compromisso familiar','Outro'].map((w,i)=>`<button type="button" class="en-c ${i?'':'on'}" data-w="${w}">${w}</button>`).join('')}</div>
    <label class="fld" style="margin-top:14px"><span class="fl">Observação <small>opcional, a liderança recebe junto</small></span><input name="obs" placeholder="Ex.: posso na próxima semana"></label>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Voltar</button><button type="submit" class="btn pri">Recusar escala</button></div></form>`,'sm');
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Recusar escala</button></div></form>`,'sm');
   const f=$('#enF');f.querySelectorAll('.en-c').forEach(b=>b.onclick=()=>{f.querySelectorAll('.en-c').forEach(z=>z.classList.toggle('on',z===b));});
   f.onsubmit=e2=>{e2.preventDefault();const w=f.querySelector('.en-c.on').dataset.w,o=f.obs.value.trim();m.st='recusado';m.why=w+(o?' · '+o:'');closeDlg();render();
    toast(`Recusa enviada à liderança de ${x.min}`,()=>{m.st='aguardando';delete m.why;render();});};},

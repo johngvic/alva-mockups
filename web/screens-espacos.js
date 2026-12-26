@@ -153,7 +153,7 @@ function rvDlg(rid){const r=RESERVAS.find(x=>x.id===rid),s=slById(r.s),pastR=rvP
    ${r.st==='cancelada'?`<div><dt>Motivo do cancelamento</dt><dd>${esc(r.reason||'Não informado')}</dd></div>`:''}</dl>
   ${rvItems(r.id).length?`<div class="rvr-i"><div class="sh"><h3>Itens do almoxarifado</h3><span class="who">${(l=>l.from===l.due?dBR(l.from):`${dBR(l.from).slice(0,5)} a ${dBR(l.due).slice(0,5)}`)(rvItems(r.id)[0])}</span></div><ul>${rvItems(r.id).map(l=>{const it=itm(l.item);return `<li>${kTile(icat(it.cat),30)}<span>${esc(it.n)} · ${l.qty}×${l.st==='rec'&&l.why?`<small class="rvr-why">${esc(l.why)}</small>`:''}</span>${lnPill(l)}</li>`;}).join('')}</ul></div>`:''}
   ${rvHistHtml(r)}
-  <div class="dfoot" style="justify-content:space-between">${r.st==='confirmada'&&!pastR?`<button class="btn ghostd" data-a="rvCancel" data-v="${r.id}">Cancelar reserva</button><span class="row2"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="rvEdit" data-v="${r.id}">${ic('clock',15)}Remarcar</button></span>`:'<span></span><button class="btn sec" data-a="closeDlg">Fechar</button>'}</div>`,'sm');}
+  <div class="dfoot" style="justify-content:space-between">${r.st==='confirmada'&&!pastR?`<button class="btn ghostd" data-a="rvCancel" data-v="${r.id}">Cancelar reserva</button><span class="row2"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="rvEdit" data-v="${r.id}">${ic('clock',15)}Remarcar</button></span>`:'<span></span><button class="btn sec" data-a="closeDlg">Fechar</button>'}</div>`,'sm');}
 
 function rvForm(o={}){
  const edit=o.id?RESERVAS.find(x=>x.id===o.id):null,d0=o.d||(S.rvDay<NOWD?NOWD:S.rvDay),s0=o.s||'s2';let f0=o.f,t0=o.t;if(!f0){const nf=nextFree(s0,d0,19*60,20*60);f0=tt(nf!=null?nf:19*60);t0=tt((nf!=null?nf:19*60)+60);}
@@ -388,7 +388,7 @@ function slAfter(){requestAnimationFrame(()=>typeof tabInd==='function'&&tabInd(
    openDlg(`<div class="cdel"><span class="cdi">${ic('alert',20,2)}</span>${dlgHead('Há reservas nesses horários',`${cfl.length} reserva${cfl.length>1?'s futuras conflitam':' futura conflita'} com este uso fixo. O que você prefere?`)}</div>
     <div class="clist">${cfl.map(r=>`<div class="dk sl-dk">${dTile({d:r.d})}<span class="dkt"><b>${esc(r.why||'Reserva')}</b><span>${rvWhen(r)} · ${esc(r.who)}</span></span></div>`).join('')}</div>
     <p class="who" style="margin:12px 0 0">Se cancelar, os solicitantes são avisados e os itens do almoxarifado agendados são cancelados.</p>
-    <div class="dfoot"><button class="btn sec" data-a="closeDlg">Voltar e ajustar</button><button class="btn dang" id="ufCx">Cancelar essas reservas e salvar</button></div>`,'sm del');
+    <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn dang" id="ufCx">Confirmar</button></div>`,'sm del');
    $('#ufCx').addEventListener('click',()=>{closeDlg();save(cfl);});});}
 }
 const slRe=()=>{const y=window.scrollY;render();window.scrollTo(0,y);};
@@ -410,7 +410,7 @@ const SPA={
  rvCancel:v=>{const r=RESERVAS.find(x=>x.id===v),s=slById(r.s);if(r.ev){const e=eById(r.ev);toast(`Essa reserva é do evento ${e?e.t:''}. Para liberar a sala, mude o local no evento.`);return;}
   openDlg(`<div class="cdel"><span class="cdi">${ic('alert',20,2)}</span>${dlgHead('Cancelar esta reserva?',`${esc(s.n)} · ${wd(r.d)} ${+r.d.slice(8)}, ${hm(r.f)}–${hm(r.t)}. ${esc(r.who.split(' ')[0])} recebe um aviso.`)}</div>
    <label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="cwW" rows="3" maxlength="200" placeholder="Ex.: sala em manutenção nesse horário"></textarea><span class="hint"><span id="cwN">0</span>/200</span></label>
-   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Voltar</button><button class="btn dang" id="cwOk" disabled>Cancelar reserva</button></div>`,'sm del');$('#cwW').addEventListener('input',e=>{$('#cwOk').disabled=!e.target.value.trim();$('#cwN').textContent=e.target.value.length;});
+   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn dang" id="cwOk" disabled>Confirmar</button></div>`,'sm del');$('#cwW').addEventListener('input',e=>{$('#cwOk').disabled=!e.target.value.trim();$('#cwN').textContent=e.target.value.length;});
   $('#cwOk').addEventListener('click',e=>{const why=$('#cwW').value.trim();if(!why)return;e.target.classList.add('busy');setTimeout(()=>{const ls=LOANS.filter(l=>l.rv===r.id);ls.forEach(l=>LOANS.splice(LOANS.indexOf(l),1));r.st='cancelada';r.reason=why;r.dc=NOWD;closeDlg();spRe();toast(ls.length?'Reserva cancelada · itens liberados no almoxarifado':'Reserva cancelada');},600);});},
  slNew:()=>{S.sala='new';S.slTab='dados';S.slCust=[];render();window.scrollTo({top:0});},
  slEdit:v=>{closePops();S.sala=v;S.slTab='dados';S.slCust=(slById(v).custom||[]).map(c=>({...c}));render();window.scrollTo({top:0});},

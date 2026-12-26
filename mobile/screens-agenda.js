@@ -123,7 +123,7 @@ function agRegCancel(id){const r=AGR.find(x=>x.id===id),pg=r.pay==='pg'&&r.val>0
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Cancelar a compra</h3><p class="callout">${esc(r.n)} · ${esc(r.tk)}. ${pg?'A compra inteira é cancelada e o ingresso deixa de valer.':'Nada foi cobrado: o ingresso deixa de valer.'}</p></div>
   ${pg?rfEquipeCampo('agPc',pol,r.val,/balcão/.test(r.fm)?'Pago no balcão: fica pendente no Financeiro.':'Sai pelo meio de pagamento, automático.'):''}${field({id:'agPw',label:'Motivo',area:true,ph:'Ex.: a pessoa não poderá ir',max:200})}
   <div class="otpmsg" id="agPe" role="alert" style="min-height:0"></div>
-  <div class="stack g3"><button type="button" class="btn dangerfill block" id="agPgo">Cancelar a compra</button><button type="button" class="tlink" data-a="closeSheet">Desistir</button></div></div>`,sh=>{
+  <div class="stack g3"><button type="button" class="btn dangerfill block" id="agPgo">Confirmar</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>{
   if(pg)rfEquipeLigar(sh,'agPc',pol,r.val,'#agPe');
   $('#agPgo',sh).addEventListener('click',()=>{const er=$('#agPe',sh),why=$('#agPw',sh).value.trim();let pc=0;
    if(pg){const v=$('#agPc',sh).value,m=rfEquipeErro(v,pol.p);if(m){er.textContent=m;return;}pc=Number(v.replace(',','.'));}

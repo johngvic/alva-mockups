@@ -1204,7 +1204,7 @@ Object.assign(A,{
   openDlg(`${dlgHead(`Cancelar a matrícula de ${esc(nm)}?`,'A vaga volta a ficar livre.')}<form id="ensCxF" class="fgrid one" novalidate>
    ${rfEquipeCampo(pol,total,'O valor é estornado pelo provedor. Acompanhe em Financeiro › Estornos.')}
    <label class="fld"><span class="fl">Motivo</span><input name="why" maxlength="200" placeholder="Ex.: mudança de cidade" autocomplete="off"><span class="err"></span></label>
-   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Voltar</button><button type="submit" class="btn pri">Cancelar matrícula</button></div></form>`,'sm');
+   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn dang">Confirmar</button></div></form>`,'sm');
   const fm=$('#ensCxF');rfEquipeLigar(fm,pol.p,total);fm.addEventListener('submit',ev=>{ev.preventDefault();const bad=(el,m)=>{const fl=el.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent=m;};
    const er=rfEquipeErro(fm.p.value,pol.p);if(er)return bad(fm.p,er);if(!fm.why.value.trim())return bad(fm.why,'Informe o motivo');closeDlg();fim(fm.why.value.trim(),+fm.p.value);});},
  ensFT:v=>{S.ensFT=v;ensRe();},

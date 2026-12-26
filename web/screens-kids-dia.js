@@ -103,10 +103,10 @@ function kdSalaPage(){
  +`<section class="card mtab rise" style="--d:2"><div class="tbar"><div class="chips" role="tablist">${kdChip('kdF','todas','Todas',L.length,f==='todas')}${kdChip('kdF','in','Na sala',n('in'),f==='in')}${kdChip('kdF','wait','Aguardando',n('wait'),f==='wait')}${kdChip('kdF','left','Saíram',n('left'),f==='left')}</div><span class="who" style="margin:0 0 0 auto">${n('in')+n('wait')}/${s.cap} · ${Math.max(0,s.cap-n('in')-n('wait'))} vagas</span></div>
   ${R.length?R.map((c,i)=>{const k=kdKid(c.kid),st=ST[c.st],ed=!S.kdVol;return `<div class="kz-row kd-r">${pav(k.n,kTone(i))}<span class="kz-tx2"><b>${esc(k.n)} <span class="soft" style="font-weight:400">· ${kdAge(k.age)}</span></b><small class="kd-sub">${kdAlerts(k)}${k.walk?'<em class="tag">Sem cadastro</em>':''}${!c.printed&&c.st!=='left'?`<em class="tag warn">Não imprimiu</em>`:''}${c.st!=='left'?kdObs(k):''}</small><small style="white-space:normal">${kdRespTxt(k)}</small></span>
    ${sxPill(st[0],st[1],st[2])}
-   <span class="kd-act">${c.st==='wait'?`<button class="btn sec sm" data-a="kdEntrar" data-v="${c.id}">Entrou</button>`:c.st==='in'?`${ed&&!k.walk?`<button class="btn sec sm" data-a="kdEntregar" data-v="${c.id}">Entregar</button>`:''}${k.walk?'':`<button class="ibtn sm" data-a="kdChamar" data-v="${c.id}" aria-label="Chamar o responsável" title="Chamar o responsável">${ic('bell',15)}</button>`}`:`<button class="btn sec sm" data-a="kdDesfazerSaida" data-v="${c.id}">Desfazer saída</button>`}
+   <span class="kd-act">${c.st==='wait'?`<button class="btn sec sm" data-a="kdEntrar" data-v="${c.id}">Entrou</button>`:c.st==='in'?`${ed&&!k.walk?`<button class="btn sec sm" data-a="kdEntregar" data-v="${c.id}">Check-out</button>`:''}${k.walk?'':`<button class="ibtn sm" data-a="kdChamar" data-v="${c.id}" aria-label="Chamar o responsável" title="Chamar o responsável">${ic('bell',15)}</button>`}`:`<button class="btn sec sm" data-a="kdDesfazerSaida" data-v="${c.id}">Desfazer saída</button>`}
    <div style="position:relative"><button class="ibtn sm" data-a="kdMenu" data-v="${c.id}" aria-label="Mais ações">${ic('dots',15)}</button><div class="pop" id="kdPop-${c.id}" style="right:0;top:calc(100% + 4px)">${c.st!=='left'?`<button class="pi" data-a="kdImprimir" data-v="${c.id}">${ic('printer',16)}${c.printed?'Reimprimir etiqueta':'Imprimir etiqueta'}</button>`:''}${ed&&c.st!=='left'&&!k.walk?`<button class="pi" data-a="kdImprimirResp" data-v="${c.id}">${ic('printer',16)}Reimprimir etiqueta do responsável</button>`:''}${ed&&!k.walk?`<button class="pi" data-a="kdOpenKid" data-v="${k.id}">${ic('user',16)}Ficha da criança</button>`:''}${c.st==='wait'?`<hr><button class="pi danger" data-a="kdCancelar" data-v="${c.id}">${ic('x',16)}Cancelar check-in</button>`:''}</div></div></span></div>`;}).join('')
   :ensEmpty('Ninguém aqui.','Nada corresponde a esse filtro.')}
-  <div class="tfoot"><span>A entrada e a entrega manuais (sem o código) pedem uma nota. A criança sem cadastro sai só pelo código.</span></div></section>`;
+  <div class="tfoot"><span>A entrada e o check-out manuais (sem o código) pedem uma nota. A criança sem cadastro sai só pelo código.</span></div></section>`;
 }
 
 /* ---------- diálogos do dia ---------- */
@@ -120,11 +120,11 @@ function kdScanDlg(code){
  const d=openDlg(dlgHead('Criança deste código',wait?'Confirme quem está entrando':walk?'Criança sem cadastro: sai pelo código, com quem a trouxe':'Toque em quem está buscando e confira pela foto')
  +`<div class="kd-vis"><div class="kd-vk"><b>${esc(k.n)}</b><span class="soft">${esc(kdSalaN(kdSess(c.sess)))}</span>${kdAlerts(k)}</div></div>
  ${auth.length?`<p class="fl" style="margin:14px 0 8px">Responsáveis autorizados</p><div class="kd-gs">${auth.map((g,i)=>`<button type="button" class="kd-g" data-g="${esc(g.n)}">${pav(g.n,kTone(i),'lg')}<b>${esc(g.n.split(' ')[0])}</b><small>${esc(g.rel)}</small></button>`).join('')}</div>`:''}
- <div class="dfoot">${S.kdVol?'':'<button type="button" class="btn sec" id="kdTroca" style="margin-right:auto">Trocar código</button>'}<button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdGo" ${!wait&&!walk?'disabled':''}>${wait?'Confirmar entrada':'Entregar'}</button></div>`,'sm');
+ <div class="dfoot">${S.kdVol?'':'<button type="button" class="btn sec" id="kdTroca" style="margin-right:auto">Trocar código</button>'}<button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdGo" ${!wait&&!walk?'disabled':''}>${wait?'Confirmar entrada':'Check-out'}</button></div>`,'sm');
  const tr=d.querySelector('#kdTroca');if(tr)tr.onclick=()=>{c.code=kdNovoCodigo();closeDlg();toast(`Código de ${nm} trocado. O novo vai para o app do responsável; o antigo deixa de valer.`);};
- let who='';d.querySelectorAll('.kd-g[data-g]').forEach(b=>b.onclick=()=>{who=b.dataset.g;d.querySelectorAll('.kd-g').forEach(x=>x.classList.toggle('on',x===b));const go=d.querySelector('#kdGo');go.disabled=false;go.textContent=`Entregar para ${who.split(' ')[0]}`;});
+ let who='';d.querySelectorAll('.kd-g[data-g]').forEach(b=>b.onclick=()=>{who=b.dataset.g;d.querySelectorAll('.kd-g').forEach(x=>x.classList.toggle('on',x===b));const go=d.querySelector('#kdGo');go.disabled=false;go.textContent=`Check-out com ${who.split(' ')[0]}`;});
  d.querySelector('#kdGo').onclick=()=>{if(wait){c.st='in';closeDlg();kdRe();toast(`${nm} entrou · os responsáveis foram avisados`);return;}
-  c.st='left';c.out='11:10';closeDlg();kdRe();toast(`${nm} entregue${who?` para ${who.split(' ')[0]}`:''}`,()=>{c.st='in';c.out='';kdRe();});};
+  c.st='left';c.out='11:10';closeDlg();kdRe();toast(`Check-out de ${nm} feito${who?` com ${who.split(' ')[0]}`:''}`,()=>{c.st='in';c.out='';kdRe();});};
 }
 function kdBalcaoDlg(){
  const D=kdInit(),G=[...new Map(D.kids.flatMap(k=>k.guard.filter(g=>g.st==='ativo').map(g=>[g.n,g]))).values()].sort((a,b)=>a.n.localeCompare(b.n));
@@ -182,12 +182,12 @@ function kdNotaDlg(title,sub,label,done,why){
 }
 function kdEntregaManual(c){
  const k=kdKid(c.kid),G=k.guard.filter(g=>g.st==='ativo');
- const d=openDlg(dlgHead(`Entregar ${esc(k.n.split(' ')[0])}`,'Sem o código: escolha quem está buscando e registre o motivo.')
+ const d=openDlg(dlgHead(`Check-out de ${esc(k.n.split(' ')[0])}`,'Sem o código: escolha quem está buscando e registre o motivo.')
  +`<div class="kd-gs">${G.map((g,i)=>`<button type="button" class="kd-g" data-g="${esc(g.n)}">${pav(g.n,kTone(i),'lg')}<b>${esc(g.n.split(' ')[0])}</b><small>${esc(g.rel)}</small></button>`).join('')}</div>
- <form class="fgrid one" novalidate style="margin-top:12px">${sxF('Nota','<input id="kdN" placeholder="Obrigatória: por que sem o código" autocomplete="off">')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdGo" disabled>Entregar</button></div></form>`,'sm');
+ <form class="fgrid one" novalidate style="margin-top:12px">${sxF('Nota','<input id="kdN" placeholder="Obrigatória: por que sem o código" autocomplete="off">')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdGo" disabled>Check-out</button></div></form>`,'sm');
  let who='';const go=d.querySelector('#kdGo'),nt=d.querySelector('#kdN'),chk=()=>{go.disabled=!(who&&nt.value.trim());};
- d.querySelectorAll('.kd-g').forEach(b=>b.onclick=()=>{who=b.dataset.g;d.querySelectorAll('.kd-g').forEach(x=>x.classList.toggle('on',x===b));go.textContent=`Entregar para ${who.split(' ')[0]}`;chk();});nt.oninput=chk;
- go.onclick=()=>{c.st='left';c.out='11:12';closeDlg();kdRe();toast(`${k.n.split(' ')[0]} entregue para ${who.split(' ')[0]}`,()=>{c.st='in';c.out='';kdRe();});};
+ d.querySelectorAll('.kd-g').forEach(b=>b.onclick=()=>{who=b.dataset.g;d.querySelectorAll('.kd-g').forEach(x=>x.classList.toggle('on',x===b));go.textContent=`Check-out com ${who.split(' ')[0]}`;chk();});nt.oninput=chk;
+ go.onclick=()=>{c.st='left';c.out='11:12';closeDlg();kdRe();toast(`Check-out de ${k.n.split(' ')[0]} feito com ${who.split(' ')[0]}`,()=>{c.st='in';c.out='';kdRe();});};
 }
 function kdPrinterDlg(){
  /* um QR por Print Agent: lê o QR ou escolhe na lista os que têm modelo para o Kids; lembrado neste navegador */
@@ -195,7 +195,7 @@ function kdPrinterDlg(){
  const d=openDlg(dlgHead('Print Agent das etiquetas','Leia o QR dele ou escolha na lista. Lembrado neste navegador.')
  +`<label class="sbox" style="margin-bottom:10px">${ic('qr',16)}<input id="kdPQr" placeholder="Aponte o leitor para o QR do Print Agent" autocomplete="off" aria-label="QR do Print Agent"></label>
  <div class="kz-list">${P.map(p=>`<button type="button" class="kz-row kd-pr ${S.kdPrinter===p.n?'on':''}" data-p="${esc(p.n)}">${ic('printer',18)}<span class="kz-tx2"><b>${esc(p.n)}</b><small>${p.models.map(paModel).join(', ')}</small></span>${paPill(p)}</button>`).join('')}</div>
- <div class="dfoot"><button type="button" class="btn sec" id="kdPNone">Sem Print Agent</button><button type="button" class="btn sec" data-a="closeDlg">Fechar</button></div>`,'sm');
+ <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn sec" id="kdPNone">Sem Print Agent</button></div>`,'sm');
  const set=v=>{S.kdPrinter=v;closeDlg();kdRe();toast(v?`As etiquetas vão para ${v}`:'Check-in sem etiqueta');};
  d.querySelectorAll('.kd-pr').forEach(b=>b.onclick=()=>set(b.dataset.p));d.querySelector('#kdPNone').onclick=()=>set('');
  d.querySelector('#kdPQr').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const v=e.target.value.trim().toUpperCase().slice(-6),p=P.find(x=>x.qr===v);if(!p){toast('QR não reconhecido');return;}set(p.n);};
@@ -272,7 +272,7 @@ Object.assign(A,{
  kdExtra:()=>kdExtraDlg(),
  kdAjustar:v=>{closePops();kdAjustarDlg(v);},
  /* encerrar conta só quem está na sala; quem aguarda expira ao encerrar (C2) */
- kdEncerrar:v=>{closePops();const s=kdSess(v),n=kdIn(s).length,w=kdWait(s);if(n){toast(`${kdSalaN(s)} ainda tem ${n} ${n===1?'criança':'crianças'} na sala: entregue todas antes de encerrar`);return;}
+ kdEncerrar:v=>{closePops();const s=kdSess(v),n=kdIn(s).length,w=kdWait(s);if(n){toast(`${kdSalaN(s)} ainda tem ${n} ${n===1?'criança':'crianças'} na sala: faça o check-out de todas antes de encerrar`);return;}
   const close=()=>{w.forEach(c=>c.st='expired');s.st='closed';kdRe();toast(`${kdSalaN(s)} encerrada`,()=>{w.forEach(c=>c.st='wait');s.st='open';kdRe();});};
   if(!w.length){close();return;}confirmDel({title:`Encerrar ${esc(kdSalaN(s))}?`,body:`${w.length} ${w.length===1?'criança ainda aguarda':'crianças ainda aguardam'} na porta. O check-in ${w.length===1?'dela':'delas'} expira ao encerrar.`,label:'Encerrar',onConfirm:close});},
  kdVol:()=>{S.kdVol=!S.kdVol;kdRe(true);toast(S.kdVol?'Vendo como voluntário escalado':'Vendo como coordenação');},

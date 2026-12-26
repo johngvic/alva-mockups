@@ -85,7 +85,7 @@ const BBA={
   openDlg(`${dlgHead(`Recusar o pedido de ${esc(p.bebe.split(' ')[0])}?`,'A família recebe o motivo por e-mail e no app.')}
    <label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="bbWm" rows="3" maxlength="200" placeholder="Ex.: data cheia; que tal no culto do dia 11?"></textarea><span class="err"></span></label>
    ${others.length?`<p class="hint" style="margin:8px 0 0">${ic('info',12,2)} Datas com vaga: ${others.map(d=>dBR(eById(d.ev).d)).join(', ')}. A família pode pedir de novo pelo app.</p>`:''}
-   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Voltar</button><button class="btn pri" data-a="bbDoNo" data-v="${v}">Recusar pedido</button></div>`,'sm');
+   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="bbDoNo" data-v="${v}">Recusar pedido</button></div>`,'sm');
   $('#bbWm').addEventListener('input',()=>$('#bbWm').closest('.fld').classList.remove('bad'));},
  bbDoNo:(v,bt)=>{const m=$('#bbWm').value.trim();if(!m){const f=$('#bbWm').closest('.fld');f.classList.add('bad');f.querySelector('.err').textContent='Informe o motivo';return;}
   const p=BBP.find(x=>x.id===v);bt.classList.add('busy');setTimeout(()=>{p.st='recusado';p.why=m;closeDlg();bbRe();toast(`Pedido de ${p.bebe.split(' ')[0]} recusado. A família foi avisada.`,()=>{p.st='aguardando';p.why='';bbRe();});},500);},
@@ -93,10 +93,10 @@ const BBA={
  bbDone:(v,bt)=>{const p=BBP.find(x=>x.id===v);busy(bt,600,'Realizada',()=>{p.st='realizada';setTimeout(()=>{closeDlg();bbRe();toast(`Apresentação de ${p.bebe.split(' ')[0]} registrada. A secretaria emite o certificado em Secretaria › Atos.`);},300);});},
  bbCert:v=>{const p=BBP.find(x=>x.id===v),d=bbDoc(p);
   if(!d){openDlg(`${dlgHead('Certificado de apresentação',esc(p.bebe))}<p class="fi-note">${ic('info',15)}<span>O certificado ainda não foi emitido. Quem emite é a <b>secretaria</b>, em Secretaria › Atos. Assim que for emitido, ele aparece aqui para consulta.</span></p>
-   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="bbGoSec">Abrir em Secretaria</button></div>`,'sm');return;}
+   <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="bbGoSec">Abrir em Secretaria</button></div>`,'sm');return;}
   openDlg(`${dlgHead('Certificado de apresentação',`${esc(p.bebe)} · nº ${d.num} · emitido em ${dBR(d.d)} pela secretaria`)}${bbCertHTML(p,d)}
   <p class="hint" style="margin:10px 0 0">${ic('info',12,2)} Consulta. A emissão e o envio à família são feitos em Secretaria.</p>
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="bbPdf" data-v="${p.id}">${ic('arrowDn',14,2)}Baixar PDF</button></div>`,'lg bb-cdlg');},
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="bbPdf" data-v="${p.id}">${ic('arrowDn',14,2)}Baixar PDF</button></div>`,'lg bb-cdlg');},
  bbGoSec:()=>{closeDlg();A.nav('sec-atos');},
  bbPdf:v=>{const p=BBP.find(x=>x.id===v);toast(`Baixando Certificado-${p.bebe.split(' ')[0]}.pdf`);},
  /* bbSend saiu: o envio do certificado é feito pela Secretaria (sxBbSend) */

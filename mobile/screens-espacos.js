@@ -115,7 +115,7 @@ Object.assign(A,{
  spcEdit:id=>spcForm('',id),
  spcCancel:id=>{const r=RSV.find(x=>x.id===id);
   sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Cancelar a reserva?</h3><p class="callout">${esc(spcSp(r.sp).n)} · ${agDay(r.date)} · ${r.from}–${r.to}. Não há como restaurar: para voltar, é preciso reservar de novo.</p></div>${field({id:'spWy',label:'Motivo',area:true,ph:'Ex.: reunião adiada',max:200})}<div class="otpmsg" id="spEr" role="alert" style="min-height:0"></div>
-   <div class="row g3"><button type="button" class="btn outline md grow" data-a="spcOpen" data-v="${id}|">Voltar</button><button type="button" class="btn danger md grow" id="spCy">Cancelar reserva</button></div></div>`,sh=>$('#spCy',sh).addEventListener('click',()=>{const why=cuVal(sh,'spWy');if(!why){$('#spEr',sh).textContent='Escreva o motivo para '+r.who.split(' ')[0]+' entender.';return;}r.st='ca';r.why=why;closeSheet().then(()=>{softRender();toast('info','Reserva cancelada',spcSp(r.sp).n);});}));}
+   <div class="row g3"><button type="button" class="btn outline md grow" data-a="spcOpen" data-v="${id}|">Cancelar</button><button type="button" class="btn danger md grow" id="spCy">Confirmar</button></div></div>`,sh=>$('#spCy',sh).addEventListener('click',()=>{const why=cuVal(sh,'spWy');if(!why){$('#spEr',sh).textContent='Escreva o motivo para '+r.who.split(' ')[0]+' entender.';return;}r.st='ca';r.why=why;closeSheet().then(()=>{softRender();toast('info','Reserva cancelada',spcSp(r.sp).n);});}));}
 });
 /* as seções */
 LSD.espacos={

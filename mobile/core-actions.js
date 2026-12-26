@@ -36,7 +36,7 @@ function reasonSheet(o){
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${o.title}</h3><p class="callout">${o.callout}</p></div>
   ${field({id:'rsMsg',label:'Motivo',area:true,ph:o.ph,max:200})}
   <div class="otpmsg" id="rsErr" role="alert" style="min-height:0"></div>
-  <div class="stack g3"><button type="button" class="btn primary block" id="rsGo">${o.btn}</button><button type="button" class="tlink" data-a="closeSheet">Voltar</button></div></div>`,sh=>{
+  <div class="stack g3"><button type="button" class="btn ${/^(Cancelar|Desistir)/.test(o.btn)?'dangerfill':'primary'} block" id="rsGo">${/^(Cancelar|Desistir)/.test(o.btn)?'Confirmar':o.btn}</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>{
   $('#rsMsg',sh).addEventListener('input',()=>{$('#rsErr',sh).textContent='';});
   $('#rsGo',sh).addEventListener('click',async e=>{const why=(($('#rsMsg',sh)||{}).value||'').trim();if(!why){$('#rsErr',sh).textContent='Escreva o motivo para '+o.who+' entender.';return;}
    await busy(e.currentTarget,o.ms||700,null,o.done);await o.run(why);});
@@ -77,7 +77,7 @@ const isNewAcct=e=>!!S.newAcct&&String(e||'').trim().toLowerCase()===S.newAcct.e
 const termsDue=()=>!!S.termsPending&&isNewAcct(S.email);
 const A={
  identityDocuments:()=>sheet(`<div class="stack g4"><h3 class="t2">Termos e privacidade</h3>${mobileTermsList(false)}<button class="btn primary block" data-a="closeSheet">Fechar</button></div>`),
- privacyPolicy:()=>sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">Política de privacidade</h3><p class="foot">Leitura aberta a todos. Não precisa entrar nem aceitar.</p></div>${orgSheet(PRIV_POL,PRIV_POL.V[0])}<button class="btn primary block" data-a="closeSheet">Voltar</button></div>`),
+ privacyPolicy:()=>sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">Política de privacidade</h3><p class="foot">Leitura aberta a todos. Não precisa entrar nem aceitar.</p></div>${orgSheet(PRIV_POL,PRIV_POL.V[0])}<button class="btn primary block" data-a="closeSheet">Fechar</button></div>`),
  identityTerm:(v,el)=>{el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');const b=$('#identityCreate')||$('#identityAccept');if(b)b.disabled=!mobileTermsAccepted();const msg=$('#identityRefusal');if(msg&&mobileTermsAccepted())msg.hidden=true;},
  identityRefuse:()=>reasonSheet({title:'Recusar os obrigatórios?',callout:'Sem aceitar, o acesso permanece bloqueado. O motivo fica registrado com a recusa.',ph:'Ex.: quero ler com calma antes de aceitar',btn:'Recusar',who:'a igreja',done:'Recusado',run:async why=>{await closeSheet();$$('#sTerms [data-required="true"]').forEach(b=>b.setAttribute('aria-checked','false'));$('#identityAccept').disabled=true;$('#identityRefusal').hidden=false;}}),
  identityAccept:()=>{if(!mobileTermsAccepted())return;S.termsPending=false;ensureChurch();go(orgPending()?'orgTerm':'home');toast('success','Termos aceitos','Demonstração');},
@@ -128,7 +128,7 @@ const A={
    <div class="lim-step"><button type="button" class="lim-sb" id="lpM" aria-label="Menos">${ic('minus',20,2.4)}</button><div class="stack" style="align-items:center;gap:4px"><b id="lpV">${v}</b><span class="it-sub">por mês</span></div><button type="button" class="lim-sb" id="lpP" aria-label="Mais">${ic('plus',20,2.4)}</button></div>
    <p class="callout" id="lpH" style="text-align:center;margin-top:-8px"></p>
    <div class="lim-note soft" id="lpW" hidden>${ic('info',16,2.2)}<div><b>Você já tem ${u.tot} escalas em outubro</b><span>Elas continuam. A preferência vale para os próximos convites.</span></div></div>
-   <div class="stack g3"><button type="button" class="btn primary block" id="lpGo">Salvar preferência</button>${S.lim.pref?'<button type="button" class="tlink" id="lpClr">Remover preferência</button>':'<button type="button" class="tlink" data-a="closeSheet">Agora não</button>'}</div></div>`,sh=>{
+   <div class="stack g3"><button type="button" class="btn primary block" id="lpGo">Salvar preferência</button>${S.lim.pref?'<button type="button" class="tlink" id="lpClr">Remover preferência</button>':'<button type="button" class="tlink" data-a="closeSheet">Cancelar</button>'}</div></div>`,sh=>{
    paint(sh);$('#lpM',sh).addEventListener('click',()=>{if(v>1){v--;paint(sh);}});$('#lpP',sh).addEventListener('click',()=>{if(v<S.lim.church){v++;paint(sh);}else toast('info','Esse é o limite da igreja','Para servir mais vezes, fale com o líder do seu ministério.');});
    $('#lpGo',sh).addEventListener('click',async e=>{await busy(e.currentTarget,600,null,'Salvo');S.lim.pref=v;await closeSheet();$('#agBody').innerHTML=agendaTab();toast('success','Preferência salva','Até '+v+(v===1?' vez':' vezes')+' por mês. Os líderes veem isso ao te escalar.');});
    const c=$('#lpClr',sh);if(c)c.addEventListener('click',async()=>{S.lim.pref=null;await closeSheet();$('#agBody').innerHTML=agendaTab();toast('info','Preferência removida','Vale só o limite da igreja: '+S.lim.church+' por mês.');});});},
@@ -233,6 +233,6 @@ function loteRun(o){
  if(!rec.length&&!fal.length){o.fim(ok.length);return;}
  LOTE={...o,items:fal,again:true};
  const row=(x,r)=>`<div class="vr"><span class="grow stack" style="gap:2px"><span class="vn">${esc(o.nome(x))}</span><span class="vs">${r?'Recusado: mudou enquanto você via. Não reenviar.':'Falhou agora. Tente de novo.'}</span></span></div>`;
- sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${o.titulo}</h3><p class="callout">${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso</p></div><div class="vl">${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}</div><button type="button" class="btn primary md block" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button><button type="button" class="btn outline md block" data-a="closeSheet">Fechar</button></div>`);
+ sheet(`<div class="stack g4"><div class="stack g2"><h3 class="t2">${o.titulo}</h3><p class="callout">${ok.length} com sucesso · ${rec.length+fal.length} sem sucesso</p></div><div class="vl">${rec.map(x=>row(x,1)).join('')}${fal.map(x=>row(x)).join('')}</div><button type="button" class="btn primary md block" data-a="loteDeNovo">Tentar de novo o que falhou (${fal.length})</button><button type="button" class="btn outline md block" data-a="closeSheet">Cancelar</button></div>`);
 }
 A.loteDeNovo=()=>{const o=LOTE;LOTE=null;if(o)closeSheet().then(()=>loteRun(o));};
