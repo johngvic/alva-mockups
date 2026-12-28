@@ -259,7 +259,7 @@ function mnTeamForm(i,mid){const m=mnById(mid||S.mini),ppl=mnPpl(m),t=i!=null?m.
  const f=$('#tF');f.addEventListener('click',e=>{const p=e.target.closest('[data-p]'),r=e.target.closest('[data-rm]');if(p){const n=p.dataset.p;sel.has(n)?sel.delete(n):sel.add(n);paint();}if(r){sel.delete(r.dataset.rm);paint();}});
  $('#mtfQ').addEventListener('input',e=>{q=e.target.value;paint();});paint();setTimeout(()=>f.elements.n.focus(),60);
  f.addEventListener('submit',e=>{e.preventDefault();const n=f.elements.n.value.trim(),bad=(msg)=>{const fl=f.elements.n.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent=msg;f.elements.n.focus();};
-  if(!n)return bad('Dê um nome ao time');const dup=m.teams.find(x=>x!==t&&norm(x.n)===norm(n));if(dup)return bad(dup.closed?'Há um time encerrado com esse nome. Reabra-o ou use outro nome':'Já existe um time com esse nome');if(!sel.size){const s2=$('#mtfSel');s2.classList.remove('shk');void s2.offsetWidth;s2.classList.add('shk');toast('Coloque pelo menos uma pessoa no time');return;}
+  if(!n)return bad('Dê um nome ao time');const dup=m.teams.find(x=>x!==t&&!x.closed&&norm(x.n)===norm(n));if(dup)return bad('Já existe um time com esse nome');if(!sel.size){const s2=$('#mtfSel');s2.classList.remove('shk');void s2.offsetWidth;s2.classList.add('shk');toast('Coloque pelo menos uma pessoa no time');return;}
   const arr=ppl.filter(p=>sel.has(p.n)).map(p=>p.n),list=[lead,...arr.filter(x=>x!==lead)];$('#mtfOk').classList.add('busy');
   setTimeout(()=>{if(t)Object.assign(t,{n,lead,ppl:list,m:list.length});else m.teams.push({n,lead,ppl:list,m:list.length});closeDlg();render();toast(t?`Time ${n} atualizado`:`Time ${n} criado com ${list.length} ${list.length===1?'pessoa':'pessoas'}`);},450);});}
 function mnPplForm(){const m=mnById(S.mini),inM=new Set(mnPpl(m).map(p=>p.n)),cand=MN_POOL.filter(n=>!inM.has(n));let sel=new Set(),q='';
@@ -296,7 +296,7 @@ Object.assign(A,{mnTeamView:(v,b,e)=>{if(e&&e.target.closest('[data-a=mnTeamMenu
  mnTv:v=>{S.mntv=v;const y=window.scrollY;render();window.scrollTo(0,y);},
  mnTeamOff:v=>{closePops();const r=mnRef(v),m=r.m,t=m.teams[r.i],es=mnTeamEsc(m,t),rooms=m.n==='Kids'?SALAS.filter(s=>s.team===t):[];
   confirmDel({title:`Encerrar o time ${esc(t.n)}?`,body:`Ele deixa de aparecer para escolher em escalas e responsabilidades. As pessoas continuam no Ministério de ${esc(m.n)} e você pode reabrir quando quiser.${es.length?' As escalas futuras que já usam este time continuam como estão.':''}${rooms.length?` ${esc(rooms.map(s=>s.n).join(', '))} fica${rooms.length>1?'m':''} sem time enquanto ele estiver encerrado.`:''}`,label:'Encerrar time',onConfirm:()=>{t.closed=true;render();toast(`Time ${t.n} encerrado`,()=>{t.closed=false;render();});}});},
- mnTeamOn:v=>{closePops();const r=mnRef(v),t=r.m.teams[r.i];t.closed=false;closeDlg();render();toast(`Time ${t.n} reaberto`);},
+ mnTeamOn:v=>{closePops();const r=mnRef(v),t=r.m.teams[r.i];if(r.m.teams.some(x=>x!==t&&!x.closed&&norm(x.n)===norm(t.n))){toast('Já existe um time aberto com esse nome');return;}t.closed=false;closeDlg();render();toast(`Time ${t.n} reaberto`);},
  mnGoMember:v=>{closeDlg();S.active='membros';S.member=v;S.tab='min';S.mini=null;render();window.scrollTo({top:0});},
  mnGoEsc:v=>{closeDlg();S.active='escalas';S.esc=v;S.estab='datas';S.mini=null;render();window.scrollTo({top:0});},
  mnGoMin:v=>{S.active='ministerios';S.mini=v;S.mtab='times';S.member=null;render();window.scrollTo({top:0});}});
@@ -350,14 +350,14 @@ function mrForm(i){const m=mnById(S.mini);mnNorm(m);const r=i!=null?m.resp[i]:nu
   <label class="fld"><span class="fl">Responsável</span><span class="selw"><select name="owner">${m.ppl.map(p=>`<option ${p.n===v.owner?'selected':''}>${esc(p.n)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="hint">Quem responde por ela.</span></label>
   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit">${r?'Salvar':'Adicionar'}</button></div></form>`);
  const f=$('#mrF');f.querySelectorAll('[data-fq]').forEach(b=>b.onclick=()=>{freq=b.dataset.fq;f.querySelectorAll('[data-fq]').forEach(x=>x.classList.toggle('on',x===b));});
- f.elements.team.onchange=e=>{const t=m.teams.find(x=>x.n===e.target.value);if(t)f.elements.owner.value=t.lead;};
+ f.elements.team.onchange=e=>{const t=m.teams.find(x=>!x.closed&&x.n===e.target.value);if(t)f.elements.owner.value=t.lead;};
  setTimeout(()=>f.elements.t.focus(),60);
  f.onsubmit=e=>{e.preventDefault();const t=f.elements.t.value.trim();if(!t){const fl=f.elements.t.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent='Diga qual é a responsabilidade';return;}
   const d={t,desc:f.elements.desc.value.trim(),freq,team:f.elements.team.value,owner:f.elements.owner.value};if(r)Object.assign(r,d);else m.resp.push({id:'rs'+(++_rsid),...d});closeDlg();render();toast(r?'Responsabilidade atualizada':'Responsabilidade adicionada');};}
 function mrView(i){const m=mnById(S.mini);mnNorm(m);const r=m.resp[i],f=mrFreq(r.freq),own=m.ppl.find(p=>p.n===r.owner);
  openDlg(`<div class="mtv-h"><span class="mtv-i">${ic('clipboard',18)}</span><div class="dkt"><h2>${esc(r.t)}</h2><span>Responsabilidade do Ministério de ${esc(m.n)}</span></div><button class="ibtn" data-a="closeDlg" aria-label="Fechar">${ic('x',16)}</button></div>
   ${r.desc?`<p class="mr-desc">${esc(r.desc)}</p>`:'<p class="mr-desc soft">Sem descrição.</p>'}
-  <div class="mr-kv"><div><small>Frequência</small><b>${ic(f[2],14,2)}${f[1]}</b></div><div><small>Time</small><b>${r.team?`<button class="lnk" data-a="mnTeamView" data-v="${m.id}|${m.teams.findIndex(t=>t.n===r.team)}">${esc(r.team)}</button>`:'Ministério inteiro'}</b></div></div>
+  <div class="mr-kv"><div><small>Frequência</small><b>${ic(f[2],14,2)}${f[1]}</b></div><div><small>Time</small><b>${r.team?`<button class="lnk" data-a="mnTeamView" data-v="${m.id}|${(i=>i<0?m.teams.findIndex(t=>t.n===r.team):i)(m.teams.findIndex(t=>!t.closed&&t.n===r.team))}">${esc(r.team)}</button>`:'Ministério inteiro'}</b></div></div>
   <div class="mtv-lead" style="margin-top:12px">${mnAv(r.owner||m.lead)}<span class="dkt"><small>Responsável</small><b>${esc(r.owner||m.lead)}</b><span>${esc(own?own.role:'')}</span></span></div>
   <div class="dfoot"><button class="btn sec dang-t" data-a="mrDel" data-v="${i}" style="margin-right:auto">${ic('x',14)}Excluir</button><button class="btn sec" data-a="closeDlg">Fechar</button><button class="btn pri" data-a="mrEdit" data-v="${i}">${ic('pen',14)}Editar</button></div>`,'mtv');}
 /* conteúdo */
