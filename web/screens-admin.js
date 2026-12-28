@@ -287,7 +287,7 @@ function funcRows(){ensSeed();
  return [...CASAS.flatMap(c=>c.leaders.map(n=>R(n,'Líder de casa',c.n,()=>{c.leaders=c.leaders.filter(x=>x!==n);},semNinguem(c.leaders,'A casa')))),
   ...REDES.map(r=>R(r.sup,'Supervisor de rede de casas',r.n,()=>{r.sup='';},' A rede fica sem supervisor até você escolher outro.')),
   ...MINIS.filter(m=>m.active).flatMap(m=>[...mnLeaders(m).map(n=>R(n,'Líder de ministério','Ministério de '+m.n,tirarLider(m,n),(modsDe(m).length?` Deixa também de ser Admin de ${modsDe(m).join(' e ')}.`:'')+semNinguem(mnLeaders(m),'O ministério'))),
-   ...m.teams.map(t=>R(t.lead,'Líder de time',t.n+' · Ministério de '+m.n,()=>{t.lead='';},' O time fica sem líder até você escolher outro.'))]),
+   ...mnOpenTeams(m).map(t=>R(t.lead,'Líder de time',t.n+' · Ministério de '+m.n,()=>{t.lead='';},' O time fica sem líder até você escolher outro.'))]),
   ...S.ens.turmas.flatMap(t=>{const enc=S.ens.enc.filter(e=>e.turma===t.id);return [...new Set(enc.flatMap(e=>e.profs||[]))].filter(n=>!off.has(t.id+'|'+n)||enc.some(e=>fnFut(e.d)&&(e.profs||[]).includes(n)))
    .map(n=>R(n,'Professor',t.n,()=>{off.add(t.id+'|'+n);enc.filter(e=>fnFut(e.d)).forEach(e=>e.profs=(e.profs||[]).filter(x=>x!==n));},' Sai dos próximos encontros; os que já aconteceram continuam como estão.'));}),
   ...DISC.filter(p=>!p.gone).map(p=>[p,DISC.filter(c=>c.parent===p.id&&!c.gone).length]).filter(x=>x[1]).map(([p,q])=>R(p.n,'Discipulador',q===1?'1 discípulo':q+' discípulos',()=>{DISC.filter(c=>c.parent===p.id).forEach(c=>c.parent=p.parent);},' Os discípulos passam a ser acompanhados por quem está acima.')),

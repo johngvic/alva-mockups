@@ -1,10 +1,10 @@
 /* ================= Pessoas › Integração ================= */
 /* generic destructive confirmation */
-function confirmDel({title,body,label='Excluir',typed,why,onConfirm}){
+function confirmDel({title,body,label='Excluir',typed,why,back,onConfirm}){
  openDlg(`<div class="cdel"><span class="cdi">${ic('alert',20,2)}</span>${dlgHead(title,body)}</div>
   ${typed?`<label class="fld"><span class="fl">Para confirmar, digite <b>${esc(typed)}</b></span><input id="cdq" autocomplete="off"><span class="err"></span></label>`:''}
   ${why?`<label class="fld"><span class="fl">Motivo</span><textarea class="ta" id="cdw" rows="3" maxlength="200" placeholder="${esc(why===true?'Escreva o motivo':why)}"></textarea><span class="hint"><span id="cdwN">0</span>/200</span></label>`:''}
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn dang" id="cdok" ${typed||why?'disabled':''}>${/^(Cancelar|Desistir)/.test(label)?'Confirmar':label}</button></div>`,'sm del');
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">${back||'Cancelar'}</button><button class="btn dang" id="cdok" ${typed||why?'disabled':''}>${!back&&/^(Cancelar|Desistir)/.test(label)?'Confirmar':label}</button></div>`,'sm del');
  const ok=$('#cdok');
  const chk=()=>{ok.disabled=!!(typed&&norm($('#cdq').value.trim())!==norm(typed))||!!(why&&!$('#cdw').value.trim());};/* com texto de confirmação e motivo juntos, o botão só libera quando os dois estão preenchidos */
  if(typed)$('#cdq').addEventListener('input',chk);

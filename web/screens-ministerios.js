@@ -32,7 +32,8 @@ const CTYPE_IC={Curso:'award',Pregação:'play',Música:'music',Material:'book',
 Object.assign(S,{mini:null,mtab:'det',mnq:'',mnf:'ativos',mnedit:null});
 const mnById=id=>MINIS.find(m=>m.id===id);
 const mTile=(m,s=36)=>`<span class="htile" style="--s:${s}px;background:var(--tone-${m.tone});color:var(--tone-${m.tone}-ink)">${ic(m.icon,Math.round(s*.47),1.9)}</span>`;
-const tCount=m=>m.teams.length||m.teamsN;
+const mnOpenTeams=m=>m.teams.filter(t=>!t.closed);
+const tCount=m=>m.teams.length?mnOpenTeams(m).length:m.teamsN;
 function minisList(){
  const act=MINIS.filter(m=>m.active),mem=act.reduce((a,m)=>a+m.mem,0),teams=act.reduce((a,m)=>a+tCount(m),0),max=Math.max(...MINIS.map(m=>m.mem));
  return `<header class="ph rise"><div><p class="eb">Comunidade</p><h1>Ministérios</h1><p class="lede">${act.length} ministérios ativos</p></div>
@@ -67,7 +68,7 @@ function miniDetail(){
  <header class="card prof rise" style="--d:1">
   <div class="pid">${mTile(m,64)}<div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>Ministério de ${esc(m.n)}</h1>${m.active?'<span class="stp" style="--c:var(--st-int);--b:var(--st-int-bg)"><i></i>Ativo</span>':'<span class="stp" style="--c:var(--ink-muted);--b:var(--surface-2)"><i></i>Inativo</span>'}</div><p>${mnLeadTxt(m)} · ${mnPpl(m).length} membros · ${tCount(m)} ${tCount(m)===1?'time':'times'}</p></div></div>
   <div class="pact">${msgBtn('mini|'+m.n+'|'+mnPpl(m).length)}<div style="position:relative"><button class="ibtn" data-a="mnMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="mnPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="mnToggle">${ic(m.active?'pause':'check',17)}${m.active?'Inativar ministério':'Reativar ministério'}</button>${m.mem||m.teams.length?'':`<hr><button class="pi danger" data-a="mnDel">${ic('x',17)}Excluir ministério</button>`}</div></div></div>
-  <div class="ptabs" role="tablist">${[['det','Detalhes'],['mem','Membros',mnPpl(m).length],['times','Times',m.teams.length],['resp','Responsabilidades',m.resp.length],['cont','Conteúdo',m.content.length],['esc','Escalas',esCntMin(m)],['enc','Encontros',mnEncCnt(m)],['quad','Quadros',nxBdCount('min',m.id)],['cx','Caixas',cxCount('min',m.id)],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.mtab===t[0]?'on':''}" data-a="mnTab" data-v="${t[0]}">${t[1]}${t[2]?`<small>${t[2]}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
+  <div class="ptabs" role="tablist">${[['det','Detalhes'],['mem','Membros',mnPpl(m).length],['times','Times',mnOpenTeams(m).length],['resp','Responsabilidades',m.resp.length],['cont','Conteúdo',m.content.length],['esc','Escalas',esCntMin(m)],['enc','Encontros',mnEncCnt(m)],['quad','Quadros',nxBdCount('min',m.id)],['cx','Caixas',cxCount('min',m.id)],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.mtab===t[0]?'on':''}" data-a="mnTab" data-v="${t[0]}">${t[1]}${t[2]?`<small>${t[2]}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
  </header>
  <div id="mntb" class="rise" style="--d:2">${mnTabBody(m)}</div>`;
 }
@@ -191,7 +192,7 @@ function afcMin(m){
   blocks:[
    {tone:'cancel',t:'Eventos e cultos futuros cancelados',txt:'Salas liberadas, inscrições canceladas e inscritos avisados',n:fut.length,items:fut.map(afcEvItem)},
    {tone:'cancel',t:'Reuniões e escalas futuras canceladas',txt:'Quem estava convidado ou escalado é avisado',n:meets.length+esc_.length,items:[...meets.map(x=>({t:x.topic||'Reunião do ministério',s:dBR(x.d)+' · '+x.start,go:()=>{A.nav('ministerios');A.mnOpen(m.id);S.mtab='enc';}})),...esc_.map(x=>({t:x.n,s:'Escala',go:()=>{A.nav('ministerios');A.mnOpen(m.id);S.mtab='esc';}}))]},
-   {tone:'off',t:'Times e vínculos encerrados',txt:'Os vínculos com conteúdo também saem',n:m.teams.length,items:[...m.teams.map(t=>({t:t.n,s:'Líder: '+t.lead,v:afcPl(+t.m||0,'pessoa','pessoas')}))],note:`${m.mem} participantes deixam o ministério.`},
+   {tone:'off',t:'Times e vínculos encerrados',txt:'Os vínculos com conteúdo também saem',n:mnOpenTeams(m).length,items:[...mnOpenTeams(m).map(t=>({t:t.n,s:'Líder: '+t.lead,v:afcPl(+t.m||0,'pessoa','pessoas')}))],note:`${m.mem} participantes deixam o ministério.`},
    {tone:'off',t:'Responsabilidades ficam sem dono e sem time',txt:'O texto de cada uma continua',n:m.resp.length},
    {tone:'access',t:'Perde acesso',txt:(leaders.length?leaders.join(' e ')+' deixa'+(leaders.length>1?'m':'')+' de liderar; ':'')+'os acessos por área do ministério são retirados',n:leaders.length||''},
    {tone:'keep',t:'Continua',txt:'Os membros seguem na igreja',n:'',items:[{t:'Histórico de presença, reuniões e escalas passadas'},{t:'Conteúdo da biblioteca, inclusive o restrito'},...(boards?[{t:'Quadros',s:'Ficam somente para leitura',v:String(boards)}]:[])]}],

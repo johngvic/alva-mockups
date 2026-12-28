@@ -360,8 +360,10 @@ const ensTeams=()=>{const m=ensMin();mnPpl(m);m.teams.forEach((t,k)=>t.ppl.forEa
      membro da escala e o Planejamento o lê de lá (ensConv). Quem entra como professor recomeça como "aguardando". */
 const ensEvId=e=>'evE'+e.id;
 const ensHoraEv=h=>{const [a,b]=String(h||'19:30').split(':');return (+a)+'h'+(b&&b!=='00'?b:'');};
-const ensProfOpts=e=>{const l=((ensTeams()[0]||{}).ppl||[]).slice();((e&&e.profs)||[]).forEach(p=>{if(!l.includes(p))l.unshift(p);});MEMBERS.forEach(m=>{if(sxSitOf(m)==='ativo'&&!l.includes(m.n))l.push(m.n);});return l;};
-const ensApoios=()=>((ensTeams()[1]||{}).ppl||[]);
+/* time encerrado não entra em escala */
+const ensTime=i=>{const t=ensTeams()[i];return t&&!t.closed?t:{};};
+const ensProfOpts=e=>{const l=(ensTime(0).ppl||[]).slice();((e&&e.profs)||[]).forEach(p=>{if(!l.includes(p))l.unshift(p);});MEMBERS.forEach(m=>{if(sxSitOf(m)==='ativo'&&!l.includes(m.n))l.push(m.n);});return l;};
+const ensApoios=()=>(ensTime(1).ppl||[]);
 const ensRecente=d=>d>=ensAddD(NOWD,-14);
 function ensSyncAgenda(){
  const L=S.ens.enc.filter(e=>e.d&&e.st!=='resolver'),ids=new Set(L.map(ensEvId));
@@ -373,7 +375,7 @@ function ensSyncAgenda(){
   if(ev)Object.assign(ev,f);else EVTS.push(EV(Object.assign({id:ensEvId(e),kind:'evento',type:ENS_TIPO},f)));});
 }
 function ensSyncEsc(){
- const T=ensTeams(),tp=T[0]?T[0].n:'',ta=T[1]?T[1].n:'',ap=ensApoios(),L=S.ens.enc.filter(e=>e.d&&e.st!=='resolver'&&ensRecente(e.d)&&(e.mod==='online'||(e.profs||[]).length)).sort(ensCmp);
+ const tp=ensTime(0).n||'',ta=ensTime(1).n||'',ap=ensApoios(),L=S.ens.enc.filter(e=>e.d&&e.st!=='resolver'&&ensRecente(e.d)&&(e.mod==='online'||(e.profs||[]).length)).sort(ensCmp);
  let x=ESCALAS.find(z=>z.id==='esEns1');
  if(!L.length){if(x)ESCALAS.splice(ESCALAS.indexOf(x),1);return;}
  if(!x){x={id:'esEns1',n:'Escala Ensino — encontros planejados',min:'Ensino',desc:'Gerada pelo Planejamento: os professores de cada encontro e, nos online, o apoio técnico da transmissão.',st:'aguardando',dates:[]};ESCALAS.push(x);}
@@ -1056,7 +1058,7 @@ function ensPlanejar(id,pre,opt){
  const f=$('#ensPF');let mod=v.mod;
  if(dm)$('#ensAS').addEventListener('change',x=>ensPlanejar(null,f.elements.d.value||pre,{tid:t.id,aula:x.target.value,profs:profs.slice(),hora:f.elements.hora.value,mod}));
  const paint=()=>{$('#ensPS').innerHTML=profs.length?profs.map(n=>`<span class="mtf-chip">${mnAv(n)}${esc(n.split(' ').slice(0,2).join(' '))}<button type="button" data-rm="${esc(n)}" aria-label="Tirar ${esc(n)}">${ic('x',11,2.4)}</button></span>`).join(''):`<div class="mtf-empty">${ic('users',18)}<span>Escolha um ou mais professores ou palestrantes abaixo.</span></div>`;
-  $('#ensPP').innerHTML=pf.map(n=>`<button type="button" class="mtf-p ${profs.includes(n)?'on':''}" data-p="${esc(n)}">${mnAv(n)}<span class="dkt"><b>${esc(n)}</b><span>${profs.includes(n)?'Dá esta aula':((ensTeams()[0]||{}).ppl||[]).includes(n)?'Time de Professores':'Membro'}</span></span><i class="mtf-ck">${ic('check',12,2.6)}</i></button>`).join('');};
+  $('#ensPP').innerHTML=pf.map(n=>`<button type="button" class="mtf-p ${profs.includes(n)?'on':''}" data-p="${esc(n)}">${mnAv(n)}<span class="dkt"><b>${esc(n)}</b><span>${profs.includes(n)?'Dá esta aula':(ensTime(0).ppl||[]).includes(n)?'Time de Professores':'Membro'}</span></span><i class="mtf-ck">${ic('check',12,2.6)}</i></button>`).join('');};
  paint();
  f.addEventListener('click',x=>{const r=x.target.closest('[data-rm]'),p=x.target.closest('[data-p]');if(!r&&!p)return;if(r)profs=profs.filter(z=>z!==r.dataset.rm);else profs=profs.includes(p.dataset.p)?profs.filter(z=>z!==p.dataset.p):[...profs,p.dataset.p];$('#ensPFld').classList.remove('bad');paint();});
  f.addEventListener('input',x=>x.target.closest('.fld')?.classList.remove('bad'));
@@ -1135,7 +1137,7 @@ Object.assign(A,{
 
 /* ---------- Times e Escalas: os do Ministério de Ensino ---------- */
 function ensTimes(){
- const m=ensMin(),T=ensTeams(),pes=new Set(T.flatMap(t=>t.ppl)).size,empty=T.filter(t=>!t.ppl.length).length;
+ const m=ensMin(),T=ensTeams().filter(t=>!t.closed),pes=new Set(T.flatMap(t=>t.ppl)).size,empty=T.filter(t=>!t.ppl.length).length;
  return `${sxHead('Ensino','Times','Os times do Ministério de Ensino',`<button class="btn sec" data-a="ensGoMin" data-v="times">${ic('users',15)}Abrir no ministério</button>`)}
  <section class="card kpis4 k3 rise" style="--d:1">
   <div class="k4"><span class="kl">Times</span><span class="kv">${T.length}</span><span class="kd">professores e apoio técnico</span></div>

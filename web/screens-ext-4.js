@@ -4,7 +4,7 @@ const ME_NAME='Rafael Pereira';
  let b=fb('Melhorias do domingo');if(b)bdAddTask(b,0,'Aprovar o roteiro de boas-vindas aos visitantes',{min:mi('Recepção'),who:ME_NAME,due:'2026-09-28',desc:'A Recepção mandou a proposta com o novo trajeto até a sala de café.'});
  b=fb('Repertório de outubro');if(b)bdAddTask(b,1,'Aprovar o repertório final do mês',{min:b.ownerId,who:ME_NAME,due:'2026-10-02'});
  b=fb('Preparação do congresso');if(b){bdAddTask(b,0,'Fechar o orçamento com o Financeiro',{min:mi('Eventos'),who:ME_NAME,due:'2026-10-12'});bdAddTask(b,2,'Aprovar a data com o conselho',{min:mi('Eventos'),who:ME_NAME});}})();
-const myTasks=()=>{const td=TODAY.toISOString().slice(0,10),out=[];BOARDS.filter(b=>b.status!=='encerrado').forEach(b=>b.tasks.forEach(t=>{if(t.who===ME_NAME&&!bdDone(b,t))out.push({b,t,late:!!t.due&&t.due<td});}));
+const myTasks=()=>{const td=TODAY.toISOString().slice(0,10),out=[];BOARDS.filter(b=>b.status!=='encerrado').forEach(b=>b.tasks.forEach(t=>{if(t.who===ME_NAME&&!t.canceled&&!bdDone(b,t))out.push({b,t,late:!!t.due&&t.due<td});}));
  return out.sort((x,y)=>(y.late-x.late)||((x.t.due||'9')>(y.t.due||'9')?1:-1));};
 const myDue=t=>{if(!t.due)return '';const d=Math.round((new Date(t.due+'T12:00')-new Date(TODAY.toISOString().slice(0,10)+'T12:00'))/864e5);
  return d<0?['is-late','atrasada · '+fmtD(t.due)]:d===0?['is-soon','vence hoje']:d===1?['is-soon','vence amanhã']:d<=3?['is-soon','em '+d+' dias']:['',fmtD(t.due)];};
@@ -27,7 +27,7 @@ function myTasksAct(){const all=myTasks(),u=myUrgent(),late=u.filter(x=>x.late).
 function tkAllDlg(){const all=myTasks(),lim=new Date(TODAY.getTime()+MYT_DAYS*864e5).toISOString().slice(0,10);
  const G=[['Atrasadas',all.filter(x=>x.late)],['Nos próximos '+MYT_DAYS+' dias',all.filter(x=>!x.late&&x.t.due&&x.t.due<=lim)],['Depois',all.filter(x=>x.t.due&&x.t.due>lim)],['Sem prazo',all.filter(x=>!x.t.due)]].filter(g=>g[1].length);
  openDlg(dlgHead('Suas tarefas',all.length+(all.length===1?' tarefa atribuída a você nos quadros':' tarefas atribuídas a você nos quadros'))+`<div class="tkd">${G.map(([h,l])=>`<p class="eh">${h}<small>${l.length}</small></p><div class="tkd-l">${l.map(x=>myRow(x,'mytk-r')).join('')}</div>`).join('')||'<p class="who">Nenhuma tarefa sua em aberto.</p>'}</div><div class="dfoot"><button class="btn sec" data-a="closeDlg">Fechar</button></div>`,'lg');}
-Object.assign(A,{tkAll:()=>tkAllDlg(),myTask:v=>{closeDlg();const [bid,tid]=v.split('|'),b=BOARDS.find(x=>x.id===bid),t=b&&b.tasks.find(x=>x.id===tid);if(!t)return;
+Object.assign(A,{tkAll:()=>tkAllDlg(),myTask:v=>{closeDlg();const [bid,tid]=v.split('|'),b=BOARDS.find(x=>x.id===bid),t=b&&b.tasks.find(x=>x.id===tid);if(!t||t.canceled)return;
  if(b.ownerType==='min'){S.active='ministerios';S.mini=b.ownerId;S.mtab='quad';}else{const e=eById(b.ownerId);S.active=e&&e.kind==='culto'?'cultos':'eventos';S.evt=b.ownerId;S.etab='quad';}
  S.bd=b.id;render();window.scrollTo(0,0);setTimeout(()=>bdTaskDlg(b.id,t.col,t.id),80);}});
 

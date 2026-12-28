@@ -35,7 +35,7 @@ const kdInit=()=>{if(S.kd)return S.kd;let n=0;const id=p=>p+(++n);
   notes:i===0?[{id:id('kn'),t:'Só a mãe ou o pai retiram.',by:'Marina Costa',d:'2026-11-30'}]:[],inc:i===4?[{id:id('ki'),r:'Queda',t:'Caiu no parquinho, sem machucado. Mãe avisada na saída.',by:'Marina Costa',d:'2026-11-23'}]:[],
   hist:i===10?[]:['2026-12-07','2026-11-30','2026-11-23'].slice(0,1+i%3)}));
  const act=SALAS.filter(s=>s.active);
- const sess=act.map((s,i)=>({id:id('ks'),sala:s.id,turmas:[s.turma],cap:s.cap,team:s.team?s.team.n:'',st:'open'}));
+ const sess=act.map((s,i)=>({id:id('ks'),sala:s.id,turmas:[s.turma],cap:s.cap,team:kTeamOf(s)?s.team.n:'',st:'open'}));
  const sessOf=t=>sess.find(x=>x.turmas.includes(t));
  const st=['in','in','wait','in','in','wait','in','in','in','left','in'];
  const codes=['K7P2QX','M3RT8A','B9WQ2C','LN4D7E','TF2K9H','PZ8C1A','HD6V3M','QN5J2R','RX7B4T','CM2L8K','JW3F6N'];

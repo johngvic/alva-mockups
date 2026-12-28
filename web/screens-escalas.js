@@ -54,7 +54,7 @@ let msPill=(m,clickable,ref)=>`<${clickable?`button data-a="esMst" data-v="${ref
 const esMembers=x=>x.dates.flatMap(d=>d.blocks.flatMap(b=>b.members));
 const esSorted=x=>x.dates.slice().sort((a,b)=>(eById(a.ev)?.d||'')<(eById(b.ev)?.d||'')?-1:1);
 const dateState=d=>{const e=eById(d.ev);if(e&&past(e))return 'past';const ms=d.blocks.flatMap(b=>b.members);if(!ms.length)return 'empty';if(ms.some(m=>m.st==='recusado')||d.blocks.some(b=>!b.members.length))return 'acao';if(ms.some(m=>m.st!=='confirmado'))return 'wait';return 'ok';};
-function teamsFor(min){const mn=MINIS.find(m=>m.n===min);return (mn?mn.teams:[]).map((t,i)=>t.ppl?{n:t.n,m:t.ppl.slice()}:({n:t.n,m:MEMBERS.filter(x=>x.tit).slice(i*2,i*2+Math.min(3,t.m)).map(x=>x.n)}));}
+function teamsFor(min){const mn=MINIS.find(m=>m.n===min);return (mn?mnOpenTeams(mn):[]).map((t,i)=>t.ppl?{n:t.n,m:t.ppl.slice()}:({n:t.n,m:MEMBERS.filter(x=>x.tit).slice(i*2,i*2+Math.min(3,t.m)).map(x=>x.n)}));}
 
 /* A preencher: bloco de data de hoje em diante sem ninguém que não tenha recusado */
 const esNobody=b=>!b.members.some(m=>m.st!=='recusado');

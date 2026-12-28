@@ -11,9 +11,9 @@ const SALAS=[{id:'s1',esp:'s7',cap:15,turma:'t1',team:0,active:true,pres:8,mon:'
 kidsMin().teams=KT_SEED.map(t=>({n:t.n,lead:t.m[0],ppl:[...t.m],m:t.m.length}));
 SALAS.forEach(s=>{s.team=s.team===''?'':kidsMin().teams[s.team];});
 /* garante que quem está num time também é membro do ministério */
-const kTeams=()=>{const m=kidsMin();mnPpl(m);m.teams.forEach(t=>t.ppl.forEach(n=>{if(!m.ppl.some(p=>p.n===n))m.ppl.push({n,role:'Equipe',since:'2026'});}));return m.teams;};
+const kTeams=()=>{const m=kidsMin();mnPpl(m);m.teams.forEach(t=>t.ppl.forEach(n=>{if(!m.ppl.some(p=>p.n===n))m.ppl.push({n,role:'Equipe',since:'2026'});}));return mnOpenTeams(m);};
 const kTeamPick=v=>v===''?'':(kTeams()[+v]||'');
-const kTeamOf=s=>{const t=s.team;return t&&kidsMin().teams.includes(t)?t:null;};
+const kTeamOf=s=>{const t=s.team;return t&&!t.closed&&kidsMin().teams.includes(t)?t:null;};
 /* planejamento do trimestre: cada domingo de cada turma é definido à mão; uma série só ajuda a preencher os domingos vazios */
 const kISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* o planejamento acompanha os Cultos Kids: as datas são as dos eventos da Agenda do ministério Kids (o nome K_SUNDAYS ficou, mas são datas de culto) */
