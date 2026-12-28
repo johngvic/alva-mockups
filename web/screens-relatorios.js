@@ -453,6 +453,32 @@ rpDef('usuarios','Usuários e visitantes','Contas do painel e contas de visitant
   v.cols.splice(4,0,rpCol('or','Origem',r=>foodOrigin(r)));
   v.cols.splice(7,0,rpCol('cf','Conciliação',r=>concL(r)));
   v.fl.push({k:'or',l:'Origem',opts:()=>[['Balcão','Balcão'],['PDV','PDV'],['Totem','Totem'],['App','App']],ok:(r,x)=>foodOrigin(r)===x});});
+ /* PDV e totem (28/12/2026): por aparelho, horário e produto, fechamentos do caixa, pedidos não concluídos no totem e pesagens */
+ ['cafe','rest','shop','social'].forEach(k=>{
+  const sales=()=>FOOD_SALES.filter(s=>s.store===k&&s.dev),canal=s=>FQPDV.some(p=>p.id===s.dev)?'PDV':'Totem';
+  const sum=(rows,key,make,add)=>{const m=new Map();rows.forEach(r=>{const x=key(r);if(!m.has(x))m.set(x,make(r));add(m.get(x),r);});return [...m.values()];};
+  const mes={k:'mes',l:'Mês',def:()=>'2026-09',opts:()=>['04','05','06','07','08','09'].map(m=>['2026-'+m,monthName('2026-'+m)]),ok:(r,v)=>r.m===v};
+  const cn={k:'cn',l:'Canal',opts:()=>[['PDV','PDV'],['Totem','Totem']],ok:(r,v)=>r.c===v};
+  const colM=rpCol('m','Mês',r=>monthName(r.m),{raw:r=>r.m}),money=(key,l,f)=>rpCol(key,l,r=>foodMoney(f(r)),{n:1,raw:r=>f(r)/100});
+  const ok=(a,s)=>{if(s.status==='completed'){a.n++;a.v+=s.total;}else a.x++;};
+  RP[k].tabs.push(
+   {k:'aparelho',l:'PDV e totem',fl:[cn,mes],sort:{k:'tot',d:-1},
+    rows:()=>sum(sales(),s=>s.dev+s.date.slice(0,7),s=>({id:s.dev,c:canal(s),m:s.date.slice(0,7),n:0,v:0,x:0}),ok),
+    cols:[rpCol('ap','Aparelho',r=>(cdpDevById(r.id)||{n:'Aparelho removido'}).n),rpCol('c','Canal',r=>r.c),colM,rpCol('q','Vendas',r=>r.n,{n:1}),money('tot','Total',r=>r.v),money('tk','Ticket médio',r=>r.n?Math.round(r.v/r.n):0),rpCol('x','Canceladas',r=>r.x,{n:1})]},
+   {k:'hora',l:'Por horário',fl:[cn,mes],sort:{k:'h',d:1},
+    rows:()=>sum(sales().filter(s=>s.status==='completed'),s=>s.time.slice(0,2)+canal(s)+s.date.slice(0,7),s=>({h:s.time.slice(0,2)+'h',c:canal(s),m:s.date.slice(0,7),n:0,v:0,x:0}),ok),
+    cols:[rpCol('h','Horário',r=>r.h),rpCol('c','Canal',r=>r.c),colM,rpCol('q','Vendas',r=>r.n,{n:1}),money('tot','Total',r=>r.v)]},
+   {k:'produto',l:'Por produto',fl:[cn,mes],sort:{k:'tot',d:-1},
+    rows:()=>sum(sales().filter(s=>s.status==='completed').flatMap(s=>s.lines.map(l=>({l,c:canal(s),m:s.date.slice(0,7)}))),r=>r.l.item+r.c+r.m,r=>({it:r.l.name,c:r.c,m:r.m,n:0,v:0}),(a,r)=>{a.n+=r.l.qty;a.v+=r.l.qty*r.l.price;}),
+    cols:[rpCol('it','Produto',r=>r.it),rpCol('c','Canal',r=>r.c),colM,rpCol('q','Quantidade',r=>r.n,{n:1}),money('tot','Total',r=>r.v)]},
+   {k:'fech',l:'Fechamentos do caixa',note:'O operador conta o dinheiro sem ver o esperado; a diferença pede justificativa.',rows:()=>CDP_CLOSE[k],sort:{k:'d',d:-1},
+    chip:{l:'Situação',by:r=>r.dif<0?'falta':r.dif>0?'sobra':'ok',items:[rpC('ok','Bateu',rpOk),rpC('falta','Faltou',rpBad),rpC('sobra','Sobrou',rpWarn)]},
+    cols:[rpCol('d','Dia',r=>rpD(r.d),{raw:r=>r.d}),rpCol('pdv','PDV',r=>r.pdv),rpCol('who','Operador',r=>r.who),money('ab','Abertura',r=>r.open),money('din','Vendas em dinheiro',r=>r.cash),money('sup','Suprimento',r=>r.sup),money('san','Sangria',r=>r.san),money('esp','Esperado',r=>r.exp),money('ct','Contado',r=>r.count),money('dif','Diferença',r=>r.dif),rpCol('why','Motivo',r=>r.why||'—')]},
+   ...(k==='social'?[]:[{k:'totem',l:'Não concluídos no totem',rows:()=>CDP_ABAND[k],sort:{k:'d',d:-1},
+    cols:[rpCol('d','Dia',r=>rpD(r.d)+' '+r.t,{raw:r=>r.d+r.t}),rpCol('tot','Totem',r=>r.tot),rpCol('st','Parou em',r=>r.step),rpCol('why','O que houve',r=>r.why),rpCol('q','Itens',r=>r.n,{n:1}),money('v','Valor no carrinho',r=>r.v)]}]),
+   ...(k==='cafe'||k==='rest'?[{k:'peso',l:'Pesagens',rows:()=>CDP_PESA[k],sort:{k:'d',d:-1},
+    cols:[rpCol('d','Dia',r=>rpD(r.d)+' '+r.t,{raw:r=>r.d+r.t}),rpCol('ap','Aparelho',r=>r.dev),rpCol('it','Produto',r=>r.item),rpCol('g','Peso',r=>(r.g/1000).toLocaleString('pt-BR',{minimumFractionDigits:3})+' kg',{n:1,raw:r=>r.g}),money('kg','Preço por quilo',r=>r.kg),money('v','Total',r=>r.v),rpCol('to','Destino',r=>r.dest)]}]:[]));
+ });
 }
 
 /* ---------- Zeladoria ---------- */

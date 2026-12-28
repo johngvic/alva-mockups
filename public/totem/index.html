@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Alva Totem · protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="demobar">
+  <button data-a="drawer" data-v="nav">&#9776; Telas</button>
+  <b>Alva Totem</b>
+  <button data-a="drawer" data-v="tests">Testes</button>
+</header>
+<nav class="nav" id="nav" aria-label="Telas da demonstração"></nav>
+<main class="stage" id="stage">
+  <div class="dev" id="dev" data-view="totem">
+    <div class="scr" id="screen"></div>
+    <div class="ov" id="ov"></div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+  </div>
+</main>
+<aside class="tests" id="tests" aria-label="Simulação dos aparelhos"></aside>
+<script src="./data.js"></script>
+<script src="./core.js"></script>
+<script src="./order.js"></script>
+<script src="./tab.js"></script>
+<script src="./scale.js"></script>
+<script src="./staff.js"></script>
+<script src="./views.js"></script>
+<script src="./main.js"></script>
+</body>
+</html>

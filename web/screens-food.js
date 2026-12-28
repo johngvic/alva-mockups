@@ -1,8 +1,8 @@
 /* Cafeteria e Restaurante: demonstração local, sem integração ou caixa de venda. */
 const FOOD_DATE='2026-09-30';
 const FOOD_STORES={
- cafe:{name:'Cafeteria',icon:'coffee',tone:'damasco',cats:[['salg','Salgados','damasco'],['bolo','Bolos','rosado'],['lan','Lanches','lima'],['agua','Água','ceu'],['beb','Bebidas','menta'],['doc','Doces','salvia']],items:[['Coxinha','salg',700,32],['Pão de queijo','salg',500,8],['Bolo de cenoura · fatia','bolo',800,12],['Sanduíche natural','lan',1200,14],['Pipoca · porção','lan',500,0],['Água mineral 500 ml','agua',400,80],['Refrigerante · lata','beb',600,36],['Café expresso','beb',500,45],['Bombom','doc',300,24]]},
- rest:{name:'Restaurante',icon:'chef',tone:'menta',cats:[['alm','Almoço','damasco'],['mar','Marmitas','lima'],['sob','Sobremesas','rosado'],['agua','Água','ceu'],['beb','Bebidas','menta']],items:[['Almoço · prato completo','alm',3900,46],['Marmita completa','mar',2900,18],['Pudim · porção','sob',900,7],['Mousse de maracujá','sob',800,10],['Água mineral 500 ml','agua',400,65],['Refrigerante · lata','beb',600,28],['Suco natural · copo','beb',800,20]]}
+ cafe:{name:'Cafeteria',icon:'coffee',tone:'damasco',cats:[['salg','Salgados','damasco'],['bolo','Bolos','rosado'],['lan','Lanches','lima'],['agua','Água','ceu'],['beb','Bebidas','menta'],['doc','Doces','salvia'],['caf','Cafés','damasco']],items:[['Coxinha','salg',800,32],['Pão de queijo','salg',600,8],['Bolo de cenoura · fatia','bolo',800,12],['Sanduíche natural','lan',1200,14],['Pipoca · porção','lan',500,0],['Água','agua',400,80],['Refrigerante lata','beb',600,36],['Café expresso','beb',500,45],['Bombom','doc',300,24],['Café coado','caf',500,60],['Cappuccino','caf',1000,40],['X-salada','lan',1800,30],['Combo lanche e refri','lan',2400,30],['Suco natural','beb',900,25]]},
+ rest:{name:'Restaurante',icon:'chef',tone:'menta',cats:[['alm','Almoço','damasco'],['mar','Marmitas','lima'],['sob','Sobremesas','rosado'],['agua','Água','ceu'],['beb','Bebidas','menta']],items:[['Almoço · prato completo','alm',3900,46],['Marmita completa','mar',2900,18],['Pudim · porção','sob',900,7],['Mousse de maracujá','sob',800,10],['Água','agua',400,65],['Refrigerante lata','beb',600,28],['Suco natural','beb',900,20]]}
 };
 const FOOD_SALES=[],FOOD_MOVES=[];
 let foodSequence=0;
@@ -26,6 +26,44 @@ Object.entries(FOOD_STORES).forEach(([key,store],si)=>{
   FOOD_MOVES.push({id:'supply-'+it.id,store:key,item:it.id,date:'2026-09-25',kind:'entry',qty:20,reason:'Compra / reposição'});
  });
 });
+/* foto ilustrativa dos produtos de exemplo (desenho gerado aqui, como os retratos das pessoas) */
+const foodArt=kind=>{const can=(x,y)=>`<rect x="${x}" y="${y}" width="16" height="30" rx="4" fill="#c0392b"/><rect x="${x+2}" y="${y-3}" width="12" height="4" rx="2" fill="#c9d1d6"/><path d="M${x} ${y+12}q8 6 16 0v6q-8 6-16 0z" fill="#fff"/>`;
+ const burger=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M4 22C4 8 16 3 26 3s22 5 22 19z" fill="#d9952f"/><path d="M3 24q6 6 12 0t12 0 12 0 10 0v4H3z" fill="#5da23a"/><rect x="5" y="28" width="42" height="5" rx="2" fill="#d9432f"/><rect x="4" y="33" width="44" height="7" rx="3.5" fill="#7a4326"/><path d="M5 41h42c0 6-6 8-10 8H15c-4 0-10-2-10-8z" fill="#e2a23e"/></g>`;
+ const cup=(liq,extra)=>`<ellipse cx="30" cy="50" rx="22" ry="5" fill="#cfd8de"/><path d="M15 27h30v9c0 8-7 13-15 13s-15-5-15-13z" fill="#fff"/><path d="M45 30h3a6 6 0 0 1 0 12h-5" fill="none" stroke="#fff" stroke-width="3.5"/><ellipse cx="30" cy="27" rx="15" ry="4" fill="${liq}"/>${extra}<path d="M25 8q-4 5 0 9t0 8M35 8q-4 5 0 9" fill="none" stroke="#a9b4bc" stroke-width="2" stroke-linecap="round"/>`;
+ const A={
+  coffee:['#f3e6da',cup('#5b3320','')],
+  cappu:['#efe3d3',cup('#c99a6b','<path d="M30 29.500l-5-3q2-3 5-1 3-2 5 1z" fill="#fff"/>')],
+  pdq:['#fdf0d5','<g fill="#e6b04a"><circle cx="22" cy="38" r="13"/><circle cx="43" cy="40" r="12"/><circle cx="33" cy="24" r="12"/></g><g fill="#c78a2c"><circle cx="19" cy="35" r="2"/><circle cx="30" cy="20" r="2"/><circle cx="45" cy="37" r="2"/><circle cx="37" cy="27" r="1.500"/><circle cx="25" cy="43" r="1.500"/></g>'],
+  coxinha:['#fbe8d2','<path d="M24 12c3 7 15 14 15 27a15 13 0 0 1-30 0c0-13 12-20 15-27z" fill="#d98a2b"/><path d="M44 24c2 5 11 10 11 20a11 10 0 0 1-22 0c0-10 9-15 11-20z" fill="#c2741f"/><circle cx="19" cy="34" r="1.500" fill="#f2b766"/><circle cx="26" cy="44" r="1.500" fill="#f2b766"/><circle cx="46" cy="40" r="1.500" fill="#f2b766"/>'],
+  burger:['#eef4dd',burger(6,7,1)],
+  combo:['#e6f0f7',burger(2,16,.78)+can(43,20)],
+  juice:['#fff0d9','<path d="M19 20h26l-4 34H23z" fill="#fff"/><path d="M21 27h22l-3 25H24z" fill="#f29a1f"/><path d="M34 46l8-36 7 2" fill="none" stroke="#2f8f5b" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="7" fill="#f7b731"/>'],
+  soda:['#fbe3e0',can(24,17)],
+  water:['#e1f1fb','<rect x="27" y="8" width="10" height="7" rx="2" fill="#2f7de1"/><path d="M27 15h10l5 10v28a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V25z" fill="#a9d8f5"/><rect x="22" y="32" width="20" height="11" fill="#fff"/>'],
+  cake:['#fbe6ef','<path d="M10 30l36-13 8 13z" fill="#f6c6d8"/><path d="M10 30h44v20H10z" fill="#e8b15a"/><path d="M10 38h44v4H10z" fill="#8a4b2a"/><circle cx="42" cy="17" r="4" fill="#c0392b"/>'],
+  plate:['#e8f3ea','<circle cx="32" cy="33" r="25" fill="#fff"/><circle cx="32" cy="33" r="20" fill="#f1f4f5"/><ellipse cx="24" cy="28" rx="10" ry="8" fill="#e9e1c9"/><ellipse cx="41" cy="29" rx="9" ry="8" fill="#7a3f2a"/><ellipse cx="30" cy="43" rx="10" ry="7" fill="#5da23a"/><circle cx="43" cy="42" r="5" fill="#d9432f"/>'],
+  book:['#e3ecf5','<rect x="17" y="9" width="32" height="46" rx="3" fill="#07486e"/><rect x="17" y="9" width="6" height="46" fill="#052f48"/><rect x="28" y="19" width="16" height="3" fill="#f2d38b"/><rect x="31" y="26" width="10" height="2" fill="#f2d38b"/><path d="M36 34v12M31 38h10" stroke="#f2d38b" stroke-width="2.500"/>'],
+  shirt:['#e6efec','<path d="M23 11l-15 9 6 12 6-3v25h24V29l6 3 6-12-15-9c-2 4-5 6-9 6s-7-2-9-6z" fill="#52837a"/><circle cx="32" cy="31" r="5" fill="#f2d38b"/>'],
+  bacon:['#fbe6e0','<g fill="none" stroke-width="6" stroke-linecap="round"><path d="M12 24q8-8 16 0t16 0 10 0" stroke="#b23a2a"/><path d="M12 36q8-8 16 0t16 0 10 0" stroke="#e8a58a"/><path d="M12 48q8-8 16 0t16 0 10 0" stroke="#b23a2a"/></g>'],
+  egg:['#eaf1f4','<path d="M13 34c0-13 13-20 23-16s19 10 14 21-17 14-27 10-10-9-10-15z" fill="#fff"/><circle cx="32" cy="34" r="9" fill="#f5b52a"/>'],
+  mug:['#f7ebe0','<path d="M14 18h29v30a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="#bb7136"/><path d="M43 24h4a8 8 0 0 1 0 17h-4" fill="none" stroke="#bb7136" stroke-width="4"/><path d="M28 27v16M22 33h12" stroke="#fff" stroke-width="3"/>']
+ }[kind];
+ return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${A[0]}"/>${A[1]}</svg>`);};
+/* venda por peso entra depois do histórico: comida por quilo não baixa estoque */
+FOOD_STORES.cafe.items.push({id:'cafe-kg',name:'Bolo no quilo',cat:'bolo',price:4990,stock:0,min:-1,active:true,sku:'CF-KG1',weight:true,tare:120,minW:50});
+FOOD_STORES.rest.items.push({id:'rest-kg',name:'Comida no quilo',cat:'alm',price:5990,stock:0,min:-1,active:true,sku:'RE-KG1',weight:true,tare:350,minW:50});
+(()=>{const C=FOOD_STORES.cafe.items,R=FOOD_STORES.rest.items,by=(l,n)=>l.find(i=>i.name===n),set=(l,n,o)=>Object.assign(by(l,n),o);
+ [['Coxinha','coxinha'],['Pão de queijo','pdq'],['Café coado','coffee'],['Cappuccino','cappu'],['X-salada','burger'],['Combo lanche e refri','combo'],['Suco natural','juice'],['Refrigerante lata','soda'],['Água','water'],['Bolo no quilo','cake']].forEach(([n,a])=>set(C,n,{photo:foodArt(a)}));
+ [['Comida no quilo','plate'],['Suco natural','juice'],['Refrigerante lata','soda'],['Água','water']].forEach(([n,a])=>set(R,n,{photo:foodArt(a)}));
+ /* print: onde o item sai impresso (via do cliente, cozinha, expedição) */
+ set(C,'Café coado',{sizes:[{n:'P',price:500},{n:'M',price:700}],print:['cliente','expedicao'],desc:'Coado na hora.'});
+ set(C,'Cappuccino',{print:['cliente','expedicao'],desc:'Café, leite vaporizado e canela.'});
+ ['Coxinha','Pão de queijo','Suco natural'].forEach(n=>set(C,n,{print:['cliente','expedicao']}));
+ set(C,'Suco natural',{desc:'Feito com fruta da estação.'});
+ set(C,'X-salada',{groups:[{n:'Quer turbinar?',min:0,max:2,opts:[{n:'Bacon',price:400,photo:foodArt('bacon')},{n:'Ovo',price:300,photo:foodArt('egg')}]}],print:['cliente','cozinha'],askNote:true,desc:'Pão, carne, queijo e salada.'});
+ set(C,'Combo lanche e refri',{combo:[{n:'Lanche',opts:[by(C,'X-salada').id]},{n:'Bebida',opts:[by(C,'Refrigerante lata').id]}],print:['cliente','cozinha','expedicao'],desc:'X-salada e refrigerante lata.'});
+ set(R,'Suco natural',{print:['cliente','expedicao']});
+})();
 Object.assign(S,{foodMode:'month',foodMonth:'2026-09',foodDay:FOOD_DATE,foodCat:'all',foodQuery:'',foodStatus:'all',foodMethod:'all',foodItemF:'all',foodMv:'all',foodRows:20});
 const foodMoney=n=>R$(n/100);
 const foodStore=()=>S.active.startsWith('social-')?'social':S.active.startsWith('shop-')?'shop':S.active.startsWith('rest-')?'rest':'cafe';
@@ -84,7 +122,7 @@ Object.assign(I,{
  cash:'<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>'
 });
 /* cada categoria ganha cor e ícone, como no almoxarifado */
-const FOOD_LOOK={salg:['#c25a12','croissant'],bolo:['#db2777','cake'],lan:['#84a516','sandwich'],agua:['#2f7de1','droplet'],beb:['#0ea5a4','cupSoda'],doc:['#7c3aed','cookie'],alm:['#c25a12','utensils'],mar:['#1f9a52','soup'],sob:['#db2777','iceCream']};
+const FOOD_LOOK={salg:['#c25a12','croissant'],bolo:['#db2777','cake'],lan:['#84a516','sandwich'],agua:['#2f7de1','droplet'],beb:['#0ea5a4','cupSoda'],doc:['#7c3aed','cookie'],caf:['#8a5a2b','coffee'],alm:['#c25a12','utensils'],mar:['#1f9a52','soup'],sob:['#db2777','iceCream']};
 const FOOD_ICONS=['croissant','cake','sandwich','cookie','iceCream','utensils','soup','cupSoda','droplet','coffee','chef','box'];
 Object.assign(FOOD_STORES.cafe,{c:'#c25a12'});Object.assign(FOOD_STORES.rest,{c:'#1f9a52'});
 Object.values(FOOD_STORES).forEach(st=>st.cats.forEach(c=>{const l=FOOD_LOOK[c.id]||['#475569','box'];c.c=l[0];c.ic=l[1];}));
@@ -92,7 +130,11 @@ const FOOD_PAY={Pix:['pix','#0ea5a4'],'Cartão':['card','#2f7de1'],Dinheiro:['ca
 const FOOD_ST={ok:['var(--st-int)','var(--st-int-bg)'],warn:['var(--st-sol)','var(--st-sol-bg)'],bad:['var(--st-rec)','var(--st-rec-bg)'],off:['var(--ink-muted)','var(--surface-2)'],info:['var(--brand-text)','var(--brand-soft)']};
 const foodPill=(label,kind='ok')=>`<span class="stp" style="--c:${FOOD_ST[kind][0]};--b:${FOOD_ST[kind][1]}"><i></i>${esc(label)}</span>`;
 const foodStatus=s=>foodPill({completed:'Concluída',cancelled:'Cancelada'}[s.status],s.status==='completed'?'ok':'off');
-const foodItemSt=i=>!i.active?['Inativo','off']:i.stock<0?['Negativo','bad']:!i.stock?['Esgotado','bad']:i.stock<=i.min?['Estoque baixo','warn']:['Disponível','ok'];
+/* preço e opções de venda, como aparecem em Itens e nos cardápios */
+const foodPriceTxt=i=>{const v=(i.sizes||[]).map(s=>s.price);return i.weight?foodMoney(i.price)+'/kg':v.length?`${foodMoney(Math.min(...v))}${Math.max(...v)>Math.min(...v)?' a '+foodMoney(Math.max(...v)):''}`:foodMoney(i.price);};
+const foodPriceCell=i=>{const v=(i.sizes||[]).map(s=>s.price),a=v.length?Math.min(...v):i.price,b=v.length?Math.max(...v):i.price;return `<span class="fd-c fd-v">${foodMoney(a)}${i.weight?'/kg':''}${b>a?`<small class="cdp-upto">até ${foodMoney(b)}</small>`:''}</span>`;};
+const foodTags=i=>[i.weight?'Por quilo':'',i.combo?'Combo':'',i.sizes&&i.sizes.length?'Tamanhos '+i.sizes.map(s=>s.n).join(', '):'',i.groups&&i.groups.length?'+ '+i.groups.flatMap(g=>g.opts.map(o=>o.n)).join(', '):''].filter(Boolean).map(t=>`<span class="fd-app">${esc(t)}</span>`).join('')+(i.soldOut?`<span class="fd-app cdp-gone">Acabou · volta: ${esc(i.soldOut.back.toLowerCase())}</span>`:'');
+const foodItemSt=i=>!i.active?['Inativo','off']:i.soldOut?['Acabou','bad']:i.weight?['Disponível','ok']:i.stock<0?['Negativo','bad']:!i.stock?['Esgotado','bad']:i.stock<=i.min?['Estoque baixo','warn']:['Disponível','ok'];
 const foodCatK=c=>({c:c.c,ic:c.ic,n:c.name});
 const foodEmpty=txt=>`<div class="mempty"><p>${txt}</p><span>Escolha outro período ou ajuste os filtros.</span></div>`;
 const foodKpis=rows=>`<section class="card kpis4 rise" style="--d:1">${rows.map(([a,b,c,col])=>`<div class="k4"><span class="kl">${a}</span><span class="kv"${col?` style="color:${col}"`:''}>${b}</span><span class="kd">${c}</span></div>`).join('')}</section>`;

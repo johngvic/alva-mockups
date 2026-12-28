@@ -35,11 +35,11 @@ const eqSolta=d=>{const m=fqMq(d.maq);if(m&&m.mod!==d.mod)d.maq='';};
 function eqPdvTab(){
  const note=eqNote('<b>O PDV é o computador do caixa.</b> Cadastre aqui, já com o módulo. Cada PDV tem uma instalação só: registrar em outro computador desregistra o anterior. Aparelho furtado ou perdido: use Bloquear.');
  if(!FQPDV.length)return note+eqEmpty('p','monitor','Nenhum PDV cadastrado','Cadastre os computadores de caixa.');
- return note+eqTable(['PDV','Módulo','Computador','Situação'],FQPDV.map(p=>`<div class="fq-r"><span><b>${esc(p.n)}${eqPill(p)}</b><small>${esc(p.cod)}</small></span><span>${FQMODM[p.mod]}</span><span>${p.inst?`<b>${esc(p.inst.maq)}</b><small>IP ${esc(p.inst.ip)}</small>`:'<span class="soft">Nenhum computador</span>'}${(p.old||[]).map((o,i)=>`<small>${o.blk?'<span class="stp" style="--c:var(--st-rec);--b:var(--st-rec-bg)"><i></i>Bloqueada</span> ':'Anterior: '}${esc(o.maq)} <button class="btn sec sm" data-a="${o.blk?'fqPdvUnblock':'fqPdvBlock'}" data-v="${p.id}|${i}">${o.blk?'Desbloquear':'Bloquear'}</button></small>`).join('')}</span><span>${paPill(p)}${p.inst?`<small>último contato ${dBR(p.inst.visto.slice(0,10)).slice(0,5)} ${p.inst.visto.slice(11)} · versão ${esc(p.inst.ver)}</small>`:''}</span>${eqBtns('fqPdvEdit','fqPdvDel',p.id,p.n,p.inst?`<button class="btn sec sm" data-a="fqPdvUnreg" data-v="${p.id}">Desregistrar</button><button class="btn sec sm" data-a="fqPdvBlock" data-v="${p.id}|atual">${ic('lock',14)}Bloquear</button>`:'',p,'p')}</div>`).join(''));}
+ return note+eqTable(['PDV','Módulo e cardápio','Computador','Situação'],FQPDV.map(p=>`<div class="fq-r"><span><b>${esc(p.n)}${eqPill(p)}</b><small>${esc(p.cod)}</small></span><span>${FQMODM[p.mod]}<small>Cardápio: ${esc(cdpDevTxt('Caixa',p)||'nenhum')}</small></span><span>${p.inst?`<b>${esc(p.inst.maq)}</b><small>IP ${esc(p.inst.ip)}</small>`:'<span class="soft">Nenhum computador</span>'}${(p.old||[]).map((o,i)=>`<small>${o.blk?'<span class="stp" style="--c:var(--st-rec);--b:var(--st-rec-bg)"><i></i>Bloqueada</span> ':'Anterior: '}${esc(o.maq)} <button class="btn sec sm" data-a="${o.blk?'fqPdvUnblock':'fqPdvBlock'}" data-v="${p.id}|${i}">${o.blk?'Desbloquear':'Bloquear'}</button></small>`).join('')}</span><span>${paPill(p)}${p.inst?`<small>último contato ${dBR(p.inst.visto.slice(0,10)).slice(0,5)} ${p.inst.visto.slice(11)} · versão ${esc(p.inst.ver)}</small>`:''}</span>${eqBtns('fqPdvEdit','fqPdvDel',p.id,p.n,p.inst?`<button class="btn sec sm" data-a="fqPdvUnreg" data-v="${p.id}">Desregistrar</button><button class="btn sec sm" data-a="fqPdvBlock" data-v="${p.id}|atual">${ic('lock',14)}Bloquear</button>`:'',p,'p')}</div>`).join(''));}
 function eqTotTab(){
- const note=eqNote('<b>Opcional.</b> O código do terminal e o do cardápio (no sistema do totem) vêm em cada venda. Cadastre aqui o totem, já com o módulo. Loja e Mercado Social não precisam de totem: só de maquininha.');
+ const note=eqNote('<b>Opcional.</b> Cadastre aqui o totem, já com o módulo. No Alva Totem, o cardápio é escolhido na tela Cardápios do módulo; no de outro provedor, o código do terminal e o do cardápio vêm em cada venda. O Mercado Social não usa totem.');
  if(!FQTOT.length)return note+eqEmpty('t','building','Nenhum totem cadastrado','Cadastre os totens da cafeteria e do restaurante para saber de onde veio cada venda.');
- return note+eqTable(['Totem','Provedor','Cardápio','Módulo'],FQTOT.map(t=>`<div class="fq-r"><span><b>${esc(t.n)}${eqPill(t)}</b><small>Terminal ${esc(t.term)}</small></span><span>${esc(t.prov||'')}</span><span>${esc(t.card)}</span><span>${FQMODM[t.mod]}</span>${eqBtns('fqTotEdit','fqTotDel',t.id,t.n,'',t,'t')}</div>`).join(''));}
+ return note+eqTable(['Totem','Provedor','Cardápio','Módulo'],FQTOT.map(t=>`<div class="fq-r"><span><b>${esc(t.n)}${eqPill(t)}</b><small>Terminal ${esc(t.term)}</small></span><span>${esc(t.prov||'')}</span><span>${esc(cdpDevTxt('Totem',t))}${t.prov==='Alva Totem'?`<small>${cdpDevPill('Totem',t)}</small>`:''}</span><span>${FQMODM[t.mod]}</span>${eqBtns('fqTotEdit','fqTotDel',t.id,t.n,'',t,'t')}</div>`).join(''));}
 function eqMaqTab(){
  const note=eqNote('<b>Opcional.</b> As maquininhas servem para saber de onde veio cada venda no cartão e conferir o que a adquirente repassa. A cobrança pela nuvem e a leitura automática existem hoje só para o Mercado Pago.');
  if(!FQMAQ.length)return note+eqEmpty('m','wallet','Nenhuma maquininha cadastrada','Cadastre as máquinas para conciliar as vendas no cartão.');
@@ -86,19 +86,19 @@ function fqMaqForm(id){const ed=id?fqMq(id):null,m0=ed?ed.mod:'cafe';
   if(ed){Object.assign(ed,o);[...FQPDV,...FQTOT].forEach(eqSolta);}else FQMAQ.push({id:'mq'+(++_fqm),...o,cc:'',conta:''});
   closeDlg();fRe();toast(ed?'Maquininha atualizada':'Maquininha cadastrada');});}
 function fqTotForm(id){const ed=id?FQTOT.find(t=>t.id===id):null,m0=ed?ed.mod:'cafe';
- openDlg(`${dlgHead(ed?'Editar totem':'Novo totem','Liga o terminal e o cardápio do provedor ao módulo.')}<form id="fqF" class="fgrid fq-f" novalidate>
+ openDlg(`${dlgHead(ed?'Editar totem':'Novo totem','Liga o terminal ao módulo. No Alva Totem, o cardápio é escolhido em Cardápios.')}<form id="fqF" class="fgrid fq-f" novalidate>
   <label class="fld wide"><span class="fl">Apelido</span><input name="n" value="${esc(ed?ed.n:'')}" placeholder="Ex.: Totem 4 · Cafeteria" maxlength="40" autocomplete="off"></label>
-  <label class="fld wide"><span class="fl">Provedor do totem</span>${selw('prov',(CN_PROV.Comércio||[]).map(p=>`<option ${ed&&ed.prov===p?'selected':''}>${esc(p)}</option>`).join(''))}</label>
+  <label class="fld wide"><span class="fl">Provedor do totem</span>${selw('prov',['Alva Totem',...(CN_PROV.Comércio||[])].map(p=>`<option ${ed&&ed.prov===p?'selected':''}>${esc(p)}</option>`).join(''))}</label>
   <label class="fld"><span class="fl">Código do terminal</span><input name="term" value="${esc(ed?ed.term:'')}" placeholder="Ex.: T-CAF-04" maxlength="20" autocomplete="off"></label>
   <label class="fld"><span class="fl">Código do cardápio</span><input name="card" value="${esc(ed?ed.card:'')}" placeholder="Ex.: CARD-CAF" maxlength="20" autocomplete="off"></label>
-  <label class="fld wide"><span class="fl">Módulo</span>${selw('mod',Object.entries(FQMODN).filter(([k])=>k!=='shop'&&k!=='social').map(([k,n])=>`<option value="${k}" ${k===m0?'selected':''}>${n}</option>`).join(''))}</label>
+  <label class="fld wide"><span class="fl">Módulo</span>${selw('mod',Object.entries(FQMODN).filter(([k])=>k!=='social').map(([k,n])=>`<option value="${k}" ${k===m0?'selected':''}>${n}</option>`).join(''))}</label>
   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" type="submit" disabled>${ed?'Salvar':'Cadastrar totem'}</button></div></form>`,'sm');
- const f=$('#fqF'),ok=f.querySelector('[type=submit]'),chk=()=>{ok.disabled=!(f.n.value.trim()&&f.term.value.trim()&&f.card.value.trim());};
+ const f=$('#fqF'),ok=f.querySelector('[type=submit]'),chk=()=>{const own=f.prov.value==='Alva Totem';f.card.disabled=own;f.card.placeholder=own?'Escolhido em Cardápios':'Ex.: CARD-CAF';if(own)f.card.value='';ok.disabled=!(f.n.value.trim()&&f.term.value.trim()&&(own||f.card.value.trim()));};
  f.addEventListener('input',chk);f.addEventListener('change',chk);chk();
  f.addEventListener('submit',e=>{e.preventDefault();if(ok.disabled)return;const term=f.term.value.trim();
   if(FQTOT.some(t=>t.id!==id&&norm(t.term)===norm(term)))return toast('Já existe um totem com esse código de terminal');
   const o={n:f.n.value.trim(),term,prov:f.prov.value,card:f.card.value.trim(),mod:f.mod.value};
-  if(ed){Object.assign(ed,o);eqSolta(ed);}else FQTOT.push({id:'tt'+(++_fqm),...o,cc:'',maq:''});
+  if(ed){Object.assign(ed,o);eqSolta(ed);}else FQTOT.push({id:'tt'+(++_fqm),...o,cc:'',maq:'',...(o.prov==='Alva Totem'?{inst:{on:false}}:{})});
   closeDlg();fRe();toast(ed?'Totem atualizado':'Totem cadastrado');});}
 function fqMaqDel(id){const m=fqMq(id);if(!m)return;
  if(FQREC.some(x=>x.maq===id)||Object.values(FQST).some(s=>s.maq===id))return toast('Esta maquininha já tem vendas conciliadas: não dá para excluir.');
@@ -109,7 +109,7 @@ function fqTotDel(id){const t=FQTOT.find(x=>x.id===id);if(!t)return;
 function eqPage(){
  const k=S.eqTab,off=FQPDV.filter(p=>!p.inst).length,cloud=FQMAQ.filter(m=>m.tipo==='nuvem').length,on=PAGENTS.filter(p=>p.inst&&p.inst.on).length;
  return admHead('Equipamentos','Os aparelhos da igreja: caixa, totem, maquininha e impressão',k==='a'?`<button class="btn pri" data-a="paNew">${ic('plus',15,2.2)}Novo Print Agent</button>`:eqAct(k))
- +sxKpis([['PDVs',FQPDV.length,off?`${off} sem computador`:'todos com computador'],['Totens',FQTOT.length,'cafeteria e restaurante'],['Maquininhas',FQMAQ.length,`${cloud} em nuvem`],['Print Agents',PAGENTS.length,`${on} ${on===1?'conectado':'conectados'}`]])
+ +sxKpis([['PDVs',FQPDV.length,off?`${off} sem computador`:'todos com computador'],['Totens',FQTOT.length,`${FQTOT.filter(t=>t.prov==='Alva Totem').length} Alva Totem`],['Maquininhas',FQMAQ.length,`${cloud} em nuvem`],['Print Agents',PAGENTS.length,`${on} ${on===1?'conectado':'conectados'}`]])
  +sxSeg('eqT',[['p','PDV',FQPDV.length],['t','Totem',FQTOT.length],['m','Maquininha',FQMAQ.length],['a','Print Agent',PAGENTS.length]],k)
  +(k==='t'?eqTotTab():k==='m'?eqMaqTab():k==='a'?paTab():eqPdvTab());}
 function paForm(id){const ed=id?PAGENTS.find(p=>p.id===id):null;

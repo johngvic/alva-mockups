@@ -51,6 +51,7 @@
 | `screens-ajuda.js` | 8142–8473 | Central de ajuda |
 | `screens-ext-5.js`, `-6.js` | 8474–9189 | camadas de ajustes (tabelas, paginação, Lojas) |
 | `screens-parametros.js` | — | Parâmetros do sistema |
+| `screens-cardapios.js` | — | Cardápios (Cafeteria, Restaurante, Loja e Mercado Social), com aparelhos e esgotados; Comandas (Cafeteria e Restaurante); janelas "Opções de venda" e "Marcar que acabou"; estilos `cdp-` no fim do `style.css` |
 | `screens-equipamentos.js` | — | Administração › Equipamentos: cadastro dos aparelhos (PDV, Totem, Maquininha e Print Agent); os vínculos (centro de custo, conta, uso da maquininha) são do Financeiro |
 | `screens-automacoes.js` | — | Administração › Automações (jobs da plataforma; dados de exemplo gerados na carga) |
 | `screens-kids-dia.js` | — | Kids › Dia do culto (salas ao vivo, balcão, entrada e entrega) e Kids › Crianças (a conferir, pedidos de responsável, contatos e a ficha); estilos `kd-` no fim do `style.css` |

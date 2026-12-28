@@ -749,7 +749,10 @@ const FQTOT=[
  {id:'tt2',n:'Totem 2 · Cafeteria',term:'T-CAF-02',prov:'Totify',card:'CARD-CAF',mod:'cafe',cc:'cc3',maq:'mq2'},
  {id:'tt3',n:'Totem 3 · Cafeteria',term:'T-CAF-03',prov:'Totify',card:'CARD-CAF',mod:'cafe',cc:'cc3',maq:'mq3'},
  {id:'tt4',n:'Totem 1 · Restaurante',term:'T-RES-01',prov:'Totify',card:'CARD-RES',mod:'rest',cc:'cc4',maq:'mq4'},
- {id:'tt5',n:'Totem 2 · Restaurante',term:'T-RES-02',prov:'Totify',card:'CARD-RES',mod:'rest',cc:'cc4',maq:'mq5'}];
+ {id:'tt5',n:'Totem 2 · Restaurante',term:'T-RES-02',prov:'Totify',card:'CARD-RES',mod:'rest',cc:'cc4',maq:'mq5'},
+ {id:'at1',n:'Alva Totem 1 · Cafeteria',term:'ALVA-CAF-01',prov:'Alva Totem',card:'',mod:'cafe',cc:'cc3',maq:'',inst:{maq:'TOTEM-CAFE-01',ver:'0.1.0',visto:'2026-09-30 17:44',on:true}},
+ {id:'at2',n:'Alva Totem 1 · Restaurante',term:'ALVA-RES-01',prov:'Alva Totem',card:'',mod:'rest',cc:'cc4',maq:'',inst:{maq:'TOTEM-RESTAURANTE-01',ver:'0.1.0',visto:'2026-09-30 17:42',on:true,paper:true}},
+ {id:'at3',n:'Alva Totem 1 · Loja',term:'ALVA-LOJA-01',prov:'Alva Totem',card:'',mod:'shop',cc:'cc5',maq:'',inst:{maq:'TOTEM-LOJA-01',ver:'0.1.0',visto:'2026-09-29 21:10',on:false}}];
 const FQTIPO={solta:'Solta',nuvem:'Nuvem',tef:'TEF conectado'};
 {const tp={mq1:'nuvem',mq2:'nuvem',mq3:'solta',mq4:'solta',mq5:'solta',mq6:'nuvem',mq7:'solta',mq8:'solta',mq9:'nuvem'};FQMAQ.forEach(m=>{m.tipo=tp[m.id]||'solta';});
  FQMAQ.push({id:'mq10',n:'Maquininha nova (recém-cadastrada)',adq:'Mercado Pago',est:'MP-000111',mod:'shop',cc:'',conta:'Conta principal',tipo:'nuvem'});}
@@ -758,7 +761,9 @@ const FQPDV=[
  {id:'pd2',n:'PDV 2 · Loja',cod:'PDV-SEDE-02',mod:'shop',cc:'cc5',maq:'mq6',inst:{maq:'CAIXA-LIVRARIA-02',ip:'192.168.0.41',ver:'1.0.3',visto:'2026-09-30 17:40'}},
  {id:'pd3',n:'PDV 3 · Loja (reserva)',cod:'PDV-SEDE-03',mod:'shop',cc:'cc5',maq:'',inst:null,old:[{maq:'NOTEBOOK-RESERVA-LOJA',ip:'192.168.0.60',ver:'1.0.2',visto:'2026-08-14 12:05'}]},
  {id:'pd4',n:'PDV 4 · Loja (novo)',cod:'PDV-SEDE-04',mod:'shop',cc:'',maq:'',inst:null},
- {id:'pd5',n:'PDV 1 · Mercado Social',cod:'PDV-SOCIAL-01',mod:'social',cc:'cc10',maq:'mq9',inst:{maq:'CAIXA-SOCIAL-01',ip:'192.168.0.55',ver:'1.0.3',visto:'2026-09-30 16:58',on:false}}];
+ {id:'pd5',n:'PDV 1 · Mercado Social',cod:'PDV-SOCIAL-01',mod:'social',cc:'cc10',maq:'mq9',inst:{maq:'CAIXA-SOCIAL-01',ip:'192.168.0.55',ver:'1.0.3',visto:'2026-09-30 16:58',on:false}},
+ {id:'pd6',n:'PDV 1 · Cafeteria',cod:'PDV-CAF-01',mod:'cafe',cc:'cc3',maq:'',inst:{maq:'CAIXA-CAFE-01',ip:'192.168.0.61',ver:'2.0.0',visto:'2026-09-30 17:43'}},
+ {id:'pd7',n:'PDV 1 · Restaurante',cod:'PDV-REST-01',mod:'rest',cc:'cc4',maq:'',inst:{maq:'CAIXA-RESTAURANTE-01',ip:'192.168.0.62',ver:'2.0.0',visto:'2026-09-30 17:40'}}];
 FQPDV.forEach(p=>{if(p.inst&&p.inst.on===undefined)p.inst.on=true;});
 const FQST={},FQREC=[];let _fqs=0,_fqm=100,_fqSales=null;
 CPISENTA.add('Taxas de maquininha');
