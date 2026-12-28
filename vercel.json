@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    { "source": "/mobile", "destination": "/app/", "permanent": false },
+    { "source": "/mobile/:path*", "destination": "/app/:path*", "permanent": false },
+    { "source": "/vem/mobile", "destination": "/vem/app/", "permanent": false },
+    { "source": "/vem/mobile/:path*", "destination": "/vem/app/:path*", "permanent": false },
+    { "source": "/pdv2/:path*", "destination": "/leva/app/", "permanent": false },
+    { "source": "/totem/:path*", "destination": "/pede/app/", "permanent": false }
+  ]
+}

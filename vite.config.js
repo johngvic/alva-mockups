@@ -14,7 +14,7 @@ export default defineConfig({
       input: {
         main: page('./index.html'),
         web: page('./web/index.html'),
-        mobile: page('./mobile/index.html'),
+        app: page('./app/index.html'),
         site: page('./site/index.html'),
       },
     },
