@@ -20,7 +20,7 @@ const ACCESS_LOG=[
  {actor:'Tiago Borges',role:'SuperAdmin',target:'Igreja Alva',reason:'',protocol:'',at:'08/10/2026 · 09:16'},
  {actor:'André Rocha',role:'SuperOperator',target:'Alva Sede — Centro',reason:'Chamado de suporte: igreja reportou erro no caixa da cafeteria',protocol:'SUP-4821',at:'06/10/2026 · 11:05'},
 ];
-function logAccess(target,reason,protocol){const role=S.platformRole||null,actor=role==='SuperOperator'?'André Rocha':role==='SuperAdmin'?'Tiago Borges':ME.n;
+function logAccess(target,reason,protocol){const role=S.platformRole||null,actor=S.ent?S.ent.n:role==='SuperOperator'?'André Rocha':role==='SuperAdmin'?'Tiago Borges':ME.n;
  ACCESS_LOG.unshift({actor,role,target,reason:reason||'',protocol:protocol||'',at:new Date().toLocaleDateString('pt-BR')+' · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});}
 /* ---------- Usuários e acesso ----------
  * Proposta em validação (25/12/2026). Os PAPÉIS são criados só na organização e valem em todas as igrejas: papel = nome + módulos (sem nível).
@@ -364,11 +364,11 @@ function pltPage(){
 function pltAfter(){const i=$('#pltq');if(i)i.addEventListener('input',e=>{S.pltq=e.target.value;const p=e.target.selectionStart;render();const n=$('#pltq');n.focus();n.setSelectionRange(p,p);});}
 const pltBar=()=>`<div class="platbar" role="status">${ic('building',15)}<span>Você está em <b>${esc(S.platOrg||'')}</b></span><button class="btn sec sm" data-a="pltBack">${ic('chevL',14,2)}Sair da organização</button></div>`;
 function pltDoEnter(id,reason,protocol){const o=PLT_ORGS.find(x=>x.id===id);logAccess(o.n,reason,protocol);S.plat=true;S.scope='org';S.platFrom=true;S.platOrg=o.n;S.church=o.ci;S.active='org-dados';S.chp=null;S.seK=null;S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${o.n}`);}
-function pltJustify(id){const o=PLT_ORGS.find(x=>x.id===id);
- openDlg(`${dlgHead('Motivo do acesso',`Entrar em ${esc(o.n)} como ${pltSa()?'SuperAdmin':'SuperOperator'}. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="pltJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta organização?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234'})}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="pltJustOk" disabled>Entrar</button></div></form>`,'sm');
+function pltJustify(id,churches,done){const o=PLT_ORGS.find(x=>x.id===id);
+ openDlg(`${dlgHead('Motivo do acesso',`Entrar em ${esc(o.n)} como ${pltSa()?'SuperAdmin':'SuperOperator'}. Fica registrado no Log de acessos, visível ao SuperAdmin.`)}<form id="pltJustF" class="fgrid one" novalidate>${fTa('reason','Motivo','',300,{rows:3,ph:'Por que você está entrando nesta organização?'})}${fIn('protocol','Protocolo/chamado','',{wide:1,opt:1,ph:'Ex.: SUP-1234',attr:'maxlength="100"'})}${churches&&churches.length?`<label class="fld wide"><span class="fl">Onde entrar</span><span class="selw"><select name="dest"><option value="">Organização</option>${churches.map((c,i)=>`<option value="${i}">${esc(c.n)}</option>`).join('')}</select>${ic('updown',14)}</span></label>`:''}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri" id="pltJustOk" disabled>Entrar</button></div></form>`,'sm');
  const f=$('#pltJustF'),ok=$('#pltJustOk');
  f.addEventListener('input',e=>{ok.disabled=!f.reason.value.trim();if(e.target.matches('textarea[maxlength]')){const em=f.querySelector(`em[data-for="${e.target.name}"]`);if(em)em.textContent=e.target.value.length+'/'+e.target.maxLength;}});
- f.addEventListener('submit',e=>{e.preventDefault();const reason=f.reason.value.trim();if(!reason)return;const protocol=f.protocol.value.trim();closeDlg();pltDoEnter(id,reason,protocol);});
+ f.addEventListener('submit',e=>{e.preventDefault();const reason=f.reason.value.trim();if(!reason)return;const protocol=f.protocol.value.trim(),dest=f.elements.dest?f.elements.dest.value:'';closeDlg();if(done)done(dest,reason,protocol);else pltDoEnter(id,reason,protocol);});
  setTimeout(()=>f.reason.focus(),80);}
 function pltForm(id){if(!id)return pltWizard();const o=id?PLT_ORGS.find(x=>x.id===id):null;
  openDlg(`${dlgHead(o?'Editar organização':'Nova organização',o?esc(o.n):'Cria a organização, a rede principal, a primeira igreja e o primeiro administrador.')}<form id="pltF" class="fgrid" novalidate>

@@ -158,15 +158,15 @@ const av=(p,cls='')=>pav(p.n,p.t,cls,`title="${esc(p.n)}"`);
 /* ---------- render ---------- */
 function sidebar(){return S.plat?sidebarPlat():sidebarChurch();}
 function sidebarChurch(){
- const c=S.ro?{n:S.ro.n,c:'Inativa',role:'somente leitura'}:CHURCHES[S.church],pu=S.platFrom,sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=pu?(sa?'Tiago Borges':'André Rocha'):'Rafael Pereira',meR=pu?(sa?'SuperAdmin':'SuperOperator'):'Administrador';
+ const c=S.ro?{n:S.ro.n,c:'Inativa',role:'somente leitura'}:CHURCHES[S.church],ec=!S.ro&&S.ent&&S.ent.ch,pu=S.platFrom||!!(ec&&S.ent.via==='plat'),sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=S.ent?S.ent.n:pu?(sa?'Tiago Borges':'André Rocha'):'Rafael Pereira',meR=pu?(sa?'SuperAdmin':'SuperOperator'):'Administrador';
  const an=!S.animated;S.animated=true;return `<div class="brand">${logo(20,an)}<button class="ibtn only-m" data-a="closeSide" aria-label="Fechar menu" style="width:32px;height:32px">${ic('x',16)}</button></div>
- <div style="position:relative">
+ ${ec?`<div class="church" style="cursor:default" role="note"><span class="cn"><small class="ch-net">${esc(ec.org)}</small><b>${esc(ec.n)}</b><span>${esc(ec.city)} · ${meR}</span></span></div>`:`<div style="position:relative">
   <button class="church" data-a="churchMenu" aria-haspopup="menu"><span class="cn"><small class="ch-net">${NETWORK}</small><b>${c.n}</b><span>${c.c} · ${c.role}</span></span><span class="chv">${ic('updown',14)}</span></button>
   <div class="pop chpop" id="churchPop" role="menu"><div class="chp-h"><span>${ic('church',14)}${NETWORK}</span><small>${CHURCHES.length} igrejas</small></div>
    ${CHURCHES.length>4?`<label class="sbox chp-q">${ic('search',14)}<input placeholder="Buscar igreja" oninput="this.closest('.chpop').querySelectorAll('.chp-i').forEach(b=>b.hidden=!norm(b.dataset.n).includes(norm(this.value)))"></label>`:''}
    <div class="chp-l">${CHURCHES.map((x,i)=>`<button class="chp-i ${i===S.church?'on':''}" role="menuitemradio" aria-checked="${i===S.church}" data-a="setChurch" data-v="${i}" data-n="${esc(x.n+' '+x.c)}">${chTile(x,36)}<span class="dkt"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${x.m.toLocaleString('pt-BR')} membros</span></span><span class="chp-r"><small>${x.role}</small>${i===S.church?`<span class="chp-ck">${ic('check',12,2.8)}</span>`:''}</span></button>`).join('')}</div>
 </div>
- </div>
+ </div>`}
  <button class="search" data-a="cmd">${ic('search',17)}<span>Buscar</span><kbd>⌘K</kbd></button>
  <nav class="nav" aria-label="Áreas">${NAV.map(g=>`${g[0]?`<div class="grp">${g[0]}</div>`:''}${g[1].filter(n=>modOn(n[0])).map(navItem).join('')}`).join('')}</nav>
  <div class="me">
@@ -174,16 +174,16 @@ function sidebarChurch(){
   <div class="pop" id="mePop" role="menu" style="left:0;right:0;bottom:calc(100% + 6px)">
    <div class="pl">Aparência</div>
    <div class="seg" role="group" aria-label="Tema"><button data-a="theme" data-v="dia" aria-pressed="${S.theme==='dia'}">Dia</button><button data-a="theme" data-v="noite" aria-pressed="${S.theme==='noite'}">Noite</button></div>
-   <hr><button class="pi" data-a="myProfile">${ic('user',17)}Meu perfil</button><button class="pi" data-a="myProfile" data-v="pref">${ic('sliders',17)}Preferências</button><hr><button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
+   <hr><button class="pi" data-a="myProfile">${ic('user',17)}Meu perfil</button><button class="pi" data-a="myProfile" data-v="pref">${ic('sliders',17)}Preferências</button><hr>${entSwitchBtn()}<button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
   </div>
  </div>`;
 }
 /* Barra lateral da Plataforma: sem seletor de igreja e sem busca; só os menus de plataforma (TEN-WEB-01). */
 function sidebarPlat(){
- const org=S.scope==='org',pf=org&&S.platFrom,sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=pf||!org?(sa?'Tiago Borges':'André Rocha'):'Rafael Pereira',meR=pf||!org?(sa?'SuperAdmin':'SuperOperator'):'Administrador da organização';
+ const org=S.scope==='org',pf=org&&S.platFrom,sa=(S.platformRole||'SuperAdmin')==='SuperAdmin',meN=S.ent?S.ent.n:pf||!org?(sa?'Tiago Borges':'André Rocha'):'Rafael Pereira',meR=pf||!org?(sa?'SuperAdmin':'SuperOperator'):'Administrador da organização';
  const items=org?ONAV[0][1].map(n=>n[0]==='org-redes'?[n[0],n[1],NL().p]:n):PNAV[0][1].filter(n=>sa||!['superusuarios','recursos-plataforma','plat-termos'].includes(n[0]));
  const an=!S.animated;S.animated=true;return `<div class="brand">${logo(20,an)}<button class="ibtn only-m" data-a="closeSide" aria-label="Fechar menu" style="width:32px;height:32px">${ic('x',16)}</button></div>
- <div class="church" style="cursor:default" role="note"><span class="cn"><small class="ch-net">${org?'Organização':'Plataforma'}</small><b>${org?ORG.n:'Alva'}</b><span>${meR}</span></span></div>
+ <div class="church" style="cursor:default" role="note"><span class="cn"><small class="ch-net">${org?'Organização':'Plataforma'}</small><b>${org?(S.platFrom?esc(S.platOrg):ORG.n):'Alva'}</b><span>${meR}</span></span></div>
  <nav class="nav" aria-label="Áreas">${org&&!pf?`<button class="ni" data-a="auOrgBack">${ic('chevL',18)}Igrejas da organização</button>`:''}${items.map(navItem).join('')}</nav>
  <div class="me">
   <button class="mebtn ${S.active==='perfil'?'on':''}" data-a="meMenu" aria-haspopup="menu">${pav(meN,'ceu')}<span class="cn"><b>${meN}</b><span>${meR}</span></span>${ic('updown',16)}</button>
@@ -192,7 +192,7 @@ function sidebarPlat(){
    <div class="seg" role="group" aria-label="Tema"><button data-a="theme" data-v="dia" aria-pressed="${S.theme==='dia'}">Dia</button><button data-a="theme" data-v="noite" aria-pressed="${S.theme==='noite'}">Noite</button></div>
    ${org?'':`<div class="pl">Simular perfil</div>
    <div class="seg" role="group" aria-label="Perfil da plataforma"><button data-a="auPlatformRole" data-v="SuperAdmin" aria-pressed="${sa}">SuperAdmin</button><button data-a="auPlatformRole" data-v="SuperOperator" aria-pressed="${!sa}">SuperOperator</button></div>`}
-   <hr><button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
+   <hr>${entSwitchBtn()}<button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
   </div>
  </div>`;
 }
@@ -281,7 +281,7 @@ function bdays(){
 }
 function home(){
  const n=openCount();
- return `<header class="hd rise"><div><p class="eb">${today()}</p><h1>${greet()}, <em>Rafael</em>.</h1><p class="lede" id="lede">${lede(n)}</p></div></header>
+ return `<header class="hd rise"><div><p class="eb">${today()}</p><h1>${greet()}, <em>${S.ent?esc(S.ent.first):'Rafael'}</em>.</h1><p class="lede" id="lede">${lede(n)}</p></div></header>
  <div class="dash">
   <div class="col">
    <section class="att rise" style="--d:1" aria-labelledby="h-att"><div class="sh"><h2 id="h-att">Precisa da sua atenção <span class="pill" id="cnt" style="${n?'':'visibility:hidden'}">${n}</span></h2><button class="lnk" data-a="undoAll" id="undoAll" style="${n<3?'':'display:none'}">Restaurar</button></div>${actCards()}</section>
@@ -294,7 +294,7 @@ function home(){
 function placeholder(id){const n=area(id);
  return `<header class="hd rise"><div><p class="eb">${n[3]||"Alva Web"}</p><h1>${n[2]}</h1><p class="lede">Esta área entra nas próximas etapas do protótipo.</p></div></header>
  <section class="card rise" style="--d:1;padding:56px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center"><span class="av" style="width:52px;height:52px;border-radius:16px;background:var(--brand-soft);color:var(--brand-text)">${ic(n[1],22)}</span><p style="margin:6px 0 0;font:italic 400 24px/28px var(--font-serif)">Em construção.</p><span style="font:400 14px/20px var(--font-text);color:var(--ink-muted)">Envie o print da tela atual e redesenhamos seguindo o mesmo sistema.</span><button class="lnk" data-a="nav" data-v="hoje" style="margin-top:6px">Voltar para o Dashboard ${ic('arrowR',14,2)}</button></section>`;}
-function topbar(){const c=S.plat?(S.scope==='org'?{n:'Organização',i:'OR'}:{n:'Plataforma',i:'PL'}):S.ro?{n:S.ro.n,i:'IN'}:CHURCHES[S.church];return `<button class="ibtn" data-a="side" aria-label="Abrir menu">${ic('menu',18)}</button>${logo(16,false)}<button class="ibtn" data-a="cmd" aria-label="Buscar">${ic('search',17)}</button><button class="ibtn" data-a="side" aria-label="${c.n}" style="background:var(--brand);color:var(--on-brand);box-shadow:none;font:700 11px/1 var(--font-text)">${c.i}</button>`;}
+function topbar(){const c=S.plat?(S.scope==='org'?{n:'Organização',i:'OR'}:{n:'Plataforma',i:'PL'}):S.ro?{n:S.ro.n,i:'IN'}:S.ent&&S.ent.ch?{n:S.ent.ch.n,i:S.ent.ch.n.split(' ').map(w=>w[0]).slice(0,2).join('')}:CHURCHES[S.church];return `<button class="ibtn" data-a="side" aria-label="Abrir menu">${ic('menu',18)}</button>${logo(16,false)}<button class="ibtn" data-a="cmd" aria-label="Buscar">${ic('search',17)}</button><button class="ibtn" data-a="side" aria-label="${c.n}" style="background:var(--brand);color:var(--on-brand);box-shadow:none;font:700 11px/1 var(--font-text)">${c.i}</button>`;}
 function render(){
  document.documentElement.dataset.theme=S.theme;
  if(S._navAct!==S.active){S._navAct=S.active;S.navOpen={};}
@@ -304,6 +304,7 @@ function render(){
  $('#main .wrap').innerHTML=/^(cafe|rest|shop|social)-/.test(S.active)?foodPage():S.active==='plat-org'?pltPage():S.active==='conectores'?cnPage():S.active==='hoje'?(S.ro?roHome():home()):S.active==='perfil'?perfilPage():S.active==='membros'?(S.member?profile():S.ro?roMembers():members()):S.active==='integracao'?(S.integ?integDetail():integList()):S.active==='discipulado'?(S.disc?discDetail():discList()):S.active==='acompanhamento'?(S.case?caseDetail():casesList()):S.active==='oracao'?prayerList():S.active==='casas'?(S.casa?casaDetail():casasList()):S.active==='redes'?redesList():S.active==='ministerios'?(S.mini?miniDetail():minisList()):S.active==='kvis'?kVis():S.active==='ksalas'?kSalas():S.active==='ktimes'?kTimes():S.active==='kplano'?kPlano():S.active==='kescalas'?kEscalas():S.active==='kturmas'?kTurmas():S.active==='visitantes'?idVisitors():S.active==='superusuarios'?idSuperUsers():S.active==='automacoes'?(S.atmJob?atmDetail():atmList()):S.active==='parametros'?sysParamsPage():S.active==='equipamentos'?eqPage():S.active==='recursos-plataforma'?idFlags():S.active==='usuarios'?(S.user?userDetail():usersList()):/^org-/.test(S.active)?(S.chp?chpPage():multiList()):S.active==='paises'?paisesPage():S.active==='auditoria'?auditPage():S.active==='cultos'||S.active==='eventos'||S.active==='integracoes'||S.active==='ag-ensino'?(S.evt?evDetail():evList(S.active)):CERPG[S.active]?(S.evt?evDetail():cerPage(S.active)):S.active==='calendario'?(S.evt?evDetail():calPage()):S.active==='ag-insc'?inscPage():S.active==='escalas'?(S.esc?escDetail():escList()):S.active==='esp-vis'?espVis():S.active==='reservas'?rvPage():S.active==='salas'?(S.sala?slDetail():slPage()):S.active==='noticias'?ntPage():S.active==='push'?puPage():S.active==='banners'?bnPage():S.active==='transmissoes'?txPage():S.active==='videos'?nxVideoPage():S.active==='series'?nxSeriesPage():S.active==='pregacoes'?pgPage():S.active==='musicas'?sgPage():S.active==='jornadas'?joPage():S.active==='cursos'?csPage():S.active==='fvis'?fVis():S.active==='aitens'?axItems():S.active==='acat'?axCats():S.active==='aemp'?axLoans():S.active==='adev'?axRets():S.active==='adist'?axDists():S.active==='atrf'?axTrans():S.active==='amov'?axMoves():S.active==='arel'?axRep():S.active==='flanc'?fLanc():S.active==='fpag'?fPag():S.active==='frec'?fRec():S.active==='fapr'?fApr():S.active==='frel'?fRel():S.active==='finf'?fInf():S.active==='fimp'?fImp():S.active==='fdoa'?fDoa():S.active==='fcon'?fCon():S.active==='fprev'?fPrev():S.active==='fplano'?fPlano():S.active==='ffech'?fFech():S.active==='material'?mtPage():placeholder(S.active);
  if(S.platFrom)$('#main .wrap').insertAdjacentHTML('afterbegin',pltBar());
  if(S.ro)$('#main .wrap').insertAdjacentHTML('afterbegin',roBar());
+ if(S.ent&&S.ent.ch&&!S.ro&&!S.plat)$('#main .wrap').insertAdjacentHTML('afterbegin',entBar());
  if(S.active==='plat-org')pltAfter();
  if(['cultos','eventos','integracoes','ag-ensino','bebes','batismos','consagracoes','casamentos','calendario','ag-insc'].includes(S.active))agAfter();
  if(S.active==='escalas')escAfter();

@@ -21,7 +21,7 @@ const authTabs=active=>{const on=active==='codeEmail'?1:0;return `<div class="au
 /* depois dos termos do Alva vem o termo da igreja (Administração › Termos, da organização): quem tem termo obrigatório pendente não entra; cada termo é um PDF */
 function authLanding(indices){S.authUser=S.authUser||USERS[0];if(!sxTmPlatOk(S.authUser.n)){S.orgNext=indices;S.auth='accept-terms';render();window.scrollTo({top:0});return;}if(!sxTmIgOk(S.authUser.n)){S.orgNext=indices;S.auth='accept-org';render();window.scrollTo({top:0});return;}S.authChurches=indices||CHURCHES.map((_,i)=>i);if(S.authChurches.length===1){S.church=S.authChurches[0];S.auth=null;S.active='hoje';}else S.auth='church';render();}
 /* depois do login: quem acabou de criar a conta (convite) entra com a própria conta e só então vê os termos pendentes; as demais contas da demonstração usam USERS[0] */
-function authEnter(em){const nw=S.authNew;if(nw&&String(em||'').trim().toLowerCase()===nw.e){S.authUser=nw.user;authLanding(nw.idx);}else{S.authUser=USERS[0];authLanding();}}
+function authEnter(em){const mail=String(em||'').trim().toLowerCase();S.ent=null;if(ENT_ACC[mail]){entLogin(mail);return;}const nw=S.authNew;if(nw&&String(em||'').trim().toLowerCase()===nw.e){S.authUser=nw.user;authLanding(nw.idx);}else{S.authUser=USERS[0];authLanding();}}
 /* política de privacidade geral: pública, só leitura (folha do PDF da política vigente, sem login nem aceite) */
 const auPolicyRef=()=>{const k=SX_TM_PL.find(x=>SX_TM[x].nome==='Política de privacidade'&&sxTmCur(x));return k?k+'|'+sxTmCur(k).v:'';};
 function authView(){
@@ -35,7 +35,7 @@ function authView(){
    ${locked?`<div class="au-lock">${ic('lock',16,2)}<div><b>Entrada por senha temporariamente bloqueada</b><span>Tente novamente em 14:59 ou use uma das opções abaixo.</span></div></div>`:''}
    <button class="btn pri au-cta" type="submit" ${locked?'disabled':''}>Entrar</button>
    ${locked?`<button class="btn sec au-cta" type="button" data-a="auGo" data-v="codeEmail">Entrar com código</button>`:''}
-   ${locked?'':`<p class="au-demo" style="text-align:left;margin-top:-4px">Entrar com conta demo (super admin)</p><div style="display:flex;gap:8px;margin-top:-6px">${[['igreja','church','Igreja'],['org','building','Organização'],['plat','sparkle','Plataforma']].map(([v,i,l])=>`<button type="button" class="btn sec au-cta au-demob" style="flex:1;width:auto;margin-top:0;padding:0 8px" data-a="auDemo" data-v="${v}">${ic(i,15)}${l}</button>`).join('')}</div>`}
+   ${locked?'':`<p class="au-demo" style="text-align:left;margin-top:-4px">Entrar com conta demo (super admin)</p><div style="display:flex;gap:8px;margin-top:-6px">${[['igreja','church','Igreja'],['org','building','Organização'],['plat','sparkle','Plataforma']].map(([v,i,l])=>`<button type="button" class="btn sec au-cta au-demob" style="flex:1;width:auto;margin-top:0;padding:0 8px" data-a="auDemo" data-v="${v}">${ic(i,15)}${l}</button>`).join('')}</div><button type="button" class="btn sec au-cta au-demob" style="margin-top:-8px" data-a="entDemo">${ic('users',15)}Daniel · quatro entradas</button>`}
    ${locked?`<button type="button" class="btn sec au-cta" data-a="auGo" data-v="forgot">Redefinir senha</button>`:''}
   </form>
   <div class="au-alt"><button class="au-opt" data-a="auGo" data-v="invite">${ic('mail',18)}<span><b>Primeiro acesso</b><small>Recebi um convite por e-mail</small></span>${ic('chevR',16)}</button></div>
@@ -50,8 +50,55 @@ function authView(){
  else if(v==='accept-terms')body=`<div class="au-h"><h1>Aceitar termos</h1><p>Há uma nova versão dos documentos. Confira antes de continuar.</p></div><form id="acceptTermsF" class="au-form">${identityTermsList((S.authUser||USERS[0]).n)}<p class="au-warn" id="termsRefusal" hidden>Sem aceitar os documentos obrigatórios, o acesso permanece bloqueado. Você pode rever sua escolha ou sair.</p><button class="btn pri au-cta" type="submit" disabled>Aceitar e continuar</button><button class="btn sec au-cta" type="button" data-a="auTermsRefuse">Recusar obrigatórios</button><button class="lnk" type="button" data-a="auScenario" data-v="normal">Sair</button></form>`;
  else if(v==='accept-org'){const u=S.authUser||USERS[0],l=trmIgPend(u.n),req=l.some(k=>SX_TM[k].req);body=`<div class="au-h"><h1>${l.length>1?'Termos da igreja':'Termo da igreja'}</h1><p>Agora falta o que a sua igreja pede. Leia o PDF e marque “Li e aceito”.</p></div><form id="orgTermF" class="au-form">${l.map(k=>{const T=SX_TM[k],c=sxTmCur(k);return `<div class="trm-ac"><p class="fl" style="margin:0 0 8px">${esc(T.nome)} · versão ${c.v}, enviada em ${dBR(c.d)} · ${T.req?'Obrigatório':'Opcional, não impede o acesso'}</p>${sxTmOf(u.n,k).length&&c.note?`<div class="au-lock">${ic('info',16,2)}<div><b>Nota da igreja</b><span>${esc(c.note)}</span></div></div>`:''}${trmSheet(T,c,true)}<label class="au-terms"><input type="checkbox" name="ok" data-k="${k}" ${T.req?'data-required="true"':''}><span class="cb">${ic('check',12,2.8)}</span><span>Li e aceito: ${esc(T.nome)}</span></label></div>`;}).join('')}<p class="au-warn" id="orgRefusal" hidden>Sem aceitar os obrigatórios, o acesso continua bloqueado. Você pode reler ou sair.</p><button class="btn pri au-cta" type="submit" ${req?'disabled':''}>Aceitar e continuar</button><button class="btn sec au-cta" type="button" data-a="auOrgRefuse">Não aceito</button><button class="lnk" type="button" data-a="auScenario" data-v="normal">Sair</button></form>`;}
  else if(v==='church'){const u=S.authUser||USERS[0],indices=S.authChurches||CHURCHES.map((_,i)=>i);body=`<div class="au-who">${uAv(u)}<span class="dkt"><b>${esc(u.n)}</b><span>${esc(S.authEmail||u.e)}</span></span></div><div class="au-h"><h1>Selecione a igreja</h1><p>Escolha a igreja em que deseja entrar.</p></div>${S.scope==='org'?`<button class="btn pri au-cta" style="margin-bottom:14px" data-a="auOrgEnter">${ic('building',16)}Entrar na organização</button>`:''}${S.authOrg?`<p class="au-net">${ic('church',13)}${esc(S.authOrg)}</p>`:''}<div class="au-ch2">${indices.map(i=>{const x=CHURCHES[i];return `<button class="au-ig2" data-a="auPick" data-v="${i}"><span class="au-ign"><b>${esc(x.n)}</b><span>${esc(x.city)}</span></span><span class="au-iga">${ic('arrowR',16,2)}</span></button>`;}).join('')}</div><button class="btn sec au-cta" data-a="auGo" data-v="login">${ic('chevL',15,2)}Trocar de conta</button>`;}
+ else if(v==='entry')body=entCardsView();
+ else if(v==='entry-app')body=entAppView();
  return `<div class="au">${brand()}<main class="au-main"><div class="au-card rise">${body}</div><p class="au-legal">© 2026 Alva · <a href="#" onclick="return false">Ajuda</a>${auPolicyRef()?` · <button type="button" class="lnk" style="font:inherit;color:inherit;padding:0" data-a="sxTmRead" data-v="${auPolicyRef()}">Política de privacidade</button>`:''}</p></main></div>`;
 }
+/* ---------- Entrada: a pessoa vê só os cartões que tem (Plataforma, Organização, Gestão e Membro) ----------
+ * Mesmo comportamento do protótipo do app. S.ent guarda a conta e onde ela está: ch = igreja em que entrou pela
+ * organização ou pela plataforma; via = como entrou na organização (own ou plat). gest e memb são índices de CHURCHES. */
+const ENT_ACC={'daniel.nogueira@email.com':{n:'Daniel Nogueira',first:'Daniel',plat:'SuperAdmin',org:'o1',gest:0,memb:0}};
+/* igrejas de exemplo das outras organizações (as da Igreja Alva são as de CHURCHES) */
+const ENT_CH={o2:[['Esperança Recife','Recife, PE']],o3:[['Vida Nova Centro','Curitiba, PR'],['Vida Nova Portão','Curitiba, PR'],['Vida Nova Pinhais','Pinhais, PR'],['Vida Nova Colombo','Colombo, PR'],['Vida Nova Araucária','Araucária, PR'],['Vida Nova Paranaguá','Paranaguá, PR']],o4:[['Águas Vivas Sede','Belo Horizonte, MG'],['Águas Vivas Contagem','Contagem, MG'],['Águas Vivas Betim','Betim, MG'],['Águas Vivas Nova Lima','Nova Lima, MG']]};
+const entChurches=oid=>oid==='o1'?CHURCHES.map((c,i)=>({n:c.n,city:c.city,i})):(ENT_CH[oid]||[]).map(([n,city])=>({n,city,i:0}));
+const entOrgOf=oid=>PLT_ORGS.find(o=>o.id===oid);
+const entCards=()=>{const e=S.ent;return e?[e.plat?'plat':'',e.org?'org':'',e.gest!=null?'gestao':'',e.memb!=null?'membro':''].filter(Boolean):[];};
+function entLogin(mail){S.ent={...ENT_ACC[mail],email:mail,via:'own',ch:null,last:''};S.authErr=0;const l=entCards();
+ entReset();S.auth='entry';
+ if(l.length>1){render();window.scrollTo({top:0});return;}
+ /* um cartão só: entra direto */
+ if(l[0]==='plat')entPlat();else if(l[0]==='org')entOrg(S.ent.org,'own');else entPick(l[0]);}
+/* zera a visão antes de entrar em outra */
+function entReset(){closeDlg(true);closePops();$('#side').classList.remove('open');Object.assign(S,{auth:null,ro:null,plat:false,platFrom:false,platOrg:'',scope:'',platformRole:null,chp:null,chpEd:null,seK:null,pltOrgId:null,member:null,animated:false});S.ent.via='own';S.ent.ch=null;}
+function entShow(){render();window.scrollTo({top:0});}
+function entPlat(){entReset();Object.assign(S,{plat:true,scope:'plat',platformRole:S.ent.plat,active:'plat-org'});entShow();}
+function entOrg(oid,via){const o=entOrgOf(oid);entReset();S.ent.via=via;Object.assign(S,{plat:true,scope:'org',platFrom:via==='plat',platOrg:o.n,platformRole:via==='plat'?S.ent.plat:null,active:'org-dados'});entShow();}
+function entChurch(oid,k,via){const o=entOrgOf(oid),c=entChurches(oid)[k];entReset();S.ent.via=via;S.ent.ch={oid,org:o.n,n:c.n,city:c.city};Object.assign(S,{platformRole:via==='plat'?S.ent.plat:null,church:c.i,active:'hoje'});entShow();toast(`Você está em ${c.n}`);}
+function entPick(id){const e=S.ent;e.last=id;
+ if(id==='plat')return entPlatDlg();
+ if(id==='org')return entOrgDlg(e.org);
+ if(id==='gestao'){entReset();Object.assign(S,{church:e.gest,active:'hoje'});entShow();toast(`Você está em ${CHURCHES[e.gest].n}`);return;}
+ S.auth='entry-app';render();window.scrollTo({top:0});}
+function entCardsView(){const e=S.ent,
+ card={plat:()=>['building','Plataforma','Organizações do Alva. Para entrar numa delas, você informa o motivo'],org:()=>['layers','Organização · '+entOrgOf(e.org).n,'Igrejas e usuários da organização'],gestao:()=>['sliders','Gestão · '+CHURCHES[e.gest].n,'Todos os módulos da igreja'],membro:()=>['user','Membro · '+CHURCHES[e.memb].n,'Agenda, grupos, cursos e tudo da sua caminhada']};
+ return `<div class="au-who">${pav(e.n,'ceu')}<span class="dkt"><b>${esc(e.n)}</b><span>${esc(e.email)}</span></span></div><div class="au-h"><h1>Como você quer entrar?</h1><p>Olá, ${esc(e.first)}. Dá para trocar a qualquer momento no menu do usuário.</p></div><div class="au-ch">${entCards().map(id=>{const [i,t,s]=card[id]();return `<button type="button" class="au-opt" data-a="entCard" data-v="${id}">${ic(i,20)}<span><b>${esc(t)}</b><small>${esc(s)}</small>${e.last===id?'<small style="color:var(--brand-text);font-weight:600">Último acesso</small>':''}</span>${ic('chevR',16)}</button>`;}).join('')}</div><button type="button" class="btn sec au-cta" data-a="logout">${ic('chevL',15,2)}Sair da conta</button>`;}
+/* o web não tem área de membro: o cartão leva ao aviso de usar o app */
+function entAppView(){const e=S.ent,many=entCards().length>1;
+ return `<div class="au-done"><span class="au-ic">${ic('phone',24,2)}</span><h1>A área do membro é no app</h1><p>Agenda, grupos, cursos e tudo da sua caminhada em <b>${esc(CHURCHES[e.memb].n)}</b> ficam no app Alva.</p><button type="button" class="btn pri au-cta" data-a="openMobile">${ic('phone',15)}Abrir o app</button><button type="button" class="lnk au-back" data-a="${many?'entSwitch':'logout'}">${many?'Trocar entrada':'Sair da conta'}</button></div>`;}
+/* lista com busca das janelas de entrada */
+const entList=(ph,rows)=>`<label class="sbox">${ic('search',16)}<input id="entQ" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label><div class="au-ch2" id="entL" style="margin-top:10px">${rows.map(([act,v,t,s])=>`<button type="button" class="au-ig2" data-a="${act}" data-v="${v}" data-q="${esc(t+' '+s)}"><span class="au-ign"><b>${esc(t)}</b><span>${esc(s)}</span></span><span></span><span class="au-iga">${ic('arrowR',16,2)}</span></button>`).join('')}</div><p class="hint" id="entNo" hidden>Nada encontrado. Tente outra busca.</p><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button></div>`;
+function entSearch(){const i=$('#entQ');i.addEventListener('input',()=>{const q=norm(i.value);let n=0;$$('#entL .au-ig2').forEach(b=>{const ok=norm(b.dataset.q).includes(q);b.style.display=ok?'':'none';if(ok)n++;});$('#entL').style.display=n?'':'none';$('#entNo').hidden=!!n;});}
+function entPlatDlg(){
+ openDlg(`${dlgHead('Plataforma','Para entrar numa organização, você informa o motivo.')}<button type="button" class="btn pri au-cta" data-a="entPlatGo">Entrar na Plataforma</button><p class="fl" style="margin:18px 0 8px">Ou entrar numa organização</p>${entList('Buscar organização',PLT_ORGS.filter(o=>o.on).map(o=>{const n=entChurches(o.id).length||o.ch;return ['entOrgPick',o.id,o.n,n+(n===1?' igreja':' igrejas')];}))}`,'sm');entSearch();}
+/* motivo obrigatório e protocolo opcional: a mesma janela da Plataforma, com a escolha de onde entrar */
+function entMotivo(oid){const l=entChurches(oid);
+ pltJustify(oid,l,(dest,reason,protocol)=>{if(dest==='')entOrg(oid,'plat');else entChurch(oid,+dest,'plat');logAccess(dest===''?entOrgOf(oid).n:l[+dest].n,reason,protocol);if(dest==='')toast(`Você está em ${entOrgOf(oid).n}`);});}
+function entOrgDlg(oid){const o=entOrgOf(oid);
+ if(!o||!o.on){toast('Organização inativa: ninguém dela entra até a reativação');return;}
+ openDlg(`${dlgHead(esc(o.n),'Entre na organização ou numa igreja dela.')}<button type="button" class="btn pri au-cta" data-a="entOrgGo">Entrar na organização</button><p class="fl" style="margin:18px 0 8px">Ou entrar numa igreja</p>${entList('Buscar igreja',entChurches(oid).map((c,k)=>['entChurchGo',k,c.n,c.city]))}`,'sm');entSearch();}
+/* faixa fixa na igreja em que entrou pela organização, e "Trocar entrada" do menu do usuário */
+const entBar=()=>`<div class="platbar" role="status">${ic('church',15)}<span>Você está em <b>${esc(S.ent.ch.n)}</b> · ${esc(S.ent.ch.org)}</span><button class="btn sec sm" data-a="entBack">${ic('chevL',14,2)}Voltar para a organização</button></div>`;
+const entSwitchBtn=()=>entCards().length>1?`<button class="pi" data-a="entSwitch">${ic('swap',17)}Trocar entrada</button>`:'';
 const pwRules=v=>({len:v.length>=8,num:/\d/.test(v),case:/[a-z]/i.test(v)&&/\d/.test(v)});
 function bindPw(f){const p=f.querySelector('[name=p]'),r=$('#rules');if(!p||!r)return;p.addEventListener('input',()=>{const s=pwRules(p.value);r.querySelectorAll('li').forEach(li=>li.classList.toggle('ok',s[li.dataset.r]));});}
 function fBad(f,n,m){const i=typeof n==='string'?f.querySelector(`[name=${n}]`):n;const fl=i.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent=m;return i;}
@@ -100,16 +147,24 @@ const AU={
  auOrgTerm:()=>{const l=SX_TM_IG.filter(k=>SX_TM[k].req&&sxTmCur(k));if(!l.length){toast('Nenhum termo obrigatório da igreja');return;}S.authUser=USERS[0];S.orgNext=undefined;l.forEach(k=>sxTmUndo(USERS[0].n,k));S.auth='accept-org';render();},
  auOrgRefuse:()=>confirmDel({title:'Recusar os documentos obrigatórios?',body:'Sem aceitar, o acesso continua bloqueado. O motivo fica registrado com a recusa.',label:'Recusar',why:'Ex.: quero ler com calma antes de aceitar',onConfirm:()=>{const f=$('#orgTermF');f.querySelectorAll('[data-required]').forEach(x=>x.checked=false);f.querySelector('[type=submit]').disabled=true;$('#orgRefusal').hidden=false;}}),
  uResendInvite:()=>toast('Convite reenviado · demonstração, nenhum e-mail enviado'),
- auScenario:v=>{S.authPreview=v;S.authErr=v==='error'?1:0;S.authOrg='';S.authUser=USERS[0];S.platformRole=v==='platform'?'SuperAdmin':null;S.scope='';S.plat=false;S.platFrom=false;if(v==='single'){authLanding([0]);return;}if(v==='platform'){S.auth=null;S.plat=true;S.scope='plat';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});return;}S.auth='login';render();},
+ auScenario:v=>{S.ent=null;S.authPreview=v;S.authErr=v==='error'?1:0;S.authOrg='';S.authUser=USERS[0];S.platformRole=v==='platform'?'SuperAdmin':null;S.scope='';S.plat=false;S.platFrom=false;if(v==='single'){authLanding([0]);return;}if(v==='platform'){S.auth=null;S.plat=true;S.scope='plat';S.active='plat-org';S.animated=false;render();window.scrollTo({top:0});return;}S.auth='login';render();},
  auPlatformRole:v=>{S.platformRole=v;render();},
  auResetResend:()=>toast('Código reenviado · demonstração: 123456'),
  auDemo:v=>{if(v==='igreja'){AU.auScenario('single');return;}if(v==='plat'){AU.auScenario('platform');return;}
-  S.authPreview='normal';S.authErr=0;S.authOrg='';S.authUser=USERS[0];S.platformRole=null;S.plat=false;S.platFrom=false;S.scope='org';authLanding();},
+  S.ent=null;S.authPreview='normal';S.authErr=0;S.authOrg='';S.authUser=USERS[0];S.platformRole=null;S.plat=false;S.platFrom=false;S.scope='org';authLanding();},
  auOrgEnter:()=>{S.auth=null;S.scope='org';S.plat=true;S.platFrom=false;S.platOrg='';S.active='org-dados';S.chp=null;S.seK=null;S.animated=false;render();window.scrollTo({top:0});},
- auOrgBack:()=>{closePops();S.plat=false;S.scope='org';S.authChurches=CHURCHES.map((_,k)=>k);S.auth='church';render();window.scrollTo({top:0});},
+ auOrgBack:()=>{closePops();if(S.ent){entOrgDlg(S.ent.org);return;}S.plat=false;S.scope='org';S.authChurches=CHURCHES.map((_,k)=>k);S.auth='church';render();window.scrollTo({top:0});},
  auGo:v=>{if(v==='login')S.scope='';const email=$('#auF [name=e], #codeEmailF [name=e]');if(email)S.authEmail=email.value.trim();if(v==='signup'){window.location.href='../site/#planos';return;}if(v==='signup1'){S.signStep=1;S.auth='signup';}else{if(v==='signup'&&S.auth!=='signup'){S.signStep=1;S.sign={};}if(v==='invite'){S.inviteOk=false;S.invitePrefill=false;}S.auth=v;}render();window.scrollTo({top:0});},
  auEye:(v,b)=>{const i=b.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eyeOff':'eye',18);b.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');i.focus();},
  auResend:(v,b)=>{b.disabled=true;toast('Link reenviado');let t=30;const it=setInterval(()=>{t--;if(t<=0){clearInterval(it);b.disabled=false;b.textContent='Reenviar link';}else b.textContent=`Reenviar em ${t}s`;},1000);},
+ entDemo:()=>{S.authPreview='normal';S.authErr=0;S.authEmail='daniel.nogueira@email.com';authEnter(S.authEmail);},
+ entCard:v=>entPick(v),
+ entPlatGo:()=>entPlat(),
+ entOrgPick:v=>entMotivo(v),
+ entOrgGo:()=>entOrg(S.ent.org,'own'),
+ entChurchGo:v=>entChurch(S.ent.org,+v,'own'),
+ entBack:()=>{const c=S.ent&&S.ent.ch;if(!c)return;entOrg(c.oid,S.ent.via);toast('Você voltou para a organização');},
+ entSwitch:()=>{entReset();S.auth='entry';render();window.scrollTo({top:0});},
  auPick:(v,b)=>{b.classList.add('pk-on');setTimeout(()=>{S.church=+v;S.auth=null;S.active='hoje';S.animated=false;render();window.scrollTo({top:0});toast(`Você está em ${CHURCHES[S.church].n}`);},350);},
 };
 

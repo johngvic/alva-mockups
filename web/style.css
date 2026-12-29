@@ -1382,6 +1382,7 @@ h1 em{font:italic 400 33px/34px var(--font-serif);letter-spacing:-.01em;color:va
 #auth{display:none}
 body.authmode #auth{display:block}
 body.authmode .app,body.authmode .toasts~*{display:none}
+body.authmode .toasts~.dlgw{display:flex}
 .au{min-height:100vh;display:flex;flex-direction:column}
 .au-brand{position:relative;overflow:hidden;isolation:isolate;color:#fff;background:linear-gradient(180deg,#07486e 0%,#002236 100%);padding:22px 20px 26px;display:flex;flex-direction:column;gap:18px;
  --sun1:#fff6e0;--sun2:#c7ebea;--sun3:#6da8a7;--sunray:#c7ebea}
