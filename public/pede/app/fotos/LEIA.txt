@@ -1,0 +1,41 @@
+Fotos do totem. Basta salvar o arquivo aqui com o nome abaixo e recarregar a página.
+Enquanto o arquivo não existir, o totem mostra a ilustração desenhada.
+Formato: JPG, deitado (proporção 4 x 3), com o produto no centro. Sugestão: 800 x 600.
+
+Produtos
+cafe.jpg        Café coado
+capp.jpg        Cappuccino
+suco.jpg        Suco natural
+refri.jpg       Refrigerante lata
+agua.jpg        Água
+paoq.jpg        Pão de queijo
+coxinha.jpg     Coxinha
+xsalada.jpg     X-salada
+combo.jpg       Combo lanche e refri
+bolo.jpg        Bolo no quilo
+comida.jpg      Comida no quilo
+livro.jpg       Livro devocional
+camiseta.jpg    Camiseta
+caneca.jpg      Caneca
+
+Adicionais (refri.jpg e suco.jpg, acima, valem também como bebida do combo)
+bacon.jpg
+ovo.jpg
+
+Categorias
+bebidas.jpg
+salgados.jpg
+combos.jpg
+quilo.jpg
+loja.jpg
+
+Opcionais (tamanhos e observações)
+cafe-p.jpg
+cafe-m.jpg
+camiseta-p.jpg
+camiseta-m.jpg
+camiseta-g.jpg
+obs-sem-cebola.jpg
+obs-sem-tomate.jpg
+obs-sem-alface.jpg
+obs-bem-passado.jpg
