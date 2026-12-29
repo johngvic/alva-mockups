@@ -174,7 +174,7 @@ const A={
  setChurch:async v=>{if(S.church.id===v){closeSheet();return;}S.church=CHURCHES.find(c=>c.id===v);await closeSheet();overlayLoading('Trocando para '+S.church.name+'…');await wait(900);$('#overlay').innerHTML='';S.hist=[];S.view='membro';S.screen=canGestao()?'profile':'home';render();},
  admin:()=>S.role==='admin'?toast('info','Abrindo painel admin','O painel web abre no navegador.'):toast('error','Acesso restrito','O painel é só para administradores. Troque o perfil na escolha de igreja (demo).'),
  logout:()=>logoutSheet(),
- doLogout:async()=>{await closeSheet();S.hist=[];S.church=null;S.screen='welcome';render('back');toast('info','Você saiu da conta','Até logo!');}
+ doLogout:async()=>{await closeSheet();entReset();S.view='membro';S.hist=[];S.church=null;S.screen='welcome';render('back');toast('info','Você saiu da conta','Até logo!');}
 };
 function flashSaved(){const s=$('#nSaved');if(!s)return;s.innerHTML=ic('check',14,2.75)+'Salvo';s.classList.remove('on');void s.offsetWidth;s.classList.add('on');}
 /* ---------- form submits ---------- */
@@ -186,7 +186,7 @@ const F={
   if(p.toLowerCase()==='errada'){setErr('lPass','E-mail ou senha incorretos');toast('error','E-mail ou senha incorretos','Tente de novo ou entre com código por e-mail.');return;}
   const lgn={bloqueada:'LGN-01',revogado:'LGN-02',inativo:'LGN-03',indisponivel:'LGN-04'}[p.toLowerCase()];if(lgn){S.email=e;S.lgn=lgn;go('loginMotivo');return;} /* demonstração: senhas que simulam a recusa */
   S.email=e;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}else if(isNewAcct(e)){S.user={first:S.newAcct.first,name:S.newAcct.name};S.role='membro';}else{S.user={first:'Rafael',name:'Rafael Pereira'};S.role='membro';}
-  go('church');},
+  entLogin()||go('church');},
  async sendCode(f){const e=val('cEmail');if(!e){setErr('cEmail','Informe seu e-mail.');return;}if(!EMAIL_RE.test(e)){setErr('cEmail','Digite um e-mail válido, como nome@email.com.');return;}
   await busy($('button[type=submit]',f),1000);S.email=e;S.otpCtx='login';S.su.att=5;S.su.expAt=Date.now()+15*60000;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}else if(isNewAcct(e)){S.user={first:S.newAcct.first,name:S.newAcct.name};S.role='membro';}
   toast('success','Código enviado','Confira a caixa de entrada de '+e+'.');go('otp');},

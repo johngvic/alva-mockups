@@ -1,5 +1,5 @@
 /* ---------- engine ---------- */
-const tabsFor=()=>S.view==='gestao'?gTabs():S.role==='visitante'?TABS.filter(t=>t[0]!=='cursos'):TABS;
+const tabsFor=()=>S.view==='plat'?PLT_TABS:S.view==='org'?OG_TABS:S.view==='gestao'?gTabs():S.role==='visitante'?TABS.filter(t=>t[0]!=='cursos'):TABS;
 const TABS=[['home','home','Início'],['agenda','calendar','Agenda'],['grupos','users','Grupos'],['cursos','book','Cursos'],['mais','dots','Mais']];
 const APP=['home','agenda','grupos','cursos','curso','mais'];
 let resendTimer=null,playTimer=null,expTimer=null;
@@ -45,7 +45,7 @@ const HOOK={
     await wait(900);ins.forEach(i=>{i.value='';i.classList.remove('filled')});box.classList.remove('bad');if(S.su.att<=0){lock();return;}ins[0].focus();return;}
    box.classList.add('ok');msg.textContent='';await wait(550);
    if(S.otpCtx==='signup'){go('identity');}
-   else{overlayLoading('Entrando…');await wait(800);go('church');}
+   else{overlayLoading('Entrando…');await wait(800);entLogin()||go('church');}
   };
   ins.forEach((inp,i)=>{
    inp.addEventListener('input',()=>{const d=inp.value.replace(/\D/g,'');if(d.length>1){d.slice(0,6-i).split('').forEach((ch,k)=>{ins[i+k].value=ch;ins[i+k].classList.add('filled')});ins[Math.min(i+d.length,5)].focus();check();return;}inp.value=d;inp.classList.toggle('filled',!!d);if(d&&i<5)ins[i+1].focus();if(msg.textContent&&S.su.att>0)msg.textContent='';check();});

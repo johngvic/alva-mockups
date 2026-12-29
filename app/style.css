@@ -1940,3 +1940,8 @@ article.lim-ov{background:linear-gradient(165deg,color-mix(in srgb,var(--danger-
 .adm-p .vn,.adm-p .vs{overflow-wrap:anywhere}.adm-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:0 0 12px}
 .adm-chips{display:flex;flex-wrap:wrap;gap:8px}.adm-chip{appearance:none;border:0;display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:4px 12px 4px 4px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:600 13px/1.2 var(--font-text);cursor:pointer}
 .adm-chip .avatar{width:28px;height:28px;font-size:11px}.adm-min{font:600 13px/1.2 var(--font-text);color:var(--ink-muted);text-align:right;max-width:45%;overflow-wrap:anywhere}
+/* faixa de onde a pessoa está (organização ou igreja aberta por cima), com o botão de voltar */
+.ctxbar{position:absolute;z-index:35;top:46px;left:12px;right:12px;height:50px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;border-radius:var(--r-md);background:var(--surface-raised);box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--ink)}
+.ctxbar small{font:500 11px/14px var(--font-text);color:var(--ink-muted)}.ctxbar small,.ctxbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctxbar b{font:700 14px/18px var(--font-text)}
+.ctxbar .btn{flex:none;padding:0 10px;gap:4px}
+.phone.has-ctx #view{top:100px}.phone.has-ctx .screen{background-image:none}.phone.has-ctx .apphead{padding-top:14px}.phone.has-ctx .subhead{padding-top:10px}.phone.has-ctx .topbar{padding-top:4px}

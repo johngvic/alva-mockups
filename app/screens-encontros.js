@@ -238,9 +238,9 @@ function cmoMinAfc(r){const evs=AGE.filter(e=>e.min===r.n&&e.st!=='ca'&&(!e.date
 const cmoCt=r=>{const l=Object.entries(LSD.conteudo||{}).flatMap(([sec,c])=>(c.rows||[]).filter(x=>x.own===r.n).map(x=>({sec,x})));
  return `<div class="stack g2"><p class="eb2">Conteúdo</p>${l.length?`<div class="vl">${l.map(({sec,x})=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(x.n)}</span><span class="vs">${esc(sec)} · ${x.st==='at'?'Ativo':'Inativo'}</span></span>${can('ministerios','editar')&&r.st==='at'&&sec!=='Pregações'?`<button class="link" data-a="cmoCtTg" data-v="${r.id}|${x.id}">${x.st==='at'?'Inativar':'Reativar'}</button>`:''}</div>`).join('')}</div>`:'<p class="vs">Nenhum conteúdo deste ministério.</p>'}</div>`;};
 Object.assign(A,{
- cmoCasa:id=>{const c=CM_CASAS.find(x=>x.id===id);closeSheet().then(()=>{if(c.st==='at')cmoCasaAfc(c);else{c.st='at';cmoDone(c,'Casa reativada');}});},
+ cmoCasa:id=>{const c=CM_CASAS.find(x=>x.id===id);closeSheet().then(()=>{if(c.st==='at')cmoCasaAfc(c);else entConfirm('Reativar '+esc(c.n)+'?','A casa volta à lista ativa e à busca. Encontros cancelados e participantes desvinculados não voltam.','Reativar',()=>{c.st='at';cmoDone(c,'Casa reativada');});});},
  cmoRede:id=>{const r=CM_REDES.find(x=>x.id===id);closeSheet().then(()=>{if(r.st==='at')cmoRedeAfc(r);else{r.st='at';cmoDone(r,'Rede reativada');}});},
- cmoMin:id=>{const r=CM_MINS.find(x=>x.id===id);closeSheet().then(()=>{if(r.st==='at')cmoMinAfc(r);else{r.st='at';cmoDone(r,'Ministério reativado');}});},
+ cmoMin:id=>{const r=CM_MINS.find(x=>x.id===id);closeSheet().then(()=>{if(r.st==='at')cmoMinAfc(r);else entConfirm('Reativar o Ministério de '+esc(r.n)+'?','Ele volta a aparecer. Reuniões, eventos, escalas, times e acessos não voltam.','Reativar',()=>{r.st='at';cmoDone(r,'Ministério reativado');});});},
  cmoCtTg:v=>{const [mid,cid]=v.split('|'),x=Object.values(LSD.conteudo).flatMap(c=>c.rows||[]).find(y=>y.id===cid);if(!x)return;
   if(x.st!=='at'){x.st='at';softRender();toast('success','Reativado',x.n);A.lsOpen(mid);return;}
   vsConfirm('Inativar '+esc(x.n)+'?','Os usos existentes permanecem; o conteúdo deixa de aparecer no app. Dá para reativar depois.','Inativar',()=>{x.st='in';closeSheet().then(()=>{softRender();toast('success','Inativado',x.n);A.lsOpen(mid);});});}

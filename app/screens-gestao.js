@@ -78,10 +78,11 @@ V.gSecao=()=>{const m=gMod(S.gmod);return{sb:'var(--ink)',tabs:'gMods',amb:'grup
 
 V.gMais=()=>({sb:'var(--ink)',tabs:'gMais',amb:'mais',html:`${appHead(`<div class="mhead">${pavM(S.user.name,'ceu','lg')}<span class="stack" style="align-items:flex-start;gap:2px"><span class="t2">${esc(S.user.name)}</span><span class="callout">${S.church.name} · Gestão</span></span></div>`)}
  <div class="pad stack g8" style="padding-top:16px">
-  ${vswitch('membro')}
+  ${S.ctx?'':vswitch('membro')}
   <button class="btn outline block md" data-a="gServico">Pedir um serviço à Zeladoria</button>
   <section class="mgrp"><p class="eb2" style="margin-bottom:4px">Conta</p>
-   <button class="mrow" data-a="switchChurch"><span class="chdot" style="background:${MK[S.church.tone==='ceu'?'oceano':S.church.tone]}"></span><span class="grow stack" style="gap:1px"><span class="chm">Igreja atual</span><span class="mt">${S.church.name.replace('Alva ','')}</span></span><span class="mm hotline">Trocar</span><span class="ma" aria-hidden="true">${ic('swap',16,2)}</span></button>
+   ${S.ctx?entRow('Voltar para a organização','entBack'):entAcct()?'':`<button class="mrow" data-a="switchChurch"><span class="chdot" style="background:${MK[S.church.tone==='ceu'?'oceano':S.church.tone]}"></span><span class="grow stack" style="gap:1px"><span class="chm">Igreja atual</span><span class="mt">${S.church.name.replace('Alva ','')}</span></span><span class="mm hotline">Trocar</span><span class="ma" aria-hidden="true">${ic('swap',16,2)}</span></button>`}
+   ${entSwitchRow()}
   </section>
   <section class="stack g3"><button class="btn danger block md" data-a="logout">Sair da conta</button><p class="foot" style="text-align:center;margin:4px 0 0">alva v2.0.0</p></section>
  </div>`});
@@ -113,23 +114,92 @@ Object.assign(A,{
  $('#subsSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.subs=b.dataset.v;$$('#subsSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));softRender();});})();
 /* perfil ou acesso mudou: sai da Gestão se perdeu o acesso; senão recarrega a Gestão */
 function gSyncRole(){const ls=$('#liderSec');if(ls)ls.hidden=S.role!=='lider';
+ if(S.ctx){const r=S.role;entReset();S.role=r;S.view='membro';S.hist=[];S.screen='home';lastTab=null;render('tab');return true;}
  if(S.screen==='profile'){if(!canGestao()){S.hist=[];S.view='membro';S.screen='home';}render('tab');return true;}
  if(S.view!=='gestao')return false;
  if(!canGestao())S.view='membro';
  S.hist=[];S.gmod=null;S.screen=S.view==='gestao'?'gInicio':'home';lastTab=null;render('tab');return true;}
 
-/* ---------- Escolha do perfil na entrada: depois da igreja, quem tem Gestão decide como quer usar o app ---------- */
+/* ---------- Entrada: a pessoa vê só os cartões que tem (Plataforma, Organização, Gestão e Membro) ----------
+   Entrar numa organização ou numa igreja por cima guarda o que a pessoa é na própria igreja; voltar devolve. */
 APP.push('profile');
-S.lastView='membro';
-V.profile=()=>{const v=visibleMods(),adm=S.role==='admin',sub=adm?'Todos os módulos da igreja':v.map(m=>m[1]).join(', ');
- const card=(id,ic_,t,s)=>`<button class="pcard ${S.lastView===id?'last':''}" data-a="pickProfile" data-v="${id}"><span class="pc-i">${ic(ic_,26,1.6)}</span><span class="grow stack" style="gap:3px;align-items:flex-start"><span class="row" style="gap:10px;align-items:baseline"><b>${t}</b>${S.lastView===id?'<span class="chl">Último acesso</span>':''}</span><span class="vs" style="white-space:normal">${s}</span></span><span class="ma" aria-hidden="true">${ic('arrowR',18,2)}</span></button>`;
- return{sb:'var(--ink)',amb:'church',html:`${appHead(`<div class="stack g2"><p class="eyebrow">${S.church.name}</p><h1 class="big" style="margin:0">Como você quer entrar?</h1></div>`)}
+S.lastView='membro';S.ctx=null;S.entOwn=null;S.glBase=null;S.entDest='';
+/* conta com Plataforma ou Organização (vem de USERS) */
+const entAcct=()=>Object.values(USERS).find(u=>u.name===S.user.name&&(u.plat||u.org))||null;
+const entCards=()=>{const a=entAcct(),gest=S.entOwn?S.entOwn.gest:canGestao();return [a&&a.plat?'plat':'',a&&a.org?'org':'',gest?'gestao':'','membro'].filter(Boolean);};
+const entReset=()=>{const o=S.entOwn;if(o){S.role=o.role;S.gl=o.gl;S.church=o.church;}S.entOwn=null;S.ctx=null;};
+function entGo(view,screen){S.view=view;S.hist=[];S.gmod=null;S.gpage=null;lastTab=null;S.screen=screen;$('#overlay').innerHTML='';render('tab');}
+function entPlat(){entReset();S.lastView='plat';S.ctx={kind:'plat'};S.plt.q='';S.plt.f='at';entGo('plat','pltInicio');}
+function entOrg(oid,via){entReset();if(via==='own')S.lastView='org';S.ctx={kind:'org',oid,via};Object.assign(S.og,{q:'',f:'at',scope:'org'});entGo('org','ogInicio');}
+function entChurch(oid,cid,via){entReset();if(via==='own')S.lastView='org';S.entOwn={role:S.role,gl:{...S.gl},church:S.church,gest:canGestao()};S.role='admin';S.church=ogChurch(oid,cid);S.ctx={kind:'church',oid,cid,via};entGo('gestao','gInicio');}
+/* depois do login: quem tem Plataforma ou Organização vai direto aos cartões, na própria igreja */
+function entLogin(){S.entOwn=null;S.ctx=null;const a=entAcct();
+ if(a&&a.gl){if(!S.glBase)S.glBase={...S.gl};S.gl={...a.gl};}else if(S.glBase){S.gl=S.glBase;S.glBase=null;}
+ const sel=$('#liderMod');if(sel)sel.value=S.gl.mod;
+ if(!a)return false;
+ S.church=CHURCHES.find(c=>c.id===a.church);S.view='membro';S.hist=[];S.screen=termsDue()?'terms':orgPending()?'orgTerm':'profile';$('#overlay').innerHTML='';render();return true;}
+const entRow=(t,act)=>`<button class="mrow" data-a="${act}"><span class="mt">${t}</span><span class="ma" aria-hidden="true">${ic('arrowR',16,2)}</span></button>`;
+const entSwitchRow=()=>entCards().length>1?entRow('Trocar entrada','entSwitch'):'';
+/* Mais da Plataforma e da Organização */
+const entMais=label=>`${appHead(`<div class="mhead">${pavM(S.user.name,'ceu','lg')}<span class="stack" style="align-items:flex-start;gap:2px"><span class="t2">${esc(S.user.name)}</span><span class="callout">${esc(label)}</span></span></div>`)}
+ <div class="pad stack g8" style="padding-top:16px"><section class="mgrp"><p class="eb2" style="margin-bottom:4px">Conta</p>${S.ctx&&S.ctx.kind==='org'&&S.ctx.via==='plat'?entRow('Sair da organização','entBack'):''}${entSwitchRow()}</section>
+  <section class="stack g3"><button class="btn danger block md" data-a="logout">Sair da conta</button><p class="foot" style="text-align:center;margin:4px 0 0">alva v2.0.0</p></section></div>`;
+/* confirmação simples: Cancelar à esquerda, a ação à direita */
+const entConfirm=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div><div class="row g3"><button class="btn outline md grow" data-a="closeSheet">Cancelar</button><button class="btn primary md grow" id="entY">${yes}</button></div></div>`,sh=>$('#entY',sh).addEventListener('click',()=>closeSheet().then(fn)));
+
+V.profile=()=>{const v=visibleMods(),a=entAcct(),adm=S.role==='admin',sub=adm?'Todos os módulos da igreja':v.map(m=>m[1]).join(', '),ch=S.church.name;
+ const CARD={plat:['building','Plataforma','Organizações do Alva. Para entrar numa delas, você informa o motivo'],org:['layers',a&&a.org?'Organização · '+ogOrg(a.org).n:'','Igrejas e usuários da organização'],gestao:['sliders','Gestão · '+ch,sub],membro:['user','Membro · '+ch,'Agenda, grupos, cursos e tudo da sua caminhada']};
+ const card=id=>{const [i,t,s]=CARD[id];return `<button class="pcard ${S.lastView===id?'last':''}" data-a="pickProfile" data-v="${id}"><span class="pc-i">${ic(i,26,1.6)}</span><span class="grow stack" style="gap:3px;align-items:flex-start;text-align:left"><b>${esc(t)}</b>${S.lastView===id?'<span class="chl">Último acesso</span>':''}<span class="vs" style="white-space:normal">${esc(s)}</span></span><span class="ma" aria-hidden="true">${ic('arrowR',18,2)}</span></button>`;};
+ return{sb:'var(--ink)',amb:'church',html:`${appHead(`<div class="stack g2"><p class="eyebrow">Olá, ${esc(S.user.first)}</p><h1 class="big" style="margin:0">Como você quer entrar?</h1></div>`)}
  <div class="pad stack g4">
-  ${card('membro','user','Membro','Agenda, grupos, cursos e tudo da sua caminhada')}
-  ${canGestao()?card('gestao','sliders','Gestão',sub):''}
+  ${entCards().map(card).join('')}
   <p class="foot" style="margin:8px 0 0">Dá para trocar a qualquer momento em Mais.</p>
+  <button class="tlink" data-a="logout">Sair da conta</button>
  </div>`};};
-A.pickProfile=v=>{S.lastView=v;if(v==='gestao')return A.switchView('gestao');S.view='membro';S.hist=[];S.screen='home';lastTab=null;render('tab');};
+
+/* Plataforma: entrar na visão dela, ou escolher uma organização (e, se quiser, uma igreja) */
+function entPlatSheet(){const l=OGS.filter(o=>o.on);
+ sheet(`<div class="stack g4"><h3 class="t2">Plataforma</h3><button class="btn primary md block" data-a="entPlatGo">Entrar na Plataforma</button>
+  <p class="eb2">Ou entrar numa organização</p>${fndBox('entOrgs','Buscar organização')}<div class="vl" id="entOrgs">${l.map(o=>`<button class="vr tap" data-a="entPick" data-v="${o.id}" data-q="${esc(o.n)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(o.n)}</span><span class="vs">${ogPl(ogLive(o).length,'igreja','igrejas')}</span></span>${ic('arrowR',16,2)}</button>`).join('')}</div>
+  <button class="tlink" data-a="closeSheet">Cancelar</button></div>`);}
+/* motivo obrigatório (até 300) e protocolo opcional (até 100), como no web */
+function entMotivo(oid){const o=ogOrg(oid);S.entDest='';
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Motivo do acesso</h3><p class="callout">Entrar em ${esc(o.n)} como ${pltRole()}. Fica registrado no Log de acessos.</p></div>
+  ${field({id:'entWhy',label:'Motivo',area:true,ph:'Por que você está entrando nesta organização?',max:300})}
+  ${field({id:'entProt',label:'Protocolo ou chamado (opcional)',ph:'Ex.: SUP-1234',max:100})}
+  <div class="field"><label>Onde entrar</label>${vsChips('entDest','',[['','Organização'],...ogLive(o).map(c=>[c.id,esc(c.name)])])}</div>
+  <div class="row g3"><button class="btn outline md grow" data-a="closeSheet">Cancelar</button><button class="btn primary md grow" id="entIn">Entrar</button></div></div>`,sh=>$('#entIn',sh).addEventListener('click',()=>{
+   if(!val('entWhy')){setErr('entWhy','Escreva o motivo para entrar.');return;}
+   const dest=S.entDest;closeSheet().then(()=>{if(dest)entChurch(oid,dest,'plat');else entOrg(oid,'plat');toast('success','Você está em '+(dest?ogChurch(oid,dest).name:o.n),'Acesso registrado no Log de acessos.');});}));}
+/* Organização: entrar nela, ou escolher uma igreja */
+function entOrgSheet(oid){const o=ogOrg(oid);
+ sheet(`<div class="stack g4"><h3 class="t2">${esc(o.n)}</h3><button class="btn primary md block" data-a="entOrgGo" data-v="${oid}">Entrar na organização</button>
+  <p class="eb2">Ou entrar numa igreja</p>${fndBox('entChs','Buscar igreja')}<div class="vl" id="entChs">${ogLive(o).map(c=>`<button class="vr tap" data-a="entChGo" data-v="${oid}|${c.id}" data-q="${esc(c.name+' '+c.city)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(c.name)}</span><span class="vs">${esc(c.city)}${c.main?' · principal':''}</span></span>${ic('arrowR',16,2)}</button>`).join('')}</div>
+  <button class="tlink" data-a="closeSheet">Cancelar</button></div>`);}
+
+/* faixa fixa: onde a pessoa está e o botão de voltar */
+function entBar(){const ph=$('#phone');if(!ph||!ph.classList)return;const old=$('#ctxBar');if(old&&old.remove)old.remove();
+ const c=S.ctx,show=!!c&&S.view!=='membro'&&S.screen!=='profile'&&!AUTHS.includes(S.screen)&&(c.kind==='church'||(c.kind==='org'&&c.via==='plat'));
+ ph.classList.toggle('has-ctx',show);if(!show)return;
+ const o=ogOrg(c.oid),ch=c.kind==='church';
+ ph.insertAdjacentHTML('beforeend',`<div class="ctxbar" id="ctxBar" role="status"><span class="grow stack" style="min-width:0"><small>Você está em${ch?' · '+esc(o.n):''}</small><b>${esc(ch?ogChurch(c.oid,c.cid).name:o.n)}</b></span><button class="btn outline sm" data-a="entBack">${ic('chevL',14,2.25)}${ch?'Voltar para a organização':'Sair da organização'}</button></div>`);}
+{const base=render;render=function(){const r=base.apply(this,arguments);entBar();return r;};}
+
+Object.assign(A,{
+ pickProfile:v=>{const a=entAcct();
+  if(v!=='plat'&&a&&a.org&&!ogOrg(a.org).on){toast('info','Organização inativa','Ninguém dela entra até a reativação.');return;}
+  if(v==='plat')return entPlatSheet();
+  if(v==='org')return entOrgSheet(a.org);
+  entReset();S.lastView=v;if(v==='gestao')return A.switchView('gestao');S.view='membro';S.hist=[];S.screen='home';lastTab=null;render('tab');},
+ entPlatGo:()=>{closeSheet().then(entPlat);},
+ entPick:v=>{closeSheet().then(()=>entMotivo(v));},
+ entDest:v=>{S.entDest=v;$$('.sheet [data-a=entDest]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));},
+ entOrgGo:v=>{closeSheet().then(()=>entOrg(v,'own'));},
+ entChGo:v=>{const [o,c]=v.split('|');closeSheet().then(()=>entChurch(o,c,'own'));},
+ /* voltar não pede o motivo de novo */
+ entBack:()=>{const c=S.ctx;if(!c)return;closeSheet().then(()=>{if(c.kind==='church')entOrg(c.oid,c.via);else entPlat();});},
+ entSwitch:()=>{entReset();S.view='membro';S.hist=[];S.screen='profile';$('#overlay').innerHTML='';lastTab=null;render('tab');}
+});
 
 /* Abas das seções da Gestão: a aba selecionada fica no centro, o traço colorido desliza até ela, as bordas esmaecem quando há mais
    e as setas ou o arrastar para o lado passam de uma seção à outra. Só no app: o web mantém o menu lateral. */
