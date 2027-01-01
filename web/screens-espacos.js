@@ -17,6 +17,7 @@ const ESPS=[
  {id:'s7',n:'Sala Berçário',cap:15,loc:'Anexo',desc:'',act:true,rec:['ar'],tone:'damasco',icon:'baby',fixed:[]},
  {id:'s8',n:'Sala Maternal',cap:20,loc:'Anexo',desc:'',act:true,rec:['ar'],tone:'damasco',icon:'baby',fixed:[]},
  {id:'s9',n:'Sala Jardim',cap:22,loc:'Anexo',desc:'',act:true,rec:['ar'],tone:'damasco',icon:'baby',fixed:[]},
+ {id:'s10',n:'Tatame',cap:30,loc:'Fora da igreja',desc:'Espaço do jiu-jitsu, em outro endereço.',act:true,rec:[],tone:'lima',icon:'award',fixed:[]},
  {id:'s6',n:'Sala de Oração',cap:15,loc:'Térreo',desc:'Em reforma até novembro.',act:false,rec:[],tone:'lima',icon:'hands',fixed:[]},
 ];
 /* uso fixo: regras com vigência e recorrência (dia fixo, semanal, quinzenal, mensal, anual) */
