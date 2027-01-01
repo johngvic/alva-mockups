@@ -1,5 +1,5 @@
 /* ================= Visitantes na Casa e nos Projetos sociais (01/01/2027) =================
- * Cadastro mínimo de quem não é membro, em memória, usado pela aba Visitantes da casa (screens-casas.js) e pelos alunos
+ * Cadastro mínimo de quem não é membro, em memória, usado pela aba Participantes da casa (screens-casas.js) e pelos alunos
  * dos Projetos sociais (screens-projetos.js). Menor só entra com responsável (membro, só ligado, ou visitante).
  * O visitante já cadastrado (ou com conta no app) só é achado pelo telefone ou e-mail exato: não há lista de todos.
  * A família fica guardada no visitante (mesma ideia de Membros: pessoa + parentesco). Todos os nomes começam com "pso". */
@@ -27,7 +27,7 @@ const psoVisNoEnc=m=>{const n=Object.keys(m.pres||{}).filter(k=>psoEhVis(k)&&m.p
 const psoRe=top=>{const y=window.scrollY;render();window.scrollTo(0,top?0:y);};
 const psoCntTxt=(m,v)=>`<b>${m}</b> ${m===1?'membro':'membros'} e <b>${v}</b> ${v===1?'visitante':'visitantes'}`;
 
-/* ---------- janela de cadastro: membro (só nos projetos) ou visitante; menor pede o responsável ----------
+/* ---------- janela de adicionar (casa e projeto): membro ou visitante; visitante menor (e, no projeto, qualquer menor) pede o responsável ----------
  * o = { title, sub, comMembro, fora:[ids que já estão na lista], foraMsg, projeto (ou null), onSave({ref,resp,aut,alg,turma,faixa,grau}) } */
 function psoPessoaDlg(o){
  const P=o.projeto||null,membros=MEMBERS.filter(m=>m.st==='integrado'),adultos=membros.filter(m=>!psoMenor(m)),cand=membros.filter(m=>!o.fora.includes(m.id));
@@ -55,7 +55,7 @@ function psoPessoaDlg(o){
  const found={q:null,rq:null};
  const tipo=()=>o.comMembro?E.tipo.value:'v';
  const nascDe=()=>tipo()==='m'?((E.mid.value&&byId(E.mid.value))||{}).nasc||'':E.nasc.value;
- const menorAgora=()=>!!nascDe()&&age(nascDe())<18;
+ const menorAgora=()=>!!nascDe()&&age(nascDe())<18&&!(!P&&tipo()==='m');
  const sync=()=>{const t=tipo();show('m',t==='m');show('v',t==='v');const mn=menorAgora();show('menor',mn);show('rm',E.rtipo.value==='m');show('rv',E.rtipo.value==='v');};
  const turmaAuto=()=>{if(!P)return;const n=nascDe();if(!n)return;const a=age(n),t=P.turmas.find(x=>psoCabe(x,a));E.turma.value=t?t.id:'';const fl=E.turma.closest('.fld');fl.classList.toggle('bad',!t);fl.querySelector('.err').textContent=t?'':`Não há turma para ${a} anos. Crie a turma na aba Turmas.`;};
  const achar=name=>{const v=psoAchar(E[name].value),h=f.querySelector(`[data-psoh="${name}"]`),pre=name==='q'?'':'r';found[name]=v;

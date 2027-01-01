@@ -82,19 +82,11 @@ function casaDetail(){
    <div><b>${c.ppl.length}</b><span>Participantes</span></div><div><b>${c.total}</b><span>Encontros</span></div>
    <div><b>${r}%</b><span>Presença média <em class="${r>=pr?'up':'dn'}">${r>=pr?'↑':'↓'} ${Math.abs(r-pr)} p.p.</em></span></div><div><b>${lm?fmtD(lm.d):'—'}</b><span>Último encontro</span></div>
   </div>
-  <div class="ptabs" role="tablist">${[['geral','Visão geral'],['part','Participantes'],['vis','Visitantes'],['enc','Encontros'],['disc','Discipulado'],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.ctab===t[0]?'on':''}" data-a="hTab" data-v="${t[0]}">${t[1]}${t[0]==='vis'&&(c.vis||[]).length?`<small>${c.vis.length}</small>`:''}${t[0]==='part'&&c.req.length?`<small class="warn">${c.req.length}</small>`:''}</button>`).join('')}<button role="tab" class="${S.ctab==='hist'?'on':''}" data-a="hTab" data-v="hist">Histórico</button><span class="tind"></span></div>
+  <div class="ptabs" role="tablist">${[['geral','Visão geral'],['part','Participantes'],['enc','Encontros'],['disc','Discipulado'],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.ctab===t[0]?'on':''}" data-a="hTab" data-v="${t[0]}">${t[1]}${t[0]==='vis'&&(c.vis||[]).length?`<small>${c.vis.length}</small>`:''}${t[0]==='part'&&c.req.length?`<small class="warn">${c.req.length}</small>`:''}</button>`).join('')}<button role="tab" class="${S.ctab==='hist'?'on':''}" data-a="hTab" data-v="hist">Histórico</button><span class="tind"></span></div>
  </header>
  <div id="htb" class="rise" style="--d:2">${hTabBody(c)}</div>`;
 }
-function hTabBody(c){if(S.ctab==='hist'&&!S.chamada)return caHist(c);if(S.ctab==='enc'&&S.chamada)return hChamada(c);return ({geral:hGeral,part:hPart,vis:hVis,enc:hEnc,disc:hDisc,msg:c=>msgTabHtml('casa')})[S.ctab](c);}
-/* Aba Visitantes (01/01/2027): quem frequenta a casa e não é membro. Cadastro e família em screens-visitantes.js. */
-function hVis(c){
- const l=c.vis||[],ult=c.meets.filter(m=>m.done&&!m.cancelled).slice(0,6).reverse();
- return `<section class="card mtab"><div class="tbar"><span class="who" style="margin-right:auto"><b style="color:var(--ink)">${l.length}</b> ${l.length===1?'visitante':'visitantes'}</span><button class="btn pri sm" data-a="hVisAdd">${ic('userplus',14,2.2)}Cadastrar visitante</button></div>
- ${l.length?`<div class="trow hpp thead"><span>Nome</span><span>Família</span><span>Desde</span><span>Presença recente</span><span></span></div>${l.map(x=>{const v=psoVisBy(x.ref),i=psoIdade(v);return `<div class="trow hpp"><span class="tn">${pv(v)}<span><b>${esc(v.n)}</b><span class="who" style="display:block">${[i!=null?i+' anos':'',esc(v.ph||v.em||''),psoMenor(v)&&v.resp?'Responsável: '+esc(psoRespTxt(v.resp).split(' · ')[0]):''].filter(Boolean).join(' · ')}</span></span></span>
-  <span class="hrole">${psoFamTxt(v)?esc(psoFamTxt(v))+'<br>':''}<button class="lnk" data-a="hVisFam" data-v="${v.id}">Ligar família</button></span>
-  <span class="hsince">${x.since}</span><span class="hdots">${ult.filter(m=>m.pres[v.id]!==undefined).map(m=>`<i class="${m.pres[v.id]?'on':''}" title="${fmtD(m.d)}: ${m.pres[v.id]?'presente':'ausente'}"></i>`).join('')}</span><span class="hact"></span></div>`;}).join('')}`:`<div class="mempty"><p>Nenhum visitante ainda.</p><span>Cadastre quem frequenta a casa e não é membro.</span></div>`}</section>`;
-}
+function hTabBody(c){if(S.ctab==='hist'&&!S.chamada)return caHist(c);if(S.ctab==='enc'&&S.chamada)return hChamada(c);return ({geral:hGeral,part:hPart,enc:hEnc,disc:hDisc,msg:c=>msgTabHtml('casa')})[S.ctab](c);}
 /* Melhoria 2: aba Discipulado da casa. Mostra o recorte da rede discipular: supervisor → líder → discípulos da casa; embaixo, quem participa da casa mas é discipulado por outra pessoa. */
 function hDisc(c){
  const lead=DISC.find(d=>d.casa===c.n&&/^Líder/.test(d.role)),rede=casaRede(c.id),sup=rede&&DISC.find(d=>d.role==='Supervisor'&&d.sup===rede.n);
@@ -164,13 +156,17 @@ function caSave(e){e.preventDefault();const f=e.target,k=f.dataset.hsec2,c=hById
 function hPart(c){
  const l4=c.meets.filter(m=>m.done).slice(0,6).reverse();const ord={'Líder':0,'Anfitrião':1,'Participante':2};
  return `${c.req.length?`<section class="card pc reqs"><div class="sh"><h2>Pedidos para entrar<span class="hcnt">${c.req.length}</span></h2></div>${c.req.map((r,i)=>`<div class="req">${pv(r)}<span class="rq"><b>${esc(r.n)}</b><span>pediu pelo app em ${dmy(r.d)}</span></span><button class="btn ghostd sm" data-a="hReject" data-v="${i}">Recusar</button><button class="btn pri sm" data-a="hAccept" data-v="${i}">Aceitar</button></div>`).join('')}</section>`:''}
- <section class="card mtab" style="${c.req.length?'margin-top:16px':''}"><div class="tbar"><span class="who" style="margin-right:auto"><b style="color:var(--ink)">${c.ppl.length}</b> participantes</span><button class="btn pri sm" data-a="hAddP">${ic('plus',14,2.2)}Adicionar participante</button></div>
+ <section class="card mtab" style="${c.req.length?'margin-top:16px':''}"><div class="tbar"><span class="who" style="margin-right:auto">${psoCntTxt(c.ppl.length,(c.vis||[]).length)}</span><button class="btn pri sm" data-a="hAddP">${ic('plus',14,2.2)}Adicionar participante</button></div>
   <div class="trow hpp thead"><span>Nome</span><span>Papel</span><span>Desde</span><span>Presença recente</span><span></span></div>
   ${c.ppl.slice().sort((a,b)=>ord[a.role]-ord[b.role]).map(p=>`<div class="trow hpp"><span class="tn">${pv(p)}<span><b>${esc(p.n)}</b></span></span>
    <span class="hrole"><span class="stp" style="--c:${p.role==='Líder'?'var(--st-ace)':p.role==='Anfitrião'?'var(--st-int)':'var(--ink-muted)'};--b:${p.role==='Líder'?'var(--st-ace-bg)':p.role==='Anfitrião'?'var(--st-int-bg)':'var(--surface-2)'}"><i></i>${p.role}</span></span>
    <span class="hsince">${p.since}</span>
    <span class="hdots">${l4.map(m=>`<i class="${m.pres[p.id]?'on':''}" title="${fmtD(m.d)}: ${m.pres[p.id]?'presente':'ausente'}"></i>`).join('')}</span>
    <span class="hact">${p.role==='Participante'?`<button class="ibtn sm" data-a="hRemP" data-v="${p.id}" aria-label="Remover da casa" title="Remover da casa">${ic('x',14)}</button>`:''}</span></div>`).join('')}
+  ${(c.vis||[]).map(x=>{const v=psoVisBy(x.ref),i=psoIdade(v),info=[i!=null?i+' anos':'',esc(v.ph||v.em||''),psoMenor(v)&&v.resp?'Responsável: '+esc(psoRespTxt(v.resp).split(' · ')[0]):'',psoFamTxt(v)?'Família: '+esc(psoFamTxt(v)):''].filter(Boolean).join(' · ');return `<div class="trow hpp"><span class="tn">${pv(v)}<span><b>${esc(v.n)}</b><span class="who" style="display:block">${info}</span><button class="lnk" data-a="hVisFam" data-v="${v.id}">Ligar família</button></span></span>
+   <span class="hrole"><span class="stp" style="--c:var(--st-ace);--b:var(--st-ace-bg)"><i></i>Visitante</span></span>
+   <span class="hsince">${x.since}</span>
+   <span class="hdots">${l4.filter(m=>m.pres[v.id]!==undefined).map(m=>`<i class="${m.pres[v.id]?'on':''}" title="${fmtD(m.d)}: ${m.pres[v.id]?'presente':'ausente'}"></i>`).join('')}</span><span class="hact"></span></div>`;}).join('')}
  </section>`;
 }
 function hEnc(c){
@@ -216,8 +212,6 @@ const HA={
  hminMenu:()=>{const p=$('#hminPop');closePops(p);p.classList.toggle('open');},
  hMin:v=>{S.hmin=v;closePops();render();},
  hMenu:()=>{const p=$('#hPop');closePops(p);p.classList.toggle('open');},
- hVisAdd:()=>{const c=hById(S.casa);c.vis=c.vis||[];psoPessoaDlg({title:'Cadastrar visitante',sub:esc(c.n),comMembro:false,fora:c.vis.map(x=>x.ref),foraMsg:'Já é visitante desta casa',projeto:null,
-  onSave:r=>{c.vis.push({ref:r.ref,since:MONTHS[+NOWD.slice(5,7)-1].slice(0,3)+'/'+NOWD.slice(0,4)});psoRe();toast(`${psoPri(psoVisBy(r.ref))} entrou nos visitantes`);}});},
  hVisFam:v=>psoFamDlg(v,(hById(S.casa).vis||[]).map(x=>x.ref),()=>psoRe()),
  hOpen:v=>{S.casa=v;S.ctab='geral';S.chamada=null;S.hedit=null;render();window.scrollTo({top:0});},
  hBack:()=>{S.casa=null;render();},
@@ -239,9 +233,9 @@ const HA={
  openDlg(`${dlgHead('Recusar o pedido de '+esc(r.n.split(' ')[0])+'?','A pessoa é avisada pelo app e pode pedir outra casa.')}<form class="fgrid one" id="caNF" novalidate><label class="fld"><span class="fl">Motivo</span><input name="w" maxlength="200" placeholder="Ex.: a casa não está recebendo novos participantes agora" autocomplete="off"><span class="err"></span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Recusar pedido</button></div></form>`,'sm');
  $('#caNF').onsubmit=e=>{e.preventDefault();const w=$('#caNF').w;if(!w.value.trim()){w.closest('.fld').classList.add('bad');w.closest('.fld').querySelector('.err').textContent='Informe o motivo';return;}c.req.splice(+v,1);closeDlg();render();toast('Pedido recusado');};},
  hRemP:v=>{const c=hById(S.casa),i=c.ppl.findIndex(p=>p.id===v),p=c.ppl[i];confirmDel({title:`Remover ${p.n.split(' ')[0]} da casa?`,body:`${p.n} deixa de aparecer na chamada. O histórico de presença é mantido.`,label:'Remover',onConfirm:()=>{c.ppl.splice(i,1);render();toast(`${p.n.split(' ')[0]} removido(a)`,()=>{c.ppl.splice(i,0,p);render();});}});},
- hAddP:()=>{const c=hById(S.casa),cand=MEMBERS.filter(m=>!c.ppl.some(p=>p.n===m.n));openDlg(`${dlgHead('Adicionar participante',`Quem vai participar da ${c.n}?`)}<label class="sbox" style="margin-bottom:10px">${ic('search',16)}<input id="hpq" placeholder="Buscar membro" autocomplete="off"></label><div class="pick" id="hpick">${candList(cand,'')}</div><div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="hDoAddP">Adicionar</button></div>`,'sm');
-  $('#hpq').addEventListener('input',e=>{$('#hpick').innerHTML=candList(cand,e.target.value);});},
- hDoAddP:(v,b)=>{const s=$('input[name=pm]:checked');if(!s){toast('Escolha um membro');return;}const m=byId(s.value),c=hById(S.casa);b.classList.add('busy');setTimeout(()=>{c.ppl.push({id:c.id+'p'+Date.now(),n:m.n,tone:m.tone,role:'Participante',since:'set/2026'});closeDlg();render();toast(`${m.n.split(' ')[0]} adicionado(a) à casa`);},600);},
+ hAddP:()=>{const c=hById(S.casa),mes=MONTHS[+NOWD.slice(5,7)-1].slice(0,3)+'/'+NOWD.slice(0,4);c.vis=c.vis||[];
+  psoPessoaDlg({title:'Adicionar participante',sub:esc(c.n),comMembro:true,fora:[...MEMBERS.filter(m=>c.ppl.some(p=>p.n===m.n)).map(m=>m.id),...c.vis.map(x=>x.ref)],foraMsg:'Já participa desta casa',projeto:null,
+   onSave:r=>{if(psoEhVis(r.ref))c.vis.push({ref:r.ref,since:mes});else{const m=byId(r.ref);c.ppl.push({id:c.id+'p'+Date.now(),n:m.n,tone:m.tone,role:'Participante',since:mes});}psoRe();toast(`${psoPri(psoPes(r.ref))} entrou na casa`);}});},
  hOff:()=>{closePops();afcCasa(hById(S.casa));},
  hOn:()=>{closePops();hById(S.casa).off=false;render();toast('Casa reativada · o que foi cancelado e os participantes desvinculados não voltam');},
  hDel:()=>{closePops();const c=hById(S.casa);confirmDel({title:`Excluir ${c.n}?`,body:'Só se exclui casa que nunca teve encontro, participante ou pedido decidido; a que já foi usada é inativada. Esta ação não pode ser desfeita.',label:'Excluir casa',typed:c.n.split(' — ')[0],onConfirm:()=>{CASAS.splice(CASAS.indexOf(c),1);S.casa=null;render();toast(`${c.n} excluída`);}});},

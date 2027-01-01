@@ -270,6 +270,8 @@ const SX_DOC_T={
   txt:b=>{const p=b.bbp,e=bbEv(p);return `Certificamos que ${b.n}, nascido(a) em ${dBR(p.nasc)}, filho(a) de ${p.pais.join(' e ')}, foi apresentado(a) ao Senhor diante da igreja reunida em ${dBR(e.d)}.`;}},
  'Certificado de curso':{ic:'award',need:m=>sxNeedAto(m,'curso','curso concluído'),
   txt:m=>{const a=sxAtosOf(m).find(a=>a.t==='curso'&&a.st==='realizado');return `Certificamos que ${m.n} concluiu ${a.loc} em ${dBR(a.d)}, conforme os registros de formação desta igreja.`;}},
+ 'Certificado de graduação':{ic:'award',need:m=>psoCertDe(m)?'':'Sem troca de faixa registrada em um projeto social que emite certificado.',
+  txt:m=>{const g=psoCertDe(m);return psoCertTxt(m.n,g.p,g.a.faixa,g.a.gradD,g.a.prof);}},
  'Certificado de integração':{ic:'check',need:m=>!INTR.cert?'O certificado de integração está desligado em Pessoas › Integração › Regras.':m.int?'':'Sem integração concluída.',
   txt:m=>`Certificamos que ${m.n} concluiu a integração desta igreja em ${MONTHS[+m.int.slice(5)-1]} de ${m.int.slice(0,4)}, conforme os registros de integração.`},
  'Declaração de membro':{ic:'idcard',need:m=>sxSitOf(m)==='ativo'?'':'Só membros ativos recebem declaração.',
@@ -317,7 +319,7 @@ function sxDocDlg(pre){
   closeDlg();render();toast(t+' nº '+d.num+' emitido(a)');setTimeout(()=>sxDocView(d.id),250);};
 }
 function sxDocView(id){
- const d=SX_DOCS.find(x=>x.id===id),m=byId(d.mid);if(!d)return;sxLog('Consultou','Documento',d.t+' nº '+d.num,d.pessoa);
+ const d=SX_DOCS.find(x=>x.id===id),m=byId(d.mid)||(d.psoRef&&{e:psoPes(d.psoRef).em});if(!d)return;sxLog('Consultou','Documento',d.t+' nº '+d.num,d.pessoa);
  const [sn,sc]=d.sig.split(' — ');
  openDlg(dlgHead(d.tit||d.t,'Nº '+d.num+' · emitido em '+dBR(d.d)+' por '+esc(d.by)+(d.mv?' · modelo v'+d.mv:''))+`<div class="sx-paper ${d.st==='revogado'?'rev':''}">${d.st==='revogado'?'<span class="sx-stamp">Revogado</span>':''}
   <div class="sx-ph">${sunMark(18)}<b>Alva Sede</b><small>Av. Paulista, 1200 · São Paulo, SP</small></div><h2>${esc((d.tit||d.t).toUpperCase())}</h2><p>${esc(d.text)}</p>${d.obs?`<p class="sx-obs">${esc(d.obs)}</p>`:''}<p class="sx-city">São Paulo, ${dBR(d.d)}.</p>
@@ -356,7 +358,7 @@ function sxArqList(){
 }
 /* ---------- modelos dos documentos (upload versionado; o Alva só preenche os campos) ---------- */
 const SX_VARS={'Certidão de batismo':['nome','data do batismo','local do batismo','quem oficiou'],'Certidão de casamento':['nome','nome do cônjuge','data do casamento','local do casamento','quem celebrou'],'Certificado de consagração':['nome','data da consagração','observação'],
- 'Certificado de apresentação':['nome do bebê','data de nascimento','responsáveis','data da apresentação','culto'],'Certificado de curso':['nome','curso ou jornada','data da conclusão'],'Certificado de integração':['nome','mês e ano da integração'],'Declaração de membro':['nome','membro desde'],'Carta de recomendação':['nome','destino'],'Carta de transferência':['nome','destino']};
+ 'Certificado de apresentação':['nome do bebê','data de nascimento','responsáveis','data da apresentação','culto'],'Certificado de curso':['nome','curso ou jornada','data da conclusão'],'Certificado de graduação':['nome','projeto social','faixa','data da graduação','professor'],'Certificado de integração':['nome','mês e ano da integração'],'Declaração de membro':['nome','membro desde'],'Carta de recomendação':['nome','destino'],'Carta de transferência':['nome','destino']};
 const SX_VARS_ALL=['igreja','cidade','data de emissão','signatário','cargo do signatário','número','código de validação'];
 function sxModList(){
  const n=t=>SX_DOCS.filter(d=>d.t===t).length;

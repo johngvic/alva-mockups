@@ -12,6 +12,8 @@ Object.assign(I,{
 });
 Object.assign(S,{kdAge:'',kdSim:false,kdVol:false,kdSala:null,kdKid:null,kdKeep:false,kdF:'todas',kdCF:'todas',kdCT:'cri',kdQ:'',kdPrinter:'Recepção do Kids e eventos'});
 const kdPage=id=>{if(!S.kdKeep){S.kdSala=null;S.kdKid=null;}S.kdKeep=false;return id==='kdia'?(S.kdSala?kdSalaPage():kdDia()):(S.kdKid?kdFicha():kdCriancas());};
+{const _n=A.nav;A.nav=function(v){S.kTu=null;S.kPres=null;return _n.apply(this,arguments);};}
+{const _r=render;render=function(){_r.apply(this,arguments);if(S.active==='kturmas'&&S.kTu&&!S.kPres)requestAnimationFrame(tabInd);};}
 {const _ph=placeholder;placeholder=id=>id==='kdia'||id==='kcriancas'?kdPage(id):_ph(id);}
 const kdRe=top=>{S.kdKeep=true;const y=window.scrollY;render();window.scrollTo(0,top?0:y);};
 
@@ -33,7 +35,7 @@ const kdInit=()=>{if(S.kd)return S.kd;let n=0;const id=p=>p+(++n);
  const kids=KD_KIDS.map(([nm,age,turma,c,g,rev],i)=>({id:id('kc'),n:nm,age,turma,al:c.al||'',at:c.at||'',cu:c.cu||'',review:!!rev,never:i===10,
   guard:g.map(([gn,rel,st],j)=>({id:id('kg'),n:gn,rel,st,em:gn.normalize('NFD').replace(/[^\w ]/g,'').toLowerCase().split(' ').filter(x=>x!=='sr').join('.')+'@email.com',ph:`(11) 9${String(8100+i*37+j*11).slice(0,4)}-${String(2000+i*113+j*7).slice(0,4)}`})),
   notes:i===0?[{id:id('kn'),t:'Só a mãe ou o pai retiram.',by:'Marina Costa',d:'2026-11-30'}]:[],inc:i===4?[{id:id('ki'),r:'Queda',t:'Caiu no parquinho, sem machucado. Mãe avisada na saída.',by:'Marina Costa',d:'2026-11-23'}]:[],
-  hist:i===10?[]:['2026-12-07','2026-11-30','2026-11-23'].slice(0,1+i%3)}));
+  hist:i===10?[]:['2026-09-27','2026-09-20','2026-09-13'].slice(0,1+i%3)}));
  const act=SALAS.filter(s=>s.active);
  const sess=act.map((s,i)=>({id:id('ks'),sala:s.id,turmas:[s.turma],cap:s.cap,team:kTeamOf(s)?s.team.n:'',st:'open'}));
  const sessOf=t=>sess.find(x=>x.turmas.includes(t));
@@ -89,7 +91,7 @@ function kdDia(){
    <span class="kd-bar"><i style="width:${p}%;${full?'background:var(--st-sol)':''}"></i></span>
    <div class="kd-rf"><span>${n} na sala${w?` · ${w} aguardando`:''}${full?' · <b style="color:var(--st-sol)">lotada</b>':''}</span><b>${n+w}<small>/${s.cap}</small></b></div>
    <small class="soft">${s.team?esc(s.team):'Sem time'}</small></article>`
-  :`<article class="kd-room off"><div class="kd-rh"><b>${esc(kdSalaN(s))}</b><span class="soft">Encerrada</span></div><div class="kd-tus">${s.turmas.map(x=>kdTurmaChip(x,TURMAS.findIndex(y=>y.id===x))).join('')}</div><p class="kd-aula soft">${kdInit().ci.filter(c=>c.sess===s.id).length} crianças passaram por aqui</p><button class="btn sec sm" data-a="kdReabrir" data-v="${s.id}">${ic('swap',14)}Desfazer encerramento</button></article>`;}).join('')}</div></section>`;
+  :`<article class="kd-room off"><div class="kd-rh"><b>${esc(kdSalaN(s))}</b><span class="soft">Encerrada</span></div><div class="kd-tus">${s.turmas.map(x=>kdTurmaChip(x,TURMAS.findIndex(y=>y.id===x))).join('')}</div><p class="kd-aula soft">${kdInit().ci.filter(c=>c.sess===s.id).length} alunos passaram por aqui</p><button class="btn sec sm" data-a="kdReabrir" data-v="${s.id}">${ic('swap',14)}Desfazer encerramento</button></article>`;}).join('')}</div></section>`;
 }
 
 const kdRespTxt=k=>{const g=k.guard.filter(x=>x.st==='ativo');return g.length?'Responsáveis: '+g.map(x=>`${esc(x.n)} (${esc(x.rel)})`).join(', '):'Responsáveis: sem cadastro';};
@@ -168,7 +170,7 @@ function kdAjustarDlg(id){
  const s=kdSess(id),n=kdIn(s).length;
  const d=openDlg(dlgHead(`Ajustar ${esc(kdSalaN(s))}`,'Vale só para este culto. O cadastro da sala não muda.')
  +`<form class="fgrid one" novalidate><div class="fld"><span class="fl">Turmas <small>marque mais de uma para juntar</small></span><div class="chips" id="kdAT">${TURMAS.map(t=>`<button type="button" class="chipf ${s.turmas.includes(t.id)?'on':''}" data-t="${t.id}">${esc(t.n)} <small>${faixa(t)}</small></button>`).join('')}</div></div>
-  ${sxF('Limite de crianças',`<input id="kdCap" type="number" min="${Math.max(1,n)}" max="999" value="${s.cap}">`,n?`Não pode ficar abaixo de ${n}, quem já está na sala. Quem aguarda não conta.`:'')}
+  ${sxF('Limite de alunos',`<input id="kdCap" type="number" min="${Math.max(1,n)}" max="999" value="${s.cap}">`,n?`Não pode ficar abaixo de ${n}, quem já está na sala. Quem aguarda não conta.`:'')}
   ${sxF('Time',sxSel('team',['',...kTeams().map(t=>t.n)].map(x=>[x,x||'Sem time']),s.team,'kdTeam'))}
   <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="button" class="btn pri" id="kdAOk">Salvar</button></div></form>`,'sm');
  d.querySelectorAll('#kdAT .chipf').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
@@ -252,7 +254,7 @@ function kdFicha(){
  <section class="card kz-card"><div class="kz-h"><h2>Responsáveis</h2><button class="btn sec sm" data-a="kdAddResp" data-v="${k.id}">${ic('userplus',14)}Acrescentar</button></div>
   <div class="kz-list">${k.guard.map((g,i)=>`<div class="kz-row" style="min-height:0;padding:9px 0">${pav(g.n,kTone(i))}<span class="kz-tx2"><b>${esc(g.n)}</b><small>${esc(g.rel)}</small></span>${sxPill(...GS[g.st])}${g.st==='pedido'?`<button class="btn sec sm" data-a="kdAprovar" data-v="${k.id}|${g.id}">Aprovar</button>`:g.st==='recusado'?'':g.st==='ativo'?`<button class="lnk" data-a="kdBloquear" data-v="${k.id}|${g.id}">Bloquear</button>`:`<button class="lnk" data-a="kdDesbloquear" data-v="${k.id}|${g.id}">Desbloquear</button>`}</div>`).join('')}</div>
   <p class="hint" style="margin:0">Só quem consta aqui faz check-in e retira. Bloquear é da liderança (Administrar) e vale também para pai e mãe.</p></section>
- <section class="card kz-card"><div class="kz-h"><h2>Observações</h2><button class="btn sec sm" data-a="kdNota" data-v="${k.id}|notes">${ic('plus',14,2.2)}Escrever</button></div>${k.notes.length?k.notes.map(n=>`<div class="kd-note"><p>${esc(n.t)}</p><small>${esc(n.by)} · ${dBR(n.d)}</small><button class="lnk" data-a="kdNotaRm" data-v="${k.id}|${n.id}">Retirar</button></div>`).join(''):'<p class="who" style="margin:0">Nenhuma observação.</p>'}<p class="hint" style="margin:0">Quem opera a sala lê as observações das crianças presentes.</p></section>
+ <section class="card kz-card"><div class="kz-h"><h2>Observações</h2><button class="btn sec sm" data-a="kdNota" data-v="${k.id}|notes">${ic('plus',14,2.2)}Escrever</button></div>${k.notes.length?k.notes.map(n=>`<div class="kd-note"><p>${esc(n.t)}</p><small>${esc(n.by)} · ${dBR(n.d)}</small><button class="lnk" data-a="kdNotaRm" data-v="${k.id}|${n.id}">Retirar</button></div>`).join(''):'<p class="who" style="margin:0">Nenhuma observação.</p>'}<p class="hint" style="margin:0">Quem opera a sala lê as observações dos alunos presentes.</p></section>
  <section class="card kz-card"><div class="kz-h"><h2>Ocorrências</h2><button class="btn sec sm" data-a="kdOcorr" data-v="${k.id}">${ic('plus',14,2.2)}Registrar</button></div>${k.inc.length?k.inc.map(n=>`<div class="kd-note"><p><b>${esc(n.r||'Ocorrência')}</b> · ${esc(n.t)}</p><small>${esc(n.by)} · ${dBR(n.d)}</small></div>`).join(''):'<p class="who" style="margin:0">Nenhuma ocorrência.</p>'}<p class="hint" style="margin:0">Só a coordenação escreve e lê. Não se apaga e não vai para o responsável.</p></section>
  </div>
  <section class="card kz-card rise" style="--d:3"><div class="kz-h"><h2>Histórico de check-ins</h2></div>${k.hist.length?`<div class="kz-list">${k.hist.map(d=>kdRow(`<span class="htile" style="--s:34px">${ic('calendar',15)}</span>`,`${dBR(d)} · ${esc(tu?'Sala '+tu.n:'Sala')}`,`entrou 9h48 · saiu 11h06 com ${esc(k.guard[0].n.split(' ')[0])}`)).join('')}</div>`:'<p class="who" style="margin:0">Ainda não veio.</p>'}</section>`;
@@ -272,9 +274,9 @@ Object.assign(A,{
  kdExtra:()=>kdExtraDlg(),
  kdAjustar:v=>{closePops();kdAjustarDlg(v);},
  /* encerrar conta só quem está na sala; quem aguarda expira ao encerrar (C2) */
- kdEncerrar:v=>{closePops();const s=kdSess(v),n=kdIn(s).length,w=kdWait(s);if(n){toast(`${kdSalaN(s)} ainda tem ${n} ${n===1?'criança':'crianças'} na sala: faça o check-out de todas antes de encerrar`);return;}
+ kdEncerrar:v=>{closePops();const s=kdSess(v),n=kdIn(s).length,w=kdWait(s);if(n){toast(`${kdSalaN(s)} ainda tem ${n} ${n===1?'aluno':'alunos'} na sala: faça o check-out de todos antes de encerrar`);return;}
   const close=()=>{w.forEach(c=>c.st='expired');s.st='closed';kdRe();toast(`${kdSalaN(s)} encerrada`,()=>{w.forEach(c=>c.st='wait');s.st='open';kdRe();});};
-  if(!w.length){close();return;}confirmDel({title:`Encerrar ${esc(kdSalaN(s))}?`,body:`${w.length} ${w.length===1?'criança ainda aguarda':'crianças ainda aguardam'} na porta. O check-in ${w.length===1?'dela':'delas'} expira ao encerrar.`,label:'Encerrar',onConfirm:close});},
+  if(!w.length){close();return;}confirmDel({title:`Encerrar ${esc(kdSalaN(s))}?`,body:`${w.length} ${w.length===1?'aluno ainda aguarda':'alunos ainda aguardam'} na porta. O check-in ${w.length===1?'dele':'deles'} expira ao encerrar.`,label:'Encerrar',onConfirm:close});},
  kdVol:()=>{S.kdVol=!S.kdVol;kdRe(true);toast(S.kdVol?'Vendo como voluntário escalado':'Vendo como coordenação');},
  kdHist:()=>kdHistDlg(),
  kdAbrir:()=>{S.kdSim=true;kdRe(true);toast('Salas do culto de hoje abertas');},

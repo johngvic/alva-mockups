@@ -173,6 +173,17 @@ rpDef('casas','Casas de Apascentamento','Casas, participantes, presença nos úl
   cols:[rpCol('n','Rede',r=>r.n),rpCol('sup','Supervisor',r=>r.sup),rpCol('q','Casas',r=>r.casas.length,{n:1}),rpCol('p','Participantes',r=>r.casas.reduce((n,h)=>n+(hById(h)?hById(h).ppl.length:0),0),{n:1}),rpCol('cs','Casas da rede',r=>r.casas.map(h=>hById(h)?hById(h).n:'').filter(Boolean).join('; '))]}
 ]);
 
+/* Projetos sociais: presença por projeto, turma e período, aluno por aluno (membro ou visitante) */
+const rpPsoMes=()=>rpState('projetos','presenca').f.per||'todos';
+rpDef('projetos','Projetos sociais','Presença por projeto, turma e período, aluno por aluno, e os encontros das turmas.',[
+ {k:'presenca',l:'Presença por aluno',rows:()=>{const per=rpPsoMes();return PSO_PROJ.flatMap(p=>p.alunos.map(a=>{const t=psoTurmaBy(p,a.turma),l=psoFeitos(p).filter(x=>x.pres[a.ref]!==undefined&&(per==='todos'||x.d.startsWith(per)));return {n:psoPes(a.ref).n,vis:psoEhVis(a.ref),proj:p.n,tur:t?t.n:'—',fx:p.grad?psoGrauTxt(a):'—',tot:l.length,yes:l.filter(x=>x.pres[a.ref]).length};}));},
+  chip:{l:'Vínculo',by:r=>r.vis?'v':'m',items:[rpC('m','Membros',rpOk),rpC('v','Visitantes',rpInfo)]},
+  fl:[{k:'proj',l:'Projeto',opts:()=>rpUniq(PSO_PROJ.map(p=>p.n)),ok:(r,v)=>r.proj===v},{k:'tur',l:'Turma',opts:()=>rpUniq(PSO_PROJ.flatMap(p=>p.turmas.map(t=>t.n))),ok:(r,v)=>r.tur===v},{k:'per',l:'Período',opts:()=>[...new Set(PSO_PROJ.flatMap(p=>psoFeitos(p).map(x=>x.d.slice(0,7))))].sort().reverse().map(k=>[k,monthLabel(k)]),ok:()=>true}],
+  cols:[rpCol('n','Aluno',r=>r.n),rpCol('vis','Vínculo',r=>r.vis?'Visitante':'Membro'),rpCol('proj','Projeto',r=>r.proj),rpCol('tur','Turma',r=>r.tur),rpCol('fx','Faixa e grau',r=>r.fx),rpCol('tot','Encontros',r=>r.tot,{n:1}),rpCol('yes','Presenças',r=>r.yes,{n:1}),
+   rpCol('pc','Presença',r=>r.tot?Math.round(r.yes/r.tot*100)+'%':'—',{n:1,raw:r=>r.tot?r.yes/r.tot:-1})]},
+ rpEncTab('Turma',()=>PSO_PROJ.flatMap(p=>p.treinos.map(x=>{const t=psoTurmaBy(p,x.turma),k=Object.keys(x.pres);return rpEncRow({m:x,d:x.d,who:p.n+' · '+t.n,resp:x.profs.join(', '),st:x.done?'done':x.d<NOWD?'pend':'sched',cont:x.desc,yes:x.done?k.filter(i=>x.pres[i]).length:0,tot:x.done?k.length:0});})),'Todos os encontros das turmas dos projetos sociais, com a presença dos realizados.')
+]);
+
 rpDef('ministerios','Ministérios','Ministérios, líderes, times e membros por ministério.',[
  {k:'lista',l:'Ministérios',rows:()=>MINIS.slice(),
   chip:{l:'Situação',by:r=>r.active?'on':'off',items:[rpC('on','Ativos',rpOk),rpC('off','Inativos',rpOff)]},

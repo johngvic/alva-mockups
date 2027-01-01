@@ -67,7 +67,7 @@ function kVis(){
  const stat=(v,of,l)=>`<div class="kz-st"><span class="kz-v"><b>${v}</b><small>/${of}</small>${v<of?'<i class="kz-dot" title="Incompleto"></i>':''}</span><span class="kz-l">${l}</span></div>`;
  /* pendências até o próximo culto */
  const todo=[];
- rooms.filter(r=>!r.tm).forEach(r=>todo.push(['warn',`${esc(r.s.n)} está sem time`,`${r.s.cap} crianças`,`<button class="btn sec sm" data-a="nav" data-v="ksalas">Vincular time</button>`]));
+ rooms.filter(r=>!r.tm).forEach(r=>todo.push(['warn',`${esc(r.s.n)} está sem time`,`${r.s.cap} alunos`,`<button class="btn sec sm" data-a="nav" data-v="ksalas">Vincular time</button>`]));
  TURMAS.filter(t=>!SALAS.some(s=>s.turma===t.id)).forEach(t=>todo.push(['warn',`${esc(t.n)} está sem sala`,faixa(t),`<button class="btn sec sm" data-a="nav" data-v="kturmas">Alocar sala</button>`]));
  const pend=rooms.filter(r=>r.nx&&r.nx.x.st!=='aprovada');
  if(pend.length)todo.push(['',`${pl(pend.length,'escala aguardando aceite','escalas aguardando aceite')}`,andJ(pend.map(r=>esc(r.t?r.t.n:r.s.n))),`<button class="btn sec sm" data-a="nav" data-v="kescalas">Aprovar</button>`]);
@@ -95,12 +95,12 @@ function kSalas(){
  return `${kHead('Salas','Espaços físicos do Ministério Infantil',`${rpBtn('kids','salas')}<button class="btn pri" data-a="kSala">${ic('plus',15,2.2)}Nova sala</button>`)}
  <section class="card kpis4 rise" style="--d:1">
   <div class="k4"><span class="kl">Salas ativas</span><span class="kv">${act.length}</span><span class="kd">${SALAS.length-act.length} inativa${SALAS.length-act.length===1?'':'s'}</span></div>
-  <div class="k4"><span class="kl">Limite total</span><span class="kv">${cap}</span><span class="kd">crianças por culto</span></div>
+  <div class="k4"><span class="kl">Limite total</span><span class="kv">${cap}</span><span class="kd">alunos por culto</span></div>
   <div class="k4"><span class="kl">Sem turma</span><span class="kv">${noT}</span><span class="kd">sem faixa etária definida</span></div>
   <div class="k4"><span class="kl">Sem time</span><span class="kv" style="${noTeam?'color:var(--st-sol)':''}">${noTeam}</span><span class="kd">sem voluntários escalados</span></div>
  </section>
  <section class="card mtab rise" style="--d:2">
-  <div class="trow ks thead"><span>Sala</span><span>Turma</span><span>Limite de crianças</span><span>Time</span><span>Status</span><span></span></div>
+  <div class="trow ks thead"><span>Sala</span><span>Turma</span><span>Limite de alunos</span><span>Time</span><span>Status</span><span></span></div>
   ${SALAS.map((s,i)=>{const t=tById(s.turma),tm=kTeamOf(s),nx=kNextEsc(tm);return `<div class="trow ks ${s.active?'':'off'}">
    <span class="tn"><span class="htile" style="--s:36px;background:var(--tone-${kTone(i)});color:var(--tone-${kTone(i)}-ink)">${ic('door',17)}</span><span class="hn"><b>${esc(s.n)}</b>${kEsp(s.esp)&&kEsp(s.esp).act?'':' <em class="tag warn">Espaço indisponível</em>'}<span>${t?faixa(t):'Sem faixa etária'}</span></span></span>
    <span class="kt">${t?esc(t.n):'<span class="soft">—</span>'}</span>
@@ -182,6 +182,7 @@ function kEscalas(){
 }
 
 function kTurmas(){
+ {const t=S.kTu&&tById(S.kTu);if(t)return kTuFicha(t);}
  const linked=TURMAS.filter(t=>SALAS.some(s=>s.turma===t.id)).length,MAX=12;
  return `${kHead('Turmas','Faixas etárias do Ministério Infantil',`<button class="btn pri" data-a="kTurma">${ic('plus',15,2.2)}Nova turma</button>`)}
  <section class="card kpis4 k3 rise" style="--d:1">
@@ -192,14 +193,61 @@ function kTurmas(){
  <div class="sx-note rise" style="--d:2;--c:var(--brand-text);margin:0">${ic('info',17,2)}<span><b>Turma é só a faixa etária.</b> <small>As aulas do trimestre são uma Série de Conteúdo, escolhida para a turma em Planejamento.</small></span></div>
  <section class="card pc rise" style="--d:3"><div class="sh"><h2>Faixas etárias</h2><span class="who">0 a ${MAX} anos</span></div>
   <div class="ages"><div class="agax">${Array.from({length:MAX+1},(_,i)=>`<span style="left:${(i+.5)/(MAX+1)*100}%">${i}</span>`).join('')}</div>
-  ${TURMAS.slice().sort((a,b)=>a.min-b.min).map((t,i)=>{const rooms=SALAS.filter(s=>s.turma===t.id);return `<div class="agr"><div class="agn"><b>${esc(t.n)}</b><span>${rooms.length?rooms.map(r=>esc(r.n)).join(', '):'<em class="tag warn">Sem sala</em>'}</span></div>
+  ${TURMAS.slice().sort((a,b)=>a.min-b.min).map((t,i)=>{const rooms=SALAS.filter(s=>s.turma===t.id);return `<div class="agr"><div class="agn"><button class="lnk" data-a="kTurmaOpen" data-v="${t.id}"><b>${esc(t.n)}</b></button><span>${rooms.length?rooms.map(r=>esc(r.n)).join(', '):'<em class="tag warn">Sem sala</em>'}</span></div>
    <div class="agt"><span class="agb" style="left:${t.min/(MAX+1)*100}%;width:${(t.max-t.min+1)/(MAX+1)*100}%;background:var(--tone-${t.cor||kTone(i)});color:var(--tone-${t.cor||kTone(i)}-ink)">${faixa(t)}</span></div>
-   <div style="position:relative"><button class="ibtn sm" data-a="kTuMenu" data-v="${t.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="kTuPop-${t.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="kAulas" data-v="${t.id}">${ic('book',16)}Aulas da turma</button><button class="pi" data-a="kTurma" data-v="${t.id}">${ic('pen',16)}Editar turma</button><hr><button class="pi danger" data-a="kTurmaDel" data-v="${t.id}">${ic('x',16)}Excluir turma</button></div></div></div>`;}).join('')}</div>
+   <div style="position:relative"><button class="ibtn sm" data-a="kTuMenu" data-v="${t.id}" aria-label="Ações">${ic('dots',15)}</button><div class="pop" id="kTuPop-${t.id}" style="right:0;top:calc(100% + 4px)"><button class="pi" data-a="kTurmaOpen" data-v="${t.id}">${ic('users',16)}Abrir turma</button><button class="pi" data-a="kAulas" data-v="${t.id}">${ic('book',16)}Aulas da turma</button><button class="pi" data-a="kTurma" data-v="${t.id}">${ic('pen',16)}Editar turma</button><hr><button class="pi danger" data-a="kTurmaDel" data-v="${t.id}">${ic('x',16)}Excluir turma</button></div></div></div>`;}).join('')}</div>
  </section>`;
 }
 
+/* ---------- ficha da turma, a mesma da turma do Ensino: Detalhes, Alunos e Presença ----------
+ * A presença é a chamada de cada culto, e o check-in a preenche sozinho (o check-in não muda); a equipe só ajusta. */
+const K_CHAMADA={};
+const kTuAlunos=t=>kdInit().kids.filter(k=>k.turma===t.id);
+const kTuCiHoje=t=>kdInit().ci.filter(c=>(c.st==='in'||c.st==='left')&&kdKid(c.kid).turma===t.id);
+const kTuHoje=()=>kSundayOf(NOWD);
+const kTuDias=t=>[...new Set([...(kTuCiHoje(t).length?[kTuHoje()]:[]),...kTuAlunos(t).flatMap(k=>k.hist.filter(d=>d<NOWD))])].sort();
+function kTuCham(t,d){
+ const salvo=K_CHAMADA[t.id+'|'+d],ci=d===kTuHoje()?kTuCiHoje(t):kTuAlunos(t).filter(k=>k.hist.includes(d)).map(k=>({kid:k.id,at:''}));
+ const hora=Object.fromEntries(ci.map(c=>[c.kid,c.at])),refs=[...new Set([...kTuAlunos(t).map(k=>k.id),...ci.map(c=>c.kid)])];
+ const pres=Object.fromEntries(refs.map(r=>[r,salvo?!!salvo.pres[r]:r in hora]));
+ return {refs,hora,pres,salvo,yes:refs.filter(r=>pres[r]).length};
+}
+function kTuFicha(t){
+ const al=kTuAlunos(t),dias=kTuDias(t),L=dias.map(d=>kTuCham(t,d)),tot=L.reduce((s,c)=>s+c.refs.length,0),pm=tot?Math.round(L.reduce((s,c)=>s+c.yes,0)/tot*100):null,salas=SALAS.filter(s=>s.turma===t.id);
+ if(!['det','al','pre'].includes(S.kTuTab))S.kTuTab='det';
+ const corpo={det:kTuDet,al:kTuLista,pre:kTuPre}[S.kTuTab];
+ return ensHead({crumbs:ensCrumb('Kids','Turmas','kTuBack',t.n),title:t.n,sub:`${faixa(t)} · ${salas.length?salas.map(s=>esc(s.n)).join(', '):'sem sala'}`,
+  pact:`<button class="btn sec" data-a="kTurma" data-v="${t.id}">${ic('pen',15)}Editar</button>`,
+  kpis:[[al.length,'Alunos'],[dias.length,'Encontros realizados'],[pm==null?'—':pm+'<small class="kof">%</small>','Presença média']],
+  tabs:[['det','Detalhes','kTuTab',null],['al','Alunos','kTuTab',al.length],['pre','Presença','kTuTab',dias.length]],tab:S.kTuTab})+`<div class="rise" style="--d:2">${corpo(t)}</div>`;
+}
+function kTuDet(t){
+ const salas=SALAS.filter(s=>s.turma===t.id),tm=kTeamOfTurma(t),kv=(k,v)=>`<div><dt>${k}</dt><dd>${v||'<span class="soft">Não informado</span>'}</dd></div>`;
+ return `<section class="card pc sec"><div class="sh"><h2>Informações</h2></div><dl class="kv grid2">${kv('Nome',esc(t.n))}${kv('Faixa etária',faixa(t))}${kv('Sala',salas.map(s=>esc(s.n)).join(', '))}${kv('Limite de alunos',salas.map(s=>s.cap).join(', '))}${kv('Time',tm?esc(tm.n):'')}</dl></section>`;
+}
+function kTuLista(t){
+ const al=kTuAlunos(t);
+ return `<section class="card mtab">${al.length?al.map((k,i)=>`<div class="kz-row kd-r" tabindex="0" data-a="kdOpenKid" data-v="${k.id}">${pav(k.n,kTone(i))}<span class="kz-tx2"><b>${esc(k.n)}</b><small>${kdAge(k.age)} ${kdAlerts(k)}</small></span></div>`).join(''):ensEmpty('Nenhum aluno ainda.','Os alunos entram pela idade.')}</section>`;
+}
+function kTuPre(t){
+ if(S.kPres)return kTuChamada(t,S.kPres);
+ const dias=kTuDias(t);
+ return ensPresLista(`${dias.length} ${dias.length===1?'encontro':'encontros'} · a chamada é preenchida pelo check-in`,'',dias.map(d=>{const c=kTuCham(t,d);return ensPresRow({a:'kPresCall',v:d,d,titulo:'Culto Kids',meta:`${wd(d)} · ${c.salvo?'chamada ajustada pela equipe':'chamada feita pelo check-in'}`,st:'realizado',sit:`${c.yes} de ${c.refs.length} presentes`});}),['Nenhum encontro ainda.','A chamada aparece aqui a cada culto com check-in.']);
+}
+function kTuChamada(t,d){
+ const c=kTuCham(t,d);mtStart();
+ return mtPanel({title:`Chamada · ${wd(d)}, ${fmtD(d)}`,sub:`${esc(t.n)} · Culto Kids · preenchida pelo check-in`,date:d,dateEditable:false,
+  fields:[{name:'desc',label:'Como foi o encontro?',opt:true,ph:'Tema, destaques, avisos',value:c.salvo?c.salvo.desc:''}],
+  people:c.refs.map((r,i)=>{const k=kdKid(r);return {id:r,n:k.n,role:r in c.hora?'Veio do check-in'+(c.hora[r]?' às '+c.hora[r]:''):'Sem check-in',av:pav(k.n,kTone(i)),on:c.pres[r],why:c.salvo?c.salvo.why[r]||'':''};}),
+  onBack:()=>{S.kPres=null;render();},
+  onSave:data=>{K_CHAMADA[t.id+'|'+d]={pres:data.pres,why:data.why,desc:data.f.desc};S.kPres=null;render();toast(`Chamada salva · ${c.refs.filter(r=>data.pres[r]).length} de ${c.refs.length} presentes`);}});
+}
 const pop=id=>{const p=$('#'+id);closePops(p);p.classList.toggle('open');};
 const KA={
+ kTurmaOpen:v=>{closePops();S.kTu=v;S.kTuTab='det';S.kPres=null;render();window.scrollTo({top:0});},
+ kTuBack:()=>{S.kTu=null;S.kPres=null;render();},
+ kTuTab:v=>{S.kTuTab=v;S.kPres=null;render();},
+ kPresCall:v=>{S.kPres=v;render();},
  kPlanTab:v=>{S.kpTab=v;render();},
  kRemind:(v,b)=>{if(!b||b.disabled)return;b.classList.add('busy');setTimeout(()=>{b.classList.remove('busy');(S.kRem=S.kRem||[]).push(v);b.disabled=true;b.innerHTML=ic('check',13,2.4)+'Lembrete enviado';toast('Lembrete enviado para '+v.split('|')[1].split(' ')[0]);},700);},
  kAulas:v=>{closePops();const t=tById(v),l=K_SUNDAYS.filter(d=>kAulaOn(t,d));
@@ -252,16 +300,16 @@ const KA={
  kMenu:v=>pop('kPop-'+v),kTuMenu:v=>pop('kTuPop-'+v),
  kSala:v=>{closePops();const s=v?sById(v):null;openDlg(`${dlgHead(s?'Editar sala':'Nova sala')}<form class="fgrid" id="ksF" novalidate style="grid-template-columns:1fr 1fr">
    <label class="fld"><span class="fl">Espaço</span>${s?`<input value="${esc(s.n)}" disabled>`:`<span class="selw"><select name="esp"><option value="">Escolha um espaço…</option>${ESPS.filter(e=>e.act&&!SALAS.some(x=>x.esp===e.id)).map(e=>`<option value="${e.id}">${esc(e.n)}</option>`).join('')}</select>${ic('updown',14)}</span>`}<span class="hint">A sala é um Espaço de Espaços; o nome vem de lá.</span><span class="err"></span></label>
-   <label class="fld"><span class="fl">Limite de crianças</span><input name="cap" type="number" min="1" inputmode="numeric" value="${s?s.cap:''}" placeholder="Nº de crianças"><span class="err"></span></label>
+   <label class="fld"><span class="fl">Limite de alunos</span><input name="cap" type="number" min="1" inputmode="numeric" value="${s?s.cap:''}" placeholder="Nº de alunos"><span class="err"></span></label>
    <label class="fld wide"><span class="fl">Turma <small>opcional</small></span><span class="selw"><select name="turma"><option value="">Nenhuma</option>${TURMAS.map(t=>`<option value="${t.id}" ${s&&s.turma===t.id?'selected':''}>${esc(t.n)} · ${faixa(t)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="hint">Define a faixa etária da sala.</span></label>
    <label class="fld wide"><span class="fl">Time <small>opcional</small></span><span class="selw"><select name="team"><option value="">Nenhum</option>${kTeams().map((t,i)=>`<option value="${i}" ${s&&kTeamOf(s)===t?'selected':''}>${esc(t.n)}</option>`).join('')}</select>${ic('updown',14)}</span><span class="hint">Time do Ministério Kids. Quem serve em cada data é definido na escala.</span></label>
    <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">${s?'Salvar':'Criar sala'}</button></div></form>`);
   const f=$('#ksF');f.addEventListener('input',e=>e.target.closest('.fld')?.classList.remove('bad'));
   f.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(f);let ok=true;const bad=(n,m)=>{const i=f.querySelector(`[name=${n}]`);i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent=m;if(ok)i.focus();ok=false;};
-   const esp=s?s.esp:fd.get('esp'),n=(kEsp(esp)||{}).n,cap=+fd.get('cap');if(!esp){const fl=f.querySelector('[name=esp]').closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent='Escolha o espaço';ok=false;}if(!cap||cap<1)bad('cap','Informe o limite de crianças');if(!ok)return;
+   const esp=s?s.esp:fd.get('esp'),n=(kEsp(esp)||{}).n,cap=+fd.get('cap');if(!esp){const fl=f.querySelector('[name=esp]').closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent='Escolha o espaço';ok=false;}if(!cap||cap<1)bad('cap','Informe o limite de alunos');if(!ok)return;
    f.querySelector('[type=submit]').classList.add('busy');setTimeout(()=>{if(s)Object.assign(s,{cap,turma:fd.get('turma'),team:kTeamPick(fd.get('team'))});else SALAS.push(kSalaMk({id:kid('s'),esp,cap,turma:fd.get('turma'),team:kTeamPick(fd.get('team')),active:true,pres:0,mon:'—'}));closeDlg();render();toast(s?`${n} atualizada`:`${n} criada`);},700);});},
  kSalaTog:v=>{closePops();const s=sById(v);s.active=!s.active;render();toast(s.active?`${s.n} reativada`:`${s.n} desativada`);},
- kSalaDel:v=>{closePops();const s=sById(v);confirmDel({title:`Excluir a sala ${s.n}?`,body:'Ela deixa de aparecer nos seletores. As crianças e o histórico de frequência não são apagados.',label:'Excluir sala',onConfirm:()=>{const i=SALAS.indexOf(s);SALAS.splice(i,1);render();toast(`${s.n} excluída`,()=>{SALAS.splice(i,0,s);render();});}});},
+ kSalaDel:v=>{closePops();const s=sById(v);confirmDel({title:`Excluir a sala ${s.n}?`,body:'Ela deixa de aparecer nos seletores. Os alunos e o histórico de frequência não são apagados.',label:'Excluir sala',onConfirm:()=>{const i=SALAS.indexOf(s);SALAS.splice(i,1);render();toast(`${s.n} excluída`,()=>{SALAS.splice(i,0,s);render();});}});},
  kTeamNew:()=>mnTeamForm(null,kidsMin().id),
  kTeamEdit:v=>{closePops();mnTeamForm(+v,kidsMin().id);},
  kTeamDel:v=>{closePops();const m=kidsMin(),t=m.teams[+v],rooms=SALAS.filter(s=>s.team===t);confirmDel({title:`Excluir o time ${t.n}?`,body:`${rooms.length?`${rooms.map(r=>r.n).join(', ')} fica${rooms.length>1?'m':''} sem time. `:''}As ${t.ppl.length} pessoas continuam no ministério. Só se exclui time que nunca esteve em escala, teve responsabilidade ou foi convocado em encontro.`,label:'Excluir time',onConfirm:()=>{const i=m.teams.indexOf(t);m.teams.splice(i,1);rooms.forEach(r=>{r.team='';});render();toast('Time excluído',()=>{m.teams.splice(i,0,t);rooms.forEach(r=>{r.team=t;});render();});}});},
