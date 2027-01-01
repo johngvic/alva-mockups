@@ -1,4 +1,4 @@
-/* ================= Pessoas › Projetos sociais (01/01/2027) =================
+/* ================= Comunidade › Projetos sociais (01/01/2027) =================
  * Módulo NOVO, funcional mocado (estado em memória). Nenhum conceito novo: a ficha é a da Casa, a turma é a faixa de idade
  * (como no Kids) com dias e horário (como no Ensino), a chamada é a mesma tela de todos os encontros (mtPanel), a escala é a
  * do ministério do projeto (como no Ensino) e a Agenda tem o seu item, como o do Ensino. Sem pagamento.
@@ -51,7 +51,7 @@ const psoAgEsc=ev=>{const x=ESCALAS.find(z=>z.pso&&z.dates.some(d=>d.ev===ev.id)
  return `<span>${ms.length?ms.map(m=>`<span class="stp" style="--c:${MST[m.st][1]};--b:${MST[m.st][2]}"><i></i>${esc(m.n)} · ${esc(m.role)} · ${MST[m.st][0]}</span>`).join(''):'Ninguém escalado'}<button class="lnk" data-a="psoEscAbrir" data-v="${ev.id}">Abrir escala</button></span>`;};
 
 /* ---------- menu, rota e estado ---------- */
-(()=>{const g=NAV.find(x=>x[0]==='Geral')[1].find(i=>i[0]==='pessoas')[3];g.splice(g.findIndex(x=>x[0]==='devocional')+1,0,['pso-proj','Projetos sociais']);})();
+(()=>{const g=NAV.find(x=>x[0]==='Geral')[1].find(i=>i[0]==='comunidade')[3];g.splice(g.findIndex(x=>x[0]==='casas')+1,0,['pso-proj','Projetos sociais']);})();
 Object.assign(S,{pso:null,psoTurma:null,psoTTab:'det',psoTab:'geral',psoAl:null,psoCh:null,psoTur:'',psoPlTab:'',psoPlT:null,psoPlM:null,psoPlMore:{}});
 const psoPage=()=>{const p=S.pso&&psoBy(S.pso);if(!p){S.pso=null;return psoLista();}const t=psoTurmaBy(p,S.psoTurma);return S.psoAl?psoAlunoFicha(p):t?psoTurmaFicha(p,t):psoFicha(p);};
 {const _ph=placeholder;placeholder=id=>id==='pso-proj'?psoPage():_ph(id);}
@@ -61,7 +61,7 @@ const psoPage=()=>{const p=S.pso&&psoBy(S.pso);if(!p){S.pso=null;return psoLista
 /* ---------- lista ---------- */
 function psoLista(){
  const al=PSO_PROJ.flatMap(p=>p.alunos),vis=al.filter(a=>psoEhVis(a.ref)).length,tur=PSO_PROJ.reduce((s,p)=>s+p.turmas.length,0),com=PSO_PROJ.filter(p=>psoFeitos(p).some(t=>Object.keys(t.pres).length)),avg=com.length?Math.round(com.reduce((s,p)=>s+psoRate(p),0)/com.length):0;
- return sxHead('Pessoas','Projetos sociais','Turmas por idade, alunos, encontros e chamada',`${rpBtn('projetos','presenca')}<button class="btn pri" data-a="psoNew">${ic('plus',15,2.2)}Novo projeto</button>`)
+ return sxHead('Comunidade','Projetos sociais','Turmas por idade, alunos, encontros e chamada',`${rpBtn('projetos','presenca')}<button class="btn pri" data-a="psoNew">${ic('plus',15,2.2)}Novo projeto</button>`)
  +sxKpis([['Projetos',PSO_PROJ.length,PSO_PROJ.filter(p=>p.grad).length+' com graduação'],['Alunos',al.length,`${al.length-vis} ${al.length-vis===1?'membro':'membros'} e ${vis} ${vis===1?'visitante':'visitantes'}`],['Turmas',tur,'por faixa de idade'],['Presença média',avg+'%','nos últimos encontros']])
  +`<section class="card mtab rise" style="--d:2"><div class="trow hs thead"><span>Projeto</span><span>Ministério</span><span>Alunos</span><span>Presença</span><span>Último encontro</span><span></span></div>
  ${PSO_PROJ.map(p=>{const u=psoFeitos(p)[0];return `<div class="trow hs" tabindex="0" data-a="psoOpen" data-v="${p.id}">
@@ -75,7 +75,7 @@ function psoLista(){
 function psoFicha(p){
  const tabs=[['geral','Visão geral'],['turmas','Turmas',p.turmas.length],['alunos','Alunos',p.alunos.length],['plan','Planejamento'],...(p.grad?[['grad','Graduação']]:[])];
  if(!tabs.some(t=>t[0]===S.psoTab))S.psoTab='geral';
- return `<nav class="crumb rise"><span class="soft">Pessoas</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}<span>${esc(p.n)}</span></nav>
+ return `<nav class="crumb rise"><span class="soft">Comunidade</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}<span>${esc(p.n)}</span></nav>
  <header class="card prof rise" style="--d:1">
   <div class="pid">${psoTile(p,64)}<div class="pn"><h1>${esc(p.n)}</h1><p>Ministério de ${esc(p.min)} · ${p.grad?'com graduação':'sem graduação'}</p></div></div>
   <div class="pact">${rpBtn('projetos','presenca')}<button class="btn sec" data-a="nav" data-v="ag-pso">${ic('calendar',15)}Ver as escalas</button></div>
@@ -108,7 +108,7 @@ function psoTurmaFicha(p,t){
  const al=psoAlunosDe(p,t.id),enc=p.treinos.filter(x=>x.turma===t.id),fe=enc.filter(x=>x.done),com=fe.filter(x=>Object.keys(x.pres).length),pm=com.length?Math.round(com.reduce((s,x)=>s+psoTxRate(x),0)/com.length):null;
  if(!['det','al','pre'].includes(S.psoTTab))S.psoTTab='det';
  const corpo={det:psoTurmaDet,al:(p,t)=>psoAlunos(p,t.id),pre:psoPresenca}[S.psoTTab];
- return ensHead({crumbs:`<span class="soft">Pessoas</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}<button class="lnk back" data-a="psoTurmaBack">${esc(p.n)}</button>${ic('chevR',13,2)}<span>${esc(t.n)}</span>`,
+ return ensHead({crumbs:`<span class="soft">Comunidade</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}<button class="lnk back" data-a="psoTurmaBack">${esc(p.n)}</button>${ic('chevR',13,2)}<span>${esc(t.n)}</span>`,
   title:t.n,sub:`${esc(p.n)} · ${psoFaixaIdade(t)} · ${psoDias(t)} · ${ensHoraEv(t.hora)}`,pact:rpBtn('projetos','presenca'),
   kpis:[[al.length,'Alunos'],[fe.length,'Encontros realizados'],[pm==null?'—':pm+'<small class="kof">%</small>','Presença média']],
   tabs:[['det','Detalhes','psoTTab',null],['al','Alunos','psoTTab',al.length],['pre','Presença','psoTTab',fe.length+'/'+enc.length]],tab:S.psoTTab})+`<div class="rise" style="--d:2">${corpo(p,t)}</div>`;
@@ -261,7 +261,7 @@ function psoAlunoFicha(p){
  const a=p.alunos.find(z=>z.ref===S.psoAl);if(!a){S.psoAl=null;return psoFicha(p);}
  const x=psoPes(a.ref),t=psoTurmaBy(p,a.turma),pr=psoPresAl(p,a.ref),tr=psoFeitos(p).filter(m=>m.pres[a.ref]!==undefined),mn=psoMenor(x);
  const kv=(k,v)=>`<div><dt>${k}</dt><dd>${v||'<span class="soft">Não informado</span>'}</dd></div>`;
- return `<nav class="crumb rise"><span class="soft">Pessoas</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}${S.psoTurma&&t?`<button class="lnk back" data-a="psoTurmaBack">${esc(p.n)}</button>${ic('chevR',13,2)}<button class="lnk back" data-a="psoAlBack">${esc(t.n)}</button>`:`<button class="lnk back" data-a="psoAlBack">${esc(p.n)}</button>`}${ic('chevR',13,2)}<span>${esc(x.n)}</span></nav>
+ return `<nav class="crumb rise"><span class="soft">Comunidade</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}${S.psoTurma&&t?`<button class="lnk back" data-a="psoTurmaBack">${esc(p.n)}</button>${ic('chevR',13,2)}<button class="lnk back" data-a="psoAlBack">${esc(t.n)}</button>`:`<button class="lnk back" data-a="psoAlBack">${esc(p.n)}</button>`}${ic('chevR',13,2)}<span>${esc(x.n)}</span></nav>
  <header class="card prof rise" style="--d:1"><div class="pid">${pav(x.n,x.tone,'xl')}<div class="pn"><h1>${esc(x.n)}</h1><p>${psoEhVis(a.ref)?'Visitante':'Membro'} · ${psoIdade(x)} anos · ${esc(t?t.n:'sem turma')}</p></div></div>
   <div class="pact">${p.grad&&p.faixas.length?`<button class="btn pri" data-a="psoGradAl">${ic('award',15)}Atualizar graduação</button>`:''}</div>
   <div class="ikpi hk">${p.grad?`<div><b>${esc(a.faixa||'—')}</b><span>Faixa</span></div><div><b>${a.grau}</b><span>Grau</span></div>`:''}<div><b>${pr==null?'—':pr+'%'}</b><span>Presença</span></div><div><b>${tr.length}</b><span>Encontros com chamada</span></div></div></header>
