@@ -45,7 +45,7 @@ function psoSync(){
   if(!doProjeto.length){if(e&&e.dates.every(d=>String(d.ev).startsWith('evP')))ESCALAS.splice(ESCALAS.indexOf(e),1);if(!e||!ESCALAS.includes(e))return;}
   if(!e){e={id:'esPso_'+p.id,pso:p.id,n:`Escala ${p.n} — encontros`,min:p.min,desc:'Gerada pelo Planejamento do projeto: quem dá cada encontro.',st:'aguardando',dates:[]};ESCALAS.push(e);}
   const old=new Map(e.dates.map(d=>[d.ev,d])),manuais=e.dates.filter(d=>!String(d.ev).startsWith('evP'));
-  e.dates=[...doProjeto.map(({x,t})=>{const d=old.get(psoEvId(x))||DT(psoEvId(x),[]);let b=d.blocks.find(z=>z.pso);if(!b){b=BK(t.n,[]);b.pso=true;d.blocks.push(b);}
+  e.dates=[...doProjeto.map(({x,t})=>{const d=old.get(psoEvId(x))||DT(psoEvId(x),[]);let b=d.blocks.find(z=>z.pso);if(!b){b=BK(t.n,[]);b.pso=true;d.blocks.push(b);}b.label=t.n;
    const ant=new Map(b.members.map(m=>[m.n,m]));b.members=x.profs.map(n=>ant.get(n)||{n,role:'Professor',st:x.done?'confirmado':'aguardando'});return d;}),...manuais];
   if(e.st==='aprovada'&&esMembers(e).some(m=>m.st!=='confirmado'))e.st='aguardando';
  });
@@ -126,7 +126,7 @@ function psoTurmaFicha(p,t){
  if(!['det','al','pre'].includes(S.psoTTab))S.psoTTab='det';
  const corpo={det:psoTurmaDet,al:(p,t)=>psoAlunos(p,t.id),pre:psoPresenca}[S.psoTTab];
  return ensHead({crumbs:`<span class="soft">Comunidade</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}<button class="lnk back" data-a="psoTurmaBack">${esc(p.n)}</button>${ic('chevR',13,2)}<span>${esc(t.n)}</span>`,
-  title:t.n,sub:`${esc(p.n)} · ${psoFaixaIdade(t)} · ${psoDias(t)} · ${ensHoraEv(t.hora)}`,pact:rpBtn('projetos','presenca'),
+  title:t.n,sub:`${esc(p.n)} · ${psoFaixaIdade(t)} · ${psoDias(t)} · ${ensHoraEv(t.hora)}`,pact:`<button class="btn sec" data-a="psoTurmaEdit" data-v="${t.id}">${ic('pen',15)}Editar</button>`+rpBtn('projetos','presenca'),
   kpis:[[al.length,'Alunos'],[fe.length,'Encontros realizados'],[pm==null?'—':pm+'<small class="kof">%</small>','Presença média']],
   tabs:[['det','Detalhes','psoTTab',null],['al','Alunos','psoTTab',al.length],['pre','Presença','psoTTab',fe.length+'/'+enc.length]],tab:S.psoTTab})+`<div class="rise" style="--d:2">${corpo(p,t)}</div>`;
 }
@@ -313,20 +313,27 @@ function psoProjDlg(){
  const f=$('#sxF');f.grad.onchange=()=>{$('#psoCertW').hidden=!f.grad.checked;};f.onsubmit=e=>{e.preventDefault();sxClr(f);const n=f.n.value.trim();if(!n)return sxErr(f,'n','Dê um nome ao projeto');if(PSO_PROJ.some(p=>norm(p.n)===norm(n)))return sxErr(f,'n','Já existe um projeto com esse nome');if(!f.min.value)return sxErr(f,'min','Escolha o ministério');if(!f.lead.value)return sxErr(f,'lead','Escolha o líder responsável');
   const p=psoProjNovo(n,f.min.value,f.grad.checked,{cert:f.grad.checked&&f.cert.checked,lead:f.lead.value});closeDlg();S.pso=p.id;S.psoTab='geral';S.psoAl=null;S.psoTur='';psoRe(true);toast(`${n} criado`);};
 }
-function psoTurmaDlg(){
- const p=psoAtual(),m=psoMinist(p),pool=m.id?mnPpl(m).map(x=>x.n):[],days=[];
- sxDlg('Nova turma',esc(p.n),sxF('Nome da turma','<input name="n" placeholder="Ex.: Menores" autocomplete="off">')
-  +`<div class="fgrid" style="grid-template-columns:1fr 1fr">${sxF('Idade de','<input name="min" type="number" min="1" max="99" inputmode="numeric">')}${sxF('Idade até <small>opcional</small>','<input name="max" type="number" min="1" max="99" inputmode="numeric">','Em branco: sem limite.')}</div>`
-  +`<div class="fld"><span class="fl">Dias da semana</span><div class="chips" id="psoDs">${[1,2,3,4,5,6,0].map(w=>`<button type="button" class="chipf" data-d="${w}" aria-pressed="false">${DOWS[w]}</button>`).join('')}</div><span class="err" id="psoDsE" style="color:var(--st-rec)"></span></div>`
-  +`<div class="fgrid" style="grid-template-columns:1fr 1fr">${sxF('Início','<input name="hora" type="time" value="18:30">')}${sxF('Duração (min)','<input name="dur" type="number" min="15" step="15" value="60">')}</div>`
-  +psoLocalFld('','','Local <small>opcional</small>')
-  +`<div class="fld"><span class="fl">Quem dá o encontro <small>do Ministério de ${esc(p.min)}; vem marcado no Planejamento</small></span><div class="cpick">${pool.map(n=>`<label><input type="checkbox" name="profs" value="${esc(n)}">${avN(n)}<span><b>${esc(n)}</b></span><i class="cb">${ic('check',12,2.8)}</i></label>`).join('')||'<p class="who">O ministério ainda não tem pessoas.</p>'}</div></div>`,sxOk('Salvar'));
+/* nova turma ou edição (a mesma janela, como a turma do Ensino) */
+function psoTurmaDlg(id){
+ const p=psoAtual(),tu=id?psoTurmaBy(p,id):null,v=tu||{n:'',min:'',max:'',days:[],hora:'18:30',dur:60,room:'',local:'',profs:[]},m=psoMinist(p),pool=[...new Set([...(v.profs||[]),...(m.id?mnPpl(m).map(x=>x.n):[])])],days=v.days.slice();
+ sxDlg(tu?'Editar turma':'Nova turma',esc(p.n),sxF('Nome da turma',`<input name="n" value="${esc(v.n)}" placeholder="Ex.: Menores" autocomplete="off">`)
+  +`<div class="fgrid" style="grid-template-columns:1fr 1fr">${sxF('Idade de',`<input name="min" type="number" min="1" max="99" inputmode="numeric" value="${v.min}">`)}${sxF('Idade até <small>opcional</small>',`<input name="max" type="number" min="1" max="99" inputmode="numeric" value="${v.max||''}">`,'Em branco: sem limite.')}</div>`
+  +`<div class="fld"><span class="fl">Dias da semana</span><div class="chips" id="psoDs">${[1,2,3,4,5,6,0].map(w=>`<button type="button" class="chipf ${days.includes(w)?'on':''}" data-d="${w}" aria-pressed="${days.includes(w)}">${DOWS[w]}</button>`).join('')}</div><span class="err" id="psoDsE" style="color:var(--st-rec)"></span></div>`
+  +`<div class="fgrid" style="grid-template-columns:1fr 1fr">${sxF('Início',`<input name="hora" type="time" value="${v.hora}">`)}${sxF('Duração (min)',`<input name="dur" type="number" min="15" step="15" value="${v.dur}">`)}</div>`
+  +psoLocalFld(v.room||'',v.local||'','Local <small>opcional</small>')
+  +`<div class="fld"><span class="fl">Quem dá o encontro <small>do Ministério de ${esc(p.min)}; vem marcado no Planejamento</small></span><div class="cpick">${pool.map(n=>`<label><input type="checkbox" name="profs" value="${esc(n)}" ${(v.profs||[]).includes(n)?'checked':''}>${avN(n)}<span><b>${esc(n)}</b></span><i class="cb">${ic('check',12,2.8)}</i></label>`).join('')||'<p class="who">O ministério ainda não tem pessoas.</p>'}</div></div>`,sxOk('Salvar'));
  const f=$('#sxF');psoLocalLigar(f);$('#psoDs').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const w=+b.dataset.d,i=days.indexOf(w);if(i<0)days.push(w);else days.splice(i,1);b.classList.toggle('on',i<0);b.setAttribute('aria-pressed',i<0);$('#psoDsE').textContent='';});
  f.onsubmit=e=>{e.preventDefault();sxClr(f);const n=f.elements.n.value.trim(),min=+f.elements.min.value,max=f.elements.max.value?+f.elements.max.value:0;
   if(!n)return sxErr(f,'n','Dê um nome à turma');if(!min||min<1)return sxErr(f,'min','Informe a idade inicial');if(max&&max<min)return sxErr(f,'max','Menor que a idade inicial');
   if(!days.length){$('#psoDsE').textContent='Escolha ao menos um dia';return;}if(!f.hora.value)return sxErr(f,'hora','Informe o horário');
-  const t=psoTurmaNova(p,{n,min,max,days:days.slice(),hora:f.hora.value,dur:+f.dur.value||60,room:f.elements.room.value,local:f.elements.room.value?slById(f.elements.room.value).n:f.elements.loc.value.trim(),profs:new FormData(f).getAll('profs')});
-  closeDlg();psoRe();toast(`${n} criada · marque os encontros no Planejamento`);};
+  const d={n,min,max,days:days.slice(),hora:f.hora.value,dur:+f.dur.value||60,room:f.elements.room.value,local:f.elements.room.value?slById(f.elements.room.value).n:f.elements.loc.value.trim(),profs:new FormData(f).getAll('profs')};
+  if(!tu){psoTurmaNova(p,d);closeDlg();psoRe();toast(`${n} criada · marque os encontros no Planejamento`);return;}
+  const fora=psoAlunosDe(p,tu.id).filter(a=>{const i=psoIdade(psoPes(a.ref));return i!=null&&!psoCabe(d,i);}).length;
+  /* os próximos encontros acompanham a turma no que ainda era igual a ela; o que foi mudado no Planejamento fica */
+  const profsAnt=(tu.profs||[]).join('|'),muda=p.treinos.filter(x=>x.turma===tu.id&&psoFuturo(x)).map(x=>{const lugar=x.loc===(tu.local||'')&&(x.room||'')===(tu.room||'');return {x,lugar,hora:x.hora===tu.hora?d.hora:x.hora,room:lugar?d.room:x.room||''};});
+  const oc=muda.find(z=>psoSalaOcupada(z.room,z.x.d,z.hora,d.dur,z.x));if(oc)return sxErr(f,'room',`A sala está ocupada em ${dBR(oc.x.d).slice(0,5)}`);
+  muda.forEach(z=>{z.x.hora=z.hora;if(z.lugar){z.x.room=d.room;z.x.loc=d.local;}if(z.x.profs.join('|')===profsAnt)z.x.profs=d.profs.slice();});
+  Object.assign(tu,d);psoSync();closeDlg();psoRe();toast(`${n} atualizada`+(fora?` · ${fora} ${fora===1?'aluno fica':'alunos ficam'} fora da faixa de idade`:''));};
 }
 function psoFaixaDlg(){
  const p=psoAtual();
@@ -359,6 +366,7 @@ Object.assign(A,{
  psoTab:v=>{S.psoTab=v;S.psoCh=null;S.psoTur='';psoRe();},
  psoTur:v=>{S.psoTur=v;psoRe();},
  psoTurmaAdd:()=>psoTurmaDlg(),
+ psoTurmaEdit:v=>psoTurmaDlg(v),
  psoTurmaGo:v=>{S.psoTurma=v;S.psoTTab='det';S.psoCh=null;psoRe(true);},
  psoTurmaBack:()=>{S.psoTurma=null;S.psoAl=null;S.psoCh=null;S.psoTab='turmas';psoRe(true);},
  psoTTab:v=>{S.psoTTab=v;S.psoCh=null;psoRe();},
