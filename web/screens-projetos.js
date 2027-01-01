@@ -35,22 +35,26 @@ function psoSync(){
   const ev=EVTS.find(e=>e.id===psoEvId(x));if(ev)Object.assign(ev,f);else EVTS.push(EV(Object.assign({id:psoEvId(x),kind:'evento',type:PSO_TIPO},f)));});
  const ids=new Set(L.map(z=>psoEvId(z.x)));for(let i=EVTS.length-1;i>=0;i--)if(EVTS[i].type===PSO_TIPO&&!ids.has(EVTS[i].id))EVTS.splice(i,1);
  PSO_PROJ.forEach(p=>{
-  const recentes=L.filter(z=>z.p===p&&z.x.profs.length&&z.x.d>=ensAddD(NOWD,-14)).sort((a,b)=>(a.x.d+a.x.hora).localeCompare(b.x.d+b.x.hora));
+  const doProjeto=L.filter(z=>z.p===p).sort((a,b)=>(a.x.d+a.x.hora).localeCompare(b.x.d+b.x.hora));
   let e=ESCALAS.find(z=>z.pso===p.id);
-  if(!recentes.length){if(e&&e.dates.every(d=>String(d.ev).startsWith('evP')))ESCALAS.splice(ESCALAS.indexOf(e),1);if(!e||!ESCALAS.includes(e))return;}
+  if(!doProjeto.length){if(e&&e.dates.every(d=>String(d.ev).startsWith('evP')))ESCALAS.splice(ESCALAS.indexOf(e),1);if(!e||!ESCALAS.includes(e))return;}
   if(!e){e={id:'esPso_'+p.id,pso:p.id,n:`Escala ${p.n} — treinos`,min:p.min,desc:'Gerada pelo Planejamento do projeto: quem dá cada treino.',st:'aguardando',dates:[]};ESCALAS.push(e);}
   const old=new Map(e.dates.map(d=>[d.ev,d])),manuais=e.dates.filter(d=>!String(d.ev).startsWith('evP'));
-  e.dates=[...recentes.map(({x,t})=>{const d=old.get(psoEvId(x))||DT(psoEvId(x),[]);let b=d.blocks.find(z=>z.pso);if(!b){b=BK(t.n,[]);b.pso=true;d.blocks.push(b);}
+  e.dates=[...doProjeto.map(({x,t})=>{const d=old.get(psoEvId(x))||DT(psoEvId(x),[]);let b=d.blocks.find(z=>z.pso);if(!b){b=BK(t.n,[]);b.pso=true;d.blocks.push(b);}
    const ant=new Map(b.members.map(m=>[m.n,m]));b.members=x.profs.map(n=>ant.get(n)||{n,role:'Professor',st:x.done?'confirmado':'aguardando'});return d;}),...manuais];
   if(e.st==='aprovada'&&esMembers(e).some(m=>m.st!=='confirmado'))e.st='aguardando';
  });
 }
 
+/* quem está escalado em cada treino (professores e voluntários, com a situação do convite), na linha da Agenda › Projetos sociais */
+const psoAgEsc=ev=>{const x=ESCALAS.find(z=>z.pso&&z.dates.some(d=>d.ev===ev.id));if(!x)return '';const ms=x.dates.find(d=>d.ev===ev.id).blocks.flatMap(b=>b.members);
+ return `<span>${ms.length?ms.map(m=>`<span class="stp" style="--c:${MST[m.st][1]};--b:${MST[m.st][2]}"><i></i>${esc(m.n)} · ${esc(m.role)} · ${MST[m.st][0]}</span>`).join(''):'Ninguém escalado'}<button class="lnk" data-a="psoEscAbrir" data-v="${ev.id}">Abrir escala</button></span>`;};
+
 /* ---------- menu, rota e estado ---------- */
-(()=>{const g=NAV.find(x=>x[0]==='Geral')[1].find(i=>i[0]==='pessoas')[3];g.splice(g.findIndex(x=>x[0]==='devocional')+1,0,['pso-proj','Projetos sociais'],['pso-esc','Escalas dos projetos']);})();
+(()=>{const g=NAV.find(x=>x[0]==='Geral')[1].find(i=>i[0]==='pessoas')[3];g.splice(g.findIndex(x=>x[0]==='devocional')+1,0,['pso-proj','Projetos sociais']);})();
 Object.assign(S,{pso:null,psoTab:'geral',psoAl:null,psoCh:null,psoTur:'',psoPlTab:'',psoPlT:null,psoPlM:null,psoPlMore:{}});
-const psoPage=id=>{if(id==='pso-esc')return psoEscalas();const p=S.pso&&psoBy(S.pso);if(!p){S.pso=null;return psoLista();}return S.psoAl?psoAlunoFicha(p):psoFicha(p);};
-{const _ph=placeholder;placeholder=id=>/^pso-/.test(id)?psoPage(id):_ph(id);}
+const psoPage=()=>{const p=S.pso&&psoBy(S.pso);if(!p){S.pso=null;return psoLista();}return S.psoAl?psoAlunoFicha(p):psoFicha(p);};
+{const _ph=placeholder;placeholder=id=>id==='pso-proj'?psoPage():_ph(id);}
 {const _nav=A.nav;A.nav=v=>{S.pso=null;S.psoAl=null;S.psoCh=null;_nav(v);};}
 {const _r=render;render=function(){_r.apply(this,arguments);if(S.active==='pso-proj'&&S.pso&&!S.psoAl)requestAnimationFrame(tabInd);};}
 
@@ -74,7 +78,7 @@ function psoFicha(p){
  return `<nav class="crumb rise"><span class="soft">Pessoas</span>${ic('chevR',13,2)}<button class="lnk back" data-a="psoBack">Projetos sociais</button>${ic('chevR',13,2)}<span>${esc(p.n)}</span></nav>
  <header class="card prof rise" style="--d:1">
   <div class="pid">${psoTile(p,64)}<div class="pn"><h1>${esc(p.n)}</h1><p>Ministério de ${esc(p.min)} · ${p.grad?'com graduação':'sem graduação'}</p></div></div>
-  <div class="pact"><button class="btn sec" data-a="nav" data-v="pso-esc">${ic('calendar',15)}Ver as escalas</button></div>
+  <div class="pact"><button class="btn sec" data-a="nav" data-v="ag-pso">${ic('calendar',15)}Ver as escalas</button></div>
   <div class="ikpi hk"><div><b>${p.alunos.length}</b><span>Alunos</span></div><div><b>${p.turmas.length}</b><span>Turmas</span></div><div><b>${psoFeitos(p).length}</b><span>Treinos realizados</span></div><div><b>${psoRate(p)}%</b><span>Presença média</span></div></div>
   <div class="ptabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${S.psoTab===t[0]?'on':''}" aria-selected="${S.psoTab===t[0]}" data-a="psoTab" data-v="${t[0]}">${t[1]}${t[2]?`<small>${t[2]}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
  </header>
@@ -255,16 +259,6 @@ function psoAlunoFicha(p){
   <div class="col"><section class="card pc"><div class="sh"><h2>Presenças</h2><span class="who">${tr.filter(m=>m.pres[a.ref]).length} de ${tr.length}</span></div>${tr.length?`<div class="record-attendance">${tr.map(m=>`<div><span>${wd(m.d)}, ${fmtD(m.d)}${!m.pres[a.ref]&&m.why[a.ref]?`<small>${esc(m.why[a.ref])}</small>`:''}</span><b>${m.pres[a.ref]?'Presente':'Ausente'}</b></div>`).join('')}</div>`:'<p class="who" style="margin:0">Nenhuma chamada ainda.</p>'}</section></div></div>`;
 }
 
-/* ---------- Escalas dos projetos (como Ensino › Escalas: as escalas são as do ministério) ---------- */
-function psoEscalas(){
- const all=ESCALAS.filter(x=>x.pso),ab=all.filter(x=>!esDone(x)),re=all.filter(esDone),l=S.mnesf==='real'?re:ab,ms=all.flatMap(esMembers),n=s=>ms.filter(m=>m.st===s).length,mins=[...new Set(PSO_PROJ.map(p=>p.min))];
- return `${sxHead('Pessoas','Escalas dos projetos','Quem serve e quando, no ministério de cada projeto',mins.length===1?`<button class="btn sec" data-a="psoGoMin" data-v="${esc(mins[0])}">${ic('users',15)}Abrir no ministério</button>`:'')}
- <div class="sx-note rise" style="--d:1;--c:var(--brand-text);margin:0">${ic('swap',17,2)}<span><b>A escala nasce do Planejamento de cada projeto.</b> <small>${n('aguardando')} pendentes · ${n('confirmado')} aprovados · ${n('recusado')} recusados. São as mesmas escalas da aba Escalas do ministério do projeto.</small></span></div>
- <section class="card mtab rise" style="--d:2"><div class="tbar"><div class="chips">${[['abertas','Abertas',ab.length],['real','Realizadas',re.length]].map(c=>`<button class="chipf ${S.mnesf===c[0]?'on':''}" data-a="psoEscF" data-v="${c[0]}">${c[1]}<small>${c[2]}</small></button>`).join('')}</div></div>
-  ${l.length?esHead+l.map(x=>esRow(x,'mnEscGo')).join(''):ensEmpty('Nenhuma escala aqui.','As escalas aparecem quando um treino tem professor.')}
-  <div class="tfoot"><span>${l.length} ${l.length===1?'escala':'escalas'}</span></div></section>`;
-}
-
 /* ---------- Agenda: a ficha do evento de um treino (somente leitura, como o encontro do Ensino) ---------- */
 function psoEvDet(e){
  const p=PSO_PROJ.find(z=>z.treinos.some(x=>x.id===e.pso)),x=p&&p.treinos.find(z=>z.id===e.pso),t=x&&psoTurmaBy(p,x.turma);
@@ -349,8 +343,8 @@ Object.assign(A,{
  psoFxUp:v=>{const l=psoAtual().faixas,i=+v;if(i>0)[l[i-1],l[i]]=[l[i],l[i-1]];psoRe();},
  psoFxDel:v=>{const l=psoAtual().faixas;l.splice(+v,1);psoRe();},
  psoGradAl:()=>psoGradDlg(),
- psoEscF:v=>{S.mnesf=v;render();},
- psoGoMin:v=>{const m=MINIS.find(x=>x.n===v);A.nav('ministerios');S.mini=m?m.id:null;S.mtab='esc';render();}
+ /* Agenda › Projetos sociais: abre a escala do projeto na data do treino (a mesma tela de escala de sempre) */
+ psoEscAbrir:v=>{const x=ESCALAS.find(z=>z.pso&&z.dates.some(d=>d.ev===v));if(!x)return;const d=x.dates.find(z=>z.ev===v);S.esCol[d.id]=false;A.mnEscGo(x.id);A.esGoBlocks(d.id);}
 });
 
 /* ---------- exemplos: Jiu-Jitsu (com graduação) e Futebol (sem), só turma de 7 a 15 anos ---------- */
@@ -371,4 +365,6 @@ Object.assign(A,{
  const semProf=jj.treinos.filter(x=>x.d>=NOWD).sort(ensCmp).pop();semProf.profs=[];
  psoSync();
  ESCALAS.filter(e=>e.pso).forEach(e=>e.dates.forEach(d=>{const v=EVTS.find(z=>z.id===d.ev);if(v&&v.d<=ensAddD(NOWD,7))d.blocks.forEach(b=>b.members.forEach(m=>{m.st='confirmado';}));}));
+ const vol=mnPpl(psoMinist(jj)).map(x=>x.n).filter(n=>!tj.profs.includes(n)).slice(0,2),esJj=ESCALAS.find(e=>e.pso===jj.id);
+ jj.treinos.filter(x=>x.d>=NOWD).sort(ensCmp).slice(0,3).forEach((x,i)=>{const d=esJj.dates.find(z=>z.ev===psoEvId(x));if(d&&vol.length)d.blocks.push(BK('Voluntários',vol.map((n,k)=>[n,'Voluntário',i&&k?'aguardando':'confirmado'])));});
 })();
