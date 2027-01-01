@@ -79,7 +79,7 @@ function casaDetail(){
   <div class="pact">${rpBtn('casas','presenca')}${msgBtn('casa|'+c.n+'|'+c.ppl.length)}
    <div style="position:relative"><button class="ibtn" data-a="hMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="hPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="hRules">${ic('sliders',17)}Regras da casa</button><hr>${c.off?`<button class="pi" data-a="hOn">${ic('play',17)}Reativar casa</button>`:`<button class="pi danger" data-a="hOff">${ic('pause',17)}Inativar casa</button>`}${c.total||c.meets.length?'':`<button class="pi danger" data-a="hDel">${ic('x',17)}Excluir casa</button>`}</div></div></div>
   <div class="ikpi hk">
-   <div><b>${c.ppl.length}</b><span>Participantes</span></div><div><b>${c.total}</b><span>Encontros</span></div>
+   <div><b>${c.ppl.length+(c.vis||[]).length}</b><span>Participantes${(c.vis||[]).length?`<br>${psoCntTxt(c.ppl.length,c.vis.length).replace(/<\/?b>/g,'')}`:''}</span></div><div><b>${c.total}</b><span>Encontros</span></div>
    <div><b>${r}%</b><span>Presença média <em class="${r>=pr?'up':'dn'}">${r>=pr?'↑':'↓'} ${Math.abs(r-pr)} p.p.</em></span></div><div><b>${lm?fmtD(lm.d):'—'}</b><span>Último encontro</span></div>
   </div>
   <div class="ptabs" role="tablist">${[['geral','Visão geral'],['part','Participantes'],['enc','Encontros'],['disc','Discipulado'],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.ctab===t[0]?'on':''}" data-a="hTab" data-v="${t[0]}">${t[1]}${t[0]==='vis'&&(c.vis||[]).length?`<small>${c.vis.length}</small>`:''}${t[0]==='part'&&c.req.length?`<small class="warn">${c.req.length}</small>`:''}</button>`).join('')}<button role="tab" class="${S.ctab==='hist'?'on':''}" data-a="hTab" data-v="hist">Histórico</button><span class="tind"></span></div>
@@ -166,7 +166,7 @@ function hPart(c){
   ${(c.vis||[]).map(x=>{const v=psoVisBy(x.ref),i=psoIdade(v),info=[i!=null?i+' anos':'',esc(v.ph||v.em||''),psoMenor(v)&&v.resp?'Responsável: '+esc(psoRespTxt(v.resp).split(' · ')[0]):'',psoFamTxt(v)?'Família: '+esc(psoFamTxt(v)):''].filter(Boolean).join(' · ');return `<div class="trow hpp"><span class="tn">${pv(v)}<span><b>${esc(v.n)}</b><span class="who" style="display:block">${info}</span><button class="lnk" data-a="hVisFam" data-v="${v.id}">Ligar família</button></span></span>
    <span class="hrole"><span class="stp" style="--c:var(--st-ace);--b:var(--st-ace-bg)"><i></i>Visitante</span></span>
    <span class="hsince">${x.since}</span>
-   <span class="hdots">${l4.filter(m=>m.pres[v.id]!==undefined).map(m=>`<i class="${m.pres[v.id]?'on':''}" title="${fmtD(m.d)}: ${m.pres[v.id]?'presente':'ausente'}"></i>`).join('')}</span><span class="hact"></span></div>`;}).join('')}
+   <span class="hdots">${l4.filter(m=>m.pres[v.id]!==undefined).map(m=>`<i class="${m.pres[v.id]?'on':''}" title="${fmtD(m.d)}: ${m.pres[v.id]?'presente':'ausente'}"></i>`).join('')}</span><span class="hact"><button class="ibtn sm" data-a="hRemP" data-v="${v.id}" aria-label="Remover da casa" title="Remover da casa">${ic('x',14)}</button></span></div>`;}).join('')}
  </section>`;
 }
 function hEnc(c){
@@ -232,7 +232,7 @@ const HA={
  hReject:v=>{const c=hById(S.casa),r=c.req[+v];
  openDlg(`${dlgHead('Recusar o pedido de '+esc(r.n.split(' ')[0])+'?','A pessoa é avisada pelo app e pode pedir outra casa.')}<form class="fgrid one" id="caNF" novalidate><label class="fld"><span class="fl">Motivo</span><input name="w" maxlength="200" placeholder="Ex.: a casa não está recebendo novos participantes agora" autocomplete="off"><span class="err"></span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Recusar pedido</button></div></form>`,'sm');
  $('#caNF').onsubmit=e=>{e.preventDefault();const w=$('#caNF').w;if(!w.value.trim()){w.closest('.fld').classList.add('bad');w.closest('.fld').querySelector('.err').textContent='Informe o motivo';return;}c.req.splice(+v,1);closeDlg();render();toast('Pedido recusado');};},
- hRemP:v=>{const c=hById(S.casa),i=c.ppl.findIndex(p=>p.id===v),p=c.ppl[i];confirmDel({title:`Remover ${p.n.split(' ')[0]} da casa?`,body:`${p.n} deixa de aparecer na chamada. O histórico de presença é mantido.`,label:'Remover',onConfirm:()=>{c.ppl.splice(i,1);render();toast(`${p.n.split(' ')[0]} removido(a)`,()=>{c.ppl.splice(i,0,p);render();});}});},
+ hRemP:v=>{const c=hById(S.casa),vis=psoEhVis(v),L=vis?c.vis:c.ppl,i=L.findIndex(p=>(vis?p.ref:p.id)===v),p=L[i],n=vis?psoVisBy(v).n:p.n;confirmDel({title:`Remover ${n.split(' ')[0]} da casa?`,body:`${n} deixa de aparecer na chamada. O histórico de presença é mantido.`,label:'Remover',onConfirm:()=>{L.splice(i,1);render();toast(`${n.split(' ')[0]} removido(a)`,()=>{L.splice(i,0,p);render();});}});},
  hAddP:()=>{const c=hById(S.casa),mes=MONTHS[+NOWD.slice(5,7)-1].slice(0,3)+'/'+NOWD.slice(0,4);c.vis=c.vis||[];
   psoPessoaDlg({title:'Adicionar participante',sub:esc(c.n),comMembro:true,fora:[...MEMBERS.filter(m=>c.ppl.some(p=>p.n===m.n)).map(m=>m.id),...c.vis.map(x=>x.ref)],foraMsg:'Já participa desta casa',projeto:null,
    onSave:r=>{if(psoEhVis(r.ref))c.vis.push({ref:r.ref,since:mes});else{const m=byId(r.ref);c.ppl.push({id:c.id+'p'+Date.now(),n:m.n,tone:m.tone,role:'Participante',since:mes});}psoRe();toast(`${psoPri(psoPes(r.ref))} entrou na casa`);}});},
