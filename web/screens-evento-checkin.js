@@ -153,7 +153,11 @@ Object.assign(A,{
  vemCover:()=>{const e=eById(S.evt),v=vemOf(e);v.cover='capa-'+norm(e.t).replace(/[^a-z0-9]+/g,'-')+'.jpg';rerEv();toast('Capa adicionada');},
  vemCoverDel:()=>{const e=eById(S.evt);vemOf(e).cover='';rerEv();},
  rgCk:v=>{const [rid,k]=v.split('|'),e=eById(S.rgE||S.evt),r=e.regs.find(x=>x.id===rid);r.ck=r.ck||{};
-  if(r.ck[k]){const old=r.ck[k];delete r.ck[k];rerEv();rgDlg(e,rid);toast('Check-in desfeito',()=>{r.ck[k]=old;rerEv();rgDlg(e,rid);});return;}
+  if(r.ck[k]){const undo=()=>{delete r.ck[k];rerEv();rgDlg(e,rid);toast('Check-in desfeito');};
+   /* desfazer a entrada pede o motivo; a retirada de item não (EVT-API-67 e 68) */
+   if(/^(i|inc):/.test(k)){undo();return;}
+   openDlgTop(`${dlgHead('Desfazer check-in',esc(r.n))}<form id="rgUnF" class="fgrid one" novalidate><label class="fld"><span class="fl">Motivo</span><textarea class="ta" name="m" rows="3" maxlength="200" placeholder="Ex.: entrada marcada na pessoa errada"></textarea><span class="err"></span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Desfazer check-in</button></div></form>`,'sm');
+   const f=$('#rgUnF');f.addEventListener('submit',x=>{x.preventDefault();if(!f.m.value.trim()){const fl=f.m.closest('.fld');fl.classList.add('bad');fl.querySelector('.err').textContent='Informe o motivo';return;}undo();});return;}
   r.ck[k]=new Date().toTimeString().slice(0,5);rerEv();rgDlg(e,rid);toast(`Check-in de ${r.n.split(' ')[0]} registrado`);},
  rgLinkD:v=>{const r=eById(S.rgE||S.evt).regs.find(x=>x.id===v);toast(`Link de pagamento reenviado para ${r.n.split(' ')[0]}`);},
 });

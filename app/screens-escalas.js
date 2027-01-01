@@ -6,7 +6,7 @@
 const SCL_PS={ns:['off','Não enviado'],pe:['warning','Pendente'],re:['danger','Recusou'],ac:['ok','Aceitou'],pr:['ok','Presente'],au:['danger','Ausente']};
 const SCL_ST={dr:['info','Em criação'],aw:['warning','Aguardando aceite'],ap:['ok','Aprovada'],ca:['off','Cancelada']};
 let _sclN=0;
-S.scl={f:'todos',back:'',pick:''};
+S.scl={f:'todos',back:'',pick:'',unfAll:false,ct:'Música'};
 const sclWd=['dom','seg','ter','qua','qui','sex','sáb'];
 const sclDate=iso=>sclWd[new Date(iso+'T12:00:00').getDay()]+', '+cuFmt(iso);
 const sclMod=()=>S.gmod||'agenda';
@@ -50,7 +50,7 @@ function sclRow(s){const c=sclCount(s),ds=s.dates.map(d=>d.date).sort(),nx=ds.fi
 /* A preencher: bloco de data de hoje em diante sem ninguém que não tenha recusado */
 const sclNobody=b=>!b.ppl.some(p=>p.ps!=='re');
 const sclUnf=l=>l.filter(s=>s.st!=='ca').flatMap(s=>s.dates.filter(d=>d.date>=cuToday()).flatMap(d=>d.blocks.filter(sclNobody).map(b=>({s,d,b})))).sort((a,b)=>a.d.date.localeCompare(b.d.date));
-function sclUnfList(l){const u=sclUnf(l);return u.length?`<div class="stack g2"><p class="eb2">A preencher · ${u.length}</p><div class="vl">${u.slice(0,5).map(({s,d,b})=>`<button class="vr tap" data-a="sclOpen" data-v="${s.id}|"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(b.lbl)} · ${esc(s.min)}</span><span class="vs">${esc(d.title)} · ${sclDate(d.date)} · ${d.time}</span></span>${vsTag('warning','Sem ninguém')}</button>`).join('')}</div></div>`:'';}
+function sclUnfList(l){const u=sclUnf(l);return u.length?`<div class="stack g2"><p class="eb2">A preencher · ${u.length}</p><div class="vl">${u.slice(0,S.scl.unfAll?100:5).map(({s,d,b})=>`<button class="vr tap" data-a="sclOpen" data-v="${s.id}|"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(b.lbl)} · ${esc(s.min)}</span><span class="vs">${esc(d.title)} · ${sclDate(d.date)} · ${d.time}</span></span>${vsTag('warning','Sem ninguém')}</button>`).join('')}</div>${u.length>5?`<button class="link" data-a="sclUnfAll">${S.scl.unfAll?'Ver menos':'Ver todos'}</button>`:''}</div>`:'';}
 /* lista (a mesma em Agenda, Kids e ficha do ministério) */
 function sclBody(min){const all=sclRows(min),f=S.scl.f,l=all.filter(s=>f==='todos'||s.st===f),n=k=>all.filter(s=>k==='todos'||s.st===k).length;
  const hoje=all.filter(s=>s.st==='ap').flatMap(s=>s.dates.filter(d=>d.date===cuToday()).map(d=>({s,d})));
@@ -66,7 +66,7 @@ function sclSheet(id,back){const s=SCL.find(x=>x.id===id);if(!s)return;if(back!=
  const prim=s.st==='dr'?(ed?(c.tot?`<button class="btn primary md block" data-a="sclSend" data-v="${id}">Enviar para os escalados</button>`:'<p class="callout">Ninguém foi escalado ainda. Adicione uma data e as pessoas.</p>'):''):s.st==='aw'?(ad?`<button class="btn primary md block" data-a="sclApprove" data-v="${id}"${why?' disabled':''}>Aprovar escala</button>${why?`<p class="vs">${why}</p>`:''}`:''):'';
  const bar=c.tot?`<div class="row g2" style="flex-wrap:wrap">${vsTag('ok',c.ac+' aceitaram')}${c.pe?vsTag('warning',c.pe+(c.pe===1?' pendente':' pendentes')):''}${c.re?vsTag('danger',c.re+(c.re===1?' recusou':' recusaram')):''}${c.ns?vsTag('off',c.ns+' não enviados'):''}</div>`:'';
  const dates=s.dates.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(d=>{const sit=sclSit(d);
-  return `<div class="stack g2"><div class="row between" style="align-items:center;gap:8px"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${sclDate(d.date)} · ${d.time}</span><span class="vs">${esc(d.title)}</span></span>${vsTag(sit[0],sit[1])}</div>${d.blocks.map(b=>`<div class="stack g2"><div class="row between" style="align-items:center;gap:8px"><p class="vs" style="font-weight:600">${esc(b.lbl)}${b.team?' · '+esc(b.team):''}</p>${s.st!=='ca'&&d.date>=cuToday()&&sclNobody(b)?vsTag('warning','A preencher'):''}${mt&&d.date>=cuToday()?`<button class="link" data-a="sclBlk" data-v="${id}|${d.id}|${b.id}">Montar</button>`:''}${ed&&(s.st==='aw'||s.st==='ap')&&d.date>=cuToday()&&b.ppl.some(p=>p.ps==='ns')?`<button class="link" data-a="sclNotify" data-v="${id}|${d.id}|${b.id}">Notificar</button>`:''}</div>${(b.content||[]).map(x=>`<div class="row between" style="align-items:center;gap:8px"><span class="vs">${esc(x[0])}</span>${vsTag(SCL_CT[x[1]][0],SCL_CT[x[1]][1])}</div>`).join('')}<div class="vl">${b.ppl.map(p=>`<button class="vr tap" data-q="${esc(p.n)}" data-a="sclPerson" data-v="${id}|${d.id}|${b.id}|${esc(p.n)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(p.n)}</span><span class="vs">${esc(p.role)}${p.sub?' · no lugar de '+esc(p.sub):''}</span></span>${sclPsT(p)}</button>`).join('')||'<p class="vs">Ninguém neste bloco.</p>'}</div></div>`).join('')}${mt&&d.date>=cuToday()?`<div class="row g3"><button class="btn outline md grow" data-a="sclAddBlock" data-v="${id}|${d.id}">Adicionar bloco</button><button class="btn outline md grow" data-a="sclDelDate" data-v="${id}|${d.id}">Remover data</button></div>`:''}</div>`;}).join('');
+  return `<div class="stack g2"><div class="row between" style="align-items:center;gap:8px"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${sclDate(d.date)} · ${d.time}</span><span class="vs">${esc(d.title)}</span></span>${vsTag(sit[0],sit[1])}</div>${d.blocks.map(b=>`<div class="stack g2"><div class="row between" style="align-items:center;gap:8px"><p class="vs" style="font-weight:600">${esc(b.lbl)}${b.time?' · '+b.time:''}${b.team?' · '+esc(b.team):''}</p>${s.st!=='ca'&&d.date>=cuToday()&&sclNobody(b)?vsTag('warning','A preencher'):''}${mt&&d.date>=cuToday()?`<button class="link" data-a="sclBlk" data-v="${id}|${d.id}|${b.id}">Montar</button>`:''}${ed&&(s.st==='aw'||s.st==='ap')&&d.date>=cuToday()&&b.ppl.some(p=>p.ps==='ns')?`<button class="link" data-a="sclNotify" data-v="${id}|${d.id}|${b.id}">Notificar</button>`:''}</div>${(b.content||[]).map(x=>`<div class="row between" style="align-items:center;gap:8px"><span class="vs">${esc(x[0])}</span>${vsTag(SCL_CT[x[1]][0],SCL_CT[x[1]][1])}</div>`).join('')}<div class="vl">${b.ppl.map(p=>`<button class="vr tap" data-q="${esc(p.n)}" data-a="sclPerson" data-v="${id}|${d.id}|${b.id}|${esc(p.n)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(p.n)}</span><span class="vs">${esc(p.role)}${p.sub?' · no lugar de '+esc(p.sub):''}</span></span>${sclPsT(p)}</button>`).join('')||'<p class="vs">Ninguém neste bloco.</p>'}</div></div>`).join('')}${mt&&d.date>=cuToday()?`<div class="row g3"><button class="btn outline md grow" data-a="sclAddBlock" data-v="${id}|${d.id}">Adicionar bloco</button><button class="btn outline md grow" data-a="sclDelDate" data-v="${id}|${d.id}">Remover data</button></div>`:''}</div>`;}).join('');
  sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(s.n)}</h3><span class="vs">Ministério de ${esc(s.min)}${s.desc?' · '+esc(s.desc):''}</span>${vsTag(SCL_ST[s.st][0],SCL_ST[s.st][1])}${mt?`<button class="link" data-a="sclEdit" data-v="${id}">Editar nome e recado</button>`:''}</div>
   ${bar}${prim}
   ${c.tot?fndBox('sclPl','Buscar pessoa'):''}<div class="stack g4" id="sclPl">${dates||vsEmpty('Nenhuma data ainda',mt?'Escolha um culto ou evento do calendário.':'Ainda não há datas.')}</div>
@@ -113,17 +113,17 @@ const sclBlock0=lbl=>({id:'sb'+(++_sclN),lbl,team:'',ppl:[],content:[]});
 const sclTeams=min=>{const m={};SCL.filter(s=>s.min===min).forEach(s=>s.dates.forEach(d=>d.blocks.forEach(b=>{if(b.team){m[b.team]=m[b.team]||{};b.ppl.forEach(p=>{m[b.team][p.n]=p.role;});}})));return m;};
 function sclForm(s,min){const mins=[...new Set(SCL.map(x=>x.min))];
  sheet(`<div class="stack g5"><h3 class="t2">${s?'Editar escala':'Nova escala'}</h3>
-  ${field({id:'scNm',label:'Nome da escala',ph:'Ex.: Escala Louvor — Dezembro',val:s?s.n:'',max:80})}
-  ${s||min?'':`<div class="stack g2"><p class="eb2">Ministério</p>${cuPickHTML('scMin',mins,'')}</div>`}
-  ${field({id:'scDs',label:'Recado (opcional)',area:true,val:s?s.desc:'',max:200})}
+  ${field({id:'scNm',label:'Nome da escala',ph:'Ex.: Escala Louvor — Dezembro',val:s?s.n:'',max:120})}
+  ${(s?s.st==='dr'&&!sclCount(s).tot&&!s.dates.some(d=>d.blocks.some(b=>b.team)):!min)?`<div class="stack g2"><p class="eb2">Ministério</p>${cuPickHTML('scMin',mins,s?s.min:'')}</div>`:''}
+  ${field({id:'scDs',label:'Recado (opcional)',area:true,val:s?s.desc:'',max:500})}
   <div class="otpmsg" id="scEr" role="alert" style="min-height:0"></div>
   <div class="stack g3"><button type="button" class="btn primary block" id="scGo">${s?'Salvar':'Criar escala'}</button><button type="button" class="tlink" id="scBk">Voltar</button></div></div>`,sh=>{
   cuPickWire(sh);
   $('#scBk',sh).addEventListener('click',()=>s?sclSheet(s.id):closeSheet());
-  $('#scGo',sh).addEventListener('click',()=>{const n=cuVal(sh,'scNm'),ds=cuVal(sh,'scDs'),mn=s?s.min:min||cuPicked(sh,'scMin');
+  $('#scGo',sh).addEventListener('click',()=>{const n=cuVal(sh,'scNm'),ds=cuVal(sh,'scDs'),mn=cuPicked(sh,'scMin')||(s?s.min:min);
    if(!n){setErr('scNm','Dê um nome para a escala.');return;}
    if(!mn){$('#scEr',sh).textContent='Escolha o ministério.';return;}
-   let x=s;if(s){s.n=n;s.desc=ds;}else{x=sclDecor(sclMk({id:'sc'+Date.now(),n,min:mn,st:'dr',desc:ds,dates:[]}));SCL.push(x);S.scl.back='';}
+   let x=s;if(s){s.n=n;s.desc=ds;s.min=mn;}else{x=sclDecor(sclMk({id:'sc'+Date.now(),n,min:mn,st:'dr',desc:ds,dates:[]}));SCL.push(x);S.scl.back='';}
    closeSheet().then(()=>{softRender();toast('success',s?'Escala salva':'Escala criada',n);sclSheet(x.id);});});});}
 /* escolher o culto ou evento confirmado (os cultos repetem toda semana) */
 function sclAddDate(id){const s=SCL.find(x=>x.id===id),used=new Set(s.dates.map(d=>d.date+d.title));
@@ -134,30 +134,35 @@ function sclAddDate(id){const s=SCL.find(x=>x.id===id),used=new Set(s.dates.map(
   $('#scBk',sh).addEventListener('click',()=>sclSheet(id));
   sh.querySelectorAll('[data-i]').forEach(bt=>bt.addEventListener('click',()=>{const o=opts[+bt.getAttribute('data-i')];s.dates.push({id:'sd'+(++_sclN),date:o.date,title:o.title,time:o.time,blocks:[sclBlock0('Evento inteiro')]});sclTouch(s);closeSheet().then(()=>{softRender();toast('success','Data adicionada',o.title);sclSheet(id);});}));});}
 /* o bloco: nome, time, pessoas e conteúdo */
+const SCL_LIB={'Música':['Grande é o Senhor','Tua graça me basta','Rendido estou'],'Material':['Guia da sala','Atividade para colorir'],'Pregação':['A casa sobre a rocha','Frutos do Espírito'],'Vídeo':['Abertura do culto','Davi e Golias']};
 function sclBlockSheet(v){const {s,d,b}=sclFind(v);if(!b)return;b.content=b.content||[];
  const re=()=>{softRender();sclBlockSheet(v);};
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${esc(b.lbl)}</h3><span class="vs">${esc(s.n)} · ${sclDate(d.date)} · ${d.time}</span></div>
-  ${field({id:'scBn',label:'Nome do bloco',val:b.lbl,max:60})}<button type="button" class="btn outline md block" id="scSv">Salvar</button>
+  ${field({id:'scBn',label:'Nome do bloco',val:b.lbl,max:80})}${field({id:'scBh',label:'Horário (opcional)',type:'time',val:b.time||''})}<button type="button" class="btn outline md block" id="scSv">Salvar</button>
   <div class="stack g2"><p class="eb2">Time</p>${b.team?`<div class="row between" style="align-items:center;gap:8px"><span class="vn">${esc(b.team)}</span><button type="button" class="link" id="scTc">Tirar time</button></div>`:(Object.keys(sclTeams(s.min)).length?cuPickHTML('scTm',Object.keys(sclTeams(s.min)),''):'<p class="vs">Este ministério ainda não tem time.</p>')}</div>
   <div class="stack g2"><p class="eb2">Pessoas</p><div class="vl">${b.ppl.map(p=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(p.n)}</span><span class="vs">${esc(p.role)}</span></span>${sclPsT(p)}</div>`).join('')||'<p class="vs">Ninguém neste bloco.</p>'}</div><button type="button" class="btn primary md block" data-a="sclAddP" data-v="${v}">Adicionar pessoa</button></div>
-  <div class="stack g2"><p class="eb2">Conteúdo</p>${b.content.map((c,i)=>`<div class="row between" style="align-items:center;gap:8px"><span class="vs">${esc(c[0])}</span><button type="button" class="link" data-ct="${i}">Retirar</button></div>`).join('')||'<p class="vs">Nada ainda.</p>'}
-   ${field({id:'scCt',label:'Incluir conteúdo',ph:'Ex.: repertório, material de apoio',max:80})}<button type="button" class="btn outline md block" id="scCa">Incluir</button>
+  <div class="stack g2"><p class="eb2">Conteúdo</p>${b.content.map((c,i)=>`<div class="row between" style="align-items:center;gap:8px"><span class="vs">${esc(c[0])}${c[2]?' · tom '+esc(c[2]):''}</span><button type="button" class="link" data-ct="${i}">Retirar</button></div>`).join('')||'<p class="vs">Nada ainda.</p>'}
+   <p class="vs">Incluir</p>${cuPickHTML('scCtT',[...Object.keys(SCL_LIB),'Outro'],S.scl.ct)}
+   ${S.scl.ct==='Outro'?`${field({id:'scCt',label:'Título',max:150})}${field({id:'scCd',label:'Detalhe (opcional)',max:200})}<button type="button" class="btn outline md block" id="scCa">Incluir</button>`:`${S.scl.ct==='Música'?field({id:'scKy',label:'Tom (opcional)',max:10}):''}${fndBox('sclLib','Buscar na biblioteca')}<div class="vl" id="sclLib">${SCL_LIB[S.scl.ct].map(t=>`<button type="button" class="vr tap" data-q="${esc(t)}" data-lib="${esc(t)}"><span class="grow vn">${esc(t)}</span></button>`).join('')}</div>`}
    ${s.dates.some(z=>z.blocks.some(k=>k!==b&&(k.content||[]).length))?'<button type="button" class="tlink" id="scCr">Reaproveitar de outro bloco</button>':''}</div>
   <div class="stack g3">${d.blocks.length>1?'<button type="button" class="btn danger md block" id="scRm">Remover bloco</button>':''}<button type="button" class="tlink" id="scBk">Voltar à escala</button></div></div>`,sh=>{
   cuPickWire(sh);const on=(q,f)=>{const e=$(q,sh);if(e)e.addEventListener('click',f);};
-  on('#scSv',()=>{const n=cuVal(sh,'scBn');if(!n){setErr('scBn','Dê um nome para o bloco.');return;}b.lbl=n;toast('success','Bloco salvo',n);re();});
+  on('#scSv',()=>{const n=cuVal(sh,'scBn');if(!n){setErr('scBn','Dê um nome para o bloco.');return;}const h=cuVal(sh,'scBh');if(h!==(b.time||''))sclTouch(s);b.lbl=n;b.time=h;toast('success','Bloco salvo',n);re();});
   on('#scTc',()=>{b.team='';re();});
   const tm=$('[data-pick="scTm"]',sh);if(tm)tm.addEventListener('click',()=>{const t=cuPicked(sh,'scTm');if(!t)return;const ppl=sclTeams(s.min)[t];b.team=t;const nw=Object.keys(ppl).filter(n=>!b.ppl.some(p=>p.n===n));nw.forEach(n=>b.ppl.push({n,role:ppl[n]||'Equipe',ps:'ns'}));if(nw.length)sclTouch(s);toast('success','Time selecionado',t);re();});
   on('#scCa',()=>{const t=cuVal(sh,'scCt');if(!t){setErr('scCt','Escreva o que entra no bloco.');return;}b.content.push([t,'ap']);re();});
+  const ty=$('[data-pick="scCtT"]',sh);ty.addEventListener('click',()=>{const t=cuPicked(sh,'scCtT');if(t&&t!==S.scl.ct){S.scl.ct=t;re();}});
+  sh.querySelectorAll('[data-lib]').forEach(bt=>bt.addEventListener('click',()=>{const t=bt.getAttribute('data-lib');if(!b.content.some(y=>y[0]===t))b.content.push([t,'ap',cuVal(sh,'scKy')]);re();}));
   on('#scCr',()=>{s.dates.forEach(z=>z.blocks.forEach(k=>{if(k!==b)(k.content||[]).forEach(c=>{if(!b.content.some(y=>y[0]===c[0]))b.content.push(c.slice());});}));toast('success','Conteúdo copiado',b.lbl);re();});
   sh.querySelectorAll('[data-ct]').forEach(bt=>bt.addEventListener('click',()=>{b.content.splice(+bt.getAttribute('data-ct'),1);re();}));
   on('#scRm',()=>sclAsk('Remover o bloco?',b.ppl.length&&s.st!=='dr'?'Quem estava convidado é avisado de que não precisa mais servir.':'O bloco sai desta data.','Remover',()=>{d.blocks.splice(d.blocks.indexOf(b),1);sclTouch(s);closeSheet().then(()=>{softRender();toast('info','Bloco removido',b.lbl);sclSheet(s.id);});}));
   on('#scBk',()=>sclSheet(s.id));});}
-function sclAddPerson(v){const {s,b}=sclFind(v);if(!b)return;let pick='';
+function sclAddPerson(v){const {s,d,b}=sclFind(v);if(!b)return;let pick='';
+ const mes=n=>SCL.flatMap(x=>x.st==='ca'?[]:sclAll(x)).filter(x=>x.p.n===n&&x.d.date.slice(0,7)===d.date.slice(0,7)).length;
  const pool=dvgInt().filter(n=>!b.ppl.some(x=>x.n===n));
  sheet(`<div class="stack g5"><h3 class="t2">Adicionar pessoa</h3>
-  ${fndBox('sclAp','Buscar pelo nome')}<div class="vl" id="sclAp">${pool.map(n=>`<button class="vr tap" data-q="${esc(n)}" data-pn="${esc(n)}" aria-pressed="false"><span class="grow vn">${esc(n)}</span></button>`).join('')||vsEmpty('Ninguém disponível','Todos os membros integrados já estão neste bloco.')}</div>
-  ${field({id:'scRl',label:'Responsabilidade',ph:'Ex.: Apoio',max:60})}
+  ${fndBox('sclAp','Buscar pelo nome')}<div class="vl" id="sclAp">${pool.map(n=>`<button class="vr tap" data-q="${esc(n)}" data-pn="${esc(n)}" aria-pressed="false"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(n)}</span><span class="vs">${mes(n)?mes(n)+(mes(n)===1?' escala':' escalas')+' no mês':'Livre no mês'}</span></span></button>`).join('')||vsEmpty('Ninguém disponível','Todos os membros integrados já estão neste bloco.')}</div>
+  ${field({id:'scRl',label:'Responsabilidade',ph:'Ex.: Apoio',max:80})}
   <div class="otpmsg" id="scEr" role="alert" style="min-height:0"></div>
   <div class="stack g3"><button type="button" class="btn primary block" id="scGo">Adicionar</button><button type="button" class="tlink" id="scBk">Voltar</button></div></div>`,sh=>{
   sh.querySelectorAll('[data-pn]').forEach(bt=>bt.addEventListener('click',()=>{pick=bt.getAttribute('data-pn');sh.querySelectorAll('[data-pn]').forEach(x=>x.setAttribute('aria-pressed',String(x===bt)));$('#scEr',sh).textContent='';}));
@@ -173,6 +178,7 @@ Object.assign(A,{
  sclDelDate:v=>{const {s,d}=sclFind(v);sclAsk('Remover a data?',s.st!=='dr'?'Quem estava convidado é avisado de que não precisa mais servir.':'A data e os blocos dela saem da escala.','Remover data',()=>{s.dates.splice(s.dates.indexOf(d),1);sclTouch(s);closeSheet().then(()=>{softRender();toast('info','Data removida',d.title);sclSheet(s.id);});});},
  sclDelP:v=>{const {s,b}=sclFind(v),n=v.split('|')[3],i=b.ppl.findIndex(x=>x.n===n);if(i<0)return;sclAsk('Tirar do bloco?',s.st!=='dr'&&['pe','ac'].includes(b.ppl[i].ps)?esc(n.split(' ')[0])+' é avisado(a) de que não precisa mais servir.':esc(n.split(' ')[0])+' sai deste bloco.','Tirar',()=>{b.ppl.splice(i,1);sclTouch(s);closeSheet().then(()=>{softRender();toast('info','Pessoa retirada',n.split(' ')[0]);sclSheet(s.id);});});},
  sclF:v=>{S.scl.f=v;softRender();},
+ sclUnfAll:()=>{S.scl.unfAll=!S.scl.unfAll;softRender();},
  sclOpen:v=>{const [id,back]=v.split('|');S.scl.cur=id;sclSheet(id,back||'');},
  sclRe:id=>sclSheet(id),
  sclBack:()=>{const b=S.scl.back;if(b&&b.startsWith('min:'))A.lsOpen(b.slice(4));else closeSheet();},

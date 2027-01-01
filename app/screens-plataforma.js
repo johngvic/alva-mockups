@@ -23,12 +23,13 @@ phone.addEventListener('input',e=>{if(e.target.id!=='pltQ')return;S.plt.q=e.targ
 function pltFicha(oid){const o=ogOrg(oid),adm=o.users.filter(u=>u.role===ADM_ALL);
  sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(o.n)}</h3>${vsTag(o.on?'ok':'off',o.on?'Ativa':'Inativa')}</div>
  <div class="vl">${[['Igrejas',String(o.churches.length)],['Ativas',String(ogLive(o).length)],['Assinatura',o.sub],['Administradores',adm.length?adm.map(u=>u.n).join(', '):'Nenhum']].map(([l,v])=>`<div class="vr"><span class="vs" style="min-width:104px">${l}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>
- <div class="stack g3">${o.on?`<button class="btn primary md block" data-a="pltEnter" data-v="${oid}">Entrar na organização</button>`:`<button class="btn primary md block" data-a="pltOn" data-v="${oid}">Reativar organização</button>`}
+ <div class="stack g3">${o.on?'':`<button class="btn primary md block" data-a="pltOn" data-v="${oid}">Reativar organização</button>`}
  <button class="btn outline md block" data-a="pltUsers" data-v="${oid}">Usuários da organização</button>
  ${o.on?`<button class="btn danger md block" data-a="pltOff" data-v="${oid}">Inativar organização</button>`:''}
  <button class="tlink" data-a="closeSheet">Fechar</button></div></div>`);}
-function pltUsersSheet(oid){const o=ogOrg(oid);
- sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Usuários da organização</h3><p class="callout">${esc(o.n)} · vale em todas as igrejas. Toque para ver a permissão, suspender ou revogar.</p></div>${ogRows(o,'org','plt')}<button class="tlink" data-a="pltFicha" data-v="${oid}">Voltar</button></div>`);}
+/* todos os usuários: os da organização e os das igrejas, cada um com de onde é o acesso */
+function pltUsersSheet(oid){const o=ogOrg(oid),l=[['org','Organização'],...ogLive(o).map(c=>[c.id,c.name])].filter(([s])=>ogList(o,s).length);
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Usuários da organização</h3><p class="callout">${esc(o.n)} · da organização e das igrejas. Toque para ver a permissão, suspender ou revogar.</p></div>${l.length?l.map(([s,n])=>ogRows(o,s,'plt',n)).join(''):ogRows(o,'org','plt')}<button class="tlink" data-a="pltFicha" data-v="${oid}">Voltar</button></div>`);}
 /* mesma confirmação forte do web para inativar uma organização */
 function pltOffAfc(o){const L=ogLive(o).map(c=>{const m=+String(c.members).replace(/\D/g,'');return{c,m,ev:2+m%3,v:Math.round(m*0.57)*10};}),tot=k=>L.reduce((a,x)=>a+x[k],0);
  afcTela({title:`Inativar a organização ${o.n}?`,sub:ogPl(L.length,'igreja será inativada','igrejas serão inativadas')+'. Tudo é cancelado, sem opção. Ninguém da organização consegue entrar depois.',
@@ -49,7 +50,6 @@ Object.assign(A,{
  pltF:v=>{S.plt.f=v;softRender();},
  pltFicha:v=>pltFicha(v),
  pltUsers:v=>pltUsersSheet(v),
- pltEnter:v=>{closeSheet().then(()=>entMotivo(v));},
  pltOff:v=>{closeSheet().then(()=>pltOffAfc(ogOrg(v)));},
  pltOn:v=>{const o=ogOrg(v);closeSheet().then(()=>entConfirm('Reativar '+esc(o.n)+'?','Nada volta junto: membros, eventos, turmas, pedidos, ministérios, casas e acessos continuam como ficaram.','Reativar',()=>{o.on=true;o.churches.forEach(c=>{if(c.byOrg){c.off=false;c.byOrg=false;}});softRender();toast('success','Organização reativada','Os membros continuam inativos.');pltFicha(o.id);}));}
 });

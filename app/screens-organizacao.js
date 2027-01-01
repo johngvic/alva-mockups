@@ -1,5 +1,5 @@
 /* =========================================================
-   ORGANIZAÇÃO · Início, Igrejas e Usuários (da organização e de cada igreja).
+   ORGANIZAÇÃO · Início, Igrejas e Usuários (da organização; os de uma igreja, entrando nela).
    Os dados das organizações (igrejas e usuários) também alimentam a Plataforma. Tudo de exemplo, em memória.
    ========================================================= */
 APP.push('ogInicio','ogIgrejas','ogUsers','ogMais');
@@ -52,7 +52,7 @@ function ogFicha(oid,cid){const o=ogOrg(oid),c=ogChurch(oid,cid);
  sheet(`<div class="stack g5"><div class="stack g2" style="align-items:flex-start"><h3 class="t2">${esc(c.name)}</h3><span class="row g2">${vsTag(c.off?'off':'ok',c.off?'Inativa':'Ativa')}${c.main?vsTag('info','Principal'):''}</span></div>
  <div class="vl">${[['Cidade',c.city],['Membros',c.off?'Inativados':c.members],['Organização',o.n]].map(([l,v])=>`<div class="vr"><span class="vs" style="min-width:104px">${l}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>
  <div class="stack g3">${c.off?`<button class="btn primary md block" data-a="ogChOn" data-v="${oid}|${cid}">Reativar igreja</button>`
-  :`<button class="btn primary md block" data-a="ogEnter" data-v="${oid}|${cid}">Entrar na igreja</button><button class="btn outline md block" data-a="ogChUsers" data-v="${cid}">Usuários da igreja</button>${c.main?'<p class="callout">A igreja principal não se inativa.</p>':`<button class="btn danger md block" data-a="ogChOff" data-v="${oid}|${cid}">Inativar igreja</button>`}`}
+  :`${ogAll()?`<button class="btn outline md block" data-a="ogChUsers" data-v="${cid}">Usuários da igreja</button>`:''}${c.main?'<p class="callout">A igreja principal não se inativa.</p>':`<button class="btn danger md block" data-a="ogChOff" data-v="${oid}|${cid}">Inativar igreja</button>`}`}
  <button class="tlink" data-a="closeSheet">Fechar</button></div></div>`);}
 /* mesma confirmação forte do web para inativar uma igreja */
 function ogChOffAfc(o,c){const m=+String(c.members).replace(/\D/g,''),ev=2+m%3,dev=Math.round(m*0.57)*10,tur=m>150?1:0,us=ogList(o,c.id).length;
@@ -73,11 +73,13 @@ function ogSubSheet(oid){const o=ogOrg(oid);
 
 /* ---------- Usuários (lista e ficha; a Plataforma usa a mesma ficha, sem entrar na organização) ---------- */
 const ogLvl=u=>u.role===ADM_ALL?'':' · '+ALV[u.lv];
-const ogRows=(o,scope,from)=>{const l=ogList(o,scope);
- return l.length?`<div class="vl">${l.map(u=>`<button class="vr tap" data-a="ogUser" data-v="${o.id}|${scope}|${u.id}|${from}" data-q="${esc(u.n+' '+u.role)}">${pavM(u.n,'ceu')}<span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(u.n)}</span><span class="vs">${u.role}${ogLvl(u)}${u.n===S.user.name?' · você':''}</span></span>${u.st==='at'?'':vsTag(admStT[u.st][0],admStT[u.st][1])}</button>`).join('')}</div>`:vsEmpty('Nenhum usuário','Dar acesso é no web.');};
-V.ogUsers=()=>{const o=ogOrg(S.ctx.oid),sc=ogLive(o);if(S.og.scope!=='org'&&!sc.some(c=>c.id===S.og.scope))S.og.scope='org';
- return{sb:'var(--ink)',tabs:'ogUsers',amb:'mais',html:`${ogHead(esc(o.n),'Usuários','Da organização e de cada igreja')}
- <div class="pad stack g5">${vsChips('ogScope',S.og.scope,[['org','Organização'],...sc.map(c=>[c.id,esc(c.name)])])}<p class="vs" style="white-space:normal">${S.og.scope==='org'?'Vale em todas as igrejas.':'Vale só nesta igreja.'}</p>${fndBox('ogUsr','Buscar nome ou papel')}<div id="ogUsr">${ogRows(o,S.og.scope,'org')}</div></div>`};};
+const ogRows=(o,scope,from,tag)=>{const l=ogList(o,scope);
+ return l.length?`<div class="vl">${l.map(u=>`<button class="vr tap" data-a="ogUser" data-v="${o.id}|${scope}|${u.id}|${from}" data-q="${esc(u.n+' '+u.role)}">${pavM(u.n,'ceu')}<span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(u.n)}</span><span class="vs">${u.role}${ogLvl(u)}${tag?' · '+esc(tag):''}${u.n===S.user.name?' · você':''}</span></span>${u.st==='at'?'':vsTag(admStT[u.st][0],admStT[u.st][1])}</button>`).join('')}</div>`:vsEmpty('Nenhum usuário','Dar acesso é no web.');};
+/* a organização cuida dos usuários dela; os de uma igreja, só entrando na igreja. A Plataforma que entrou na organização continua vendo todos */
+const ogAll=()=>!!S.ctx&&S.ctx.via==='plat';
+V.ogUsers=()=>{const o=ogOrg(S.ctx.oid),all=ogAll(),sc=all?ogLive(o):[];if(S.og.scope!=='org'&&!sc.some(c=>c.id===S.og.scope))S.og.scope='org';
+ return{sb:'var(--ink)',tabs:'ogUsers',amb:'mais',html:`${ogHead(esc(o.n),'Usuários',all?'Da organização e de cada igreja':'Da organização')}
+ <div class="pad stack g5">${all?vsChips('ogScope',S.og.scope,[['org','Organização'],...sc.map(c=>[c.id,esc(c.name)])]):''}<p class="vs" style="white-space:normal">${S.og.scope!=='org'?'Vale só nesta igreja.':all?'Vale em todas as igrejas.':'Vale em todas as igrejas. Para os usuários de uma igreja, entre nela: Mais › Trocar entrada.'}</p>${fndBox('ogUsr','Buscar nome ou papel')}<div id="ogUsr">${ogRows(o,S.og.scope,'org')}</div></div>`};};
 function ogUserSheet(oid,scope,uid,from){const o=ogOrg(oid),u=ogList(o,scope).find(x=>x.id===uid);if(!u)return;
  S.og.cur={oid,scope,uid,from};
  const me=u.n===S.user.name,last=scope==='org'&&u.role===ADM_ALL&&u.st==='at'&&o.users.filter(x=>x.role===ADM_ALL&&x.st==='at').length<2,lock=me||last,
@@ -87,7 +89,7 @@ function ogUserSheet(oid,scope,uid,from){const o=ogOrg(oid),u=ogList(o,scope).fi
  <p class="vs" style="white-space:normal">${esc(where)} · último acesso ${u.last}</p>
  ${lock?`<div class="vl"><div class="vr"><span class="vs" style="min-width:104px">Permissão</span><span class="grow" style="text-align:right">${u.role}${ogLvl(u)}</span></div></div><p class="callout">${me?'Este é o seu acesso. Ninguém muda o próprio.':'É o único administrador ativo da organização. Adicione outro no web antes de mexer neste.'}</p>`
   :`<div class="field"><label>Papel</label>${vsChips('ogRole',u.role,AROLES.map(x=>[x,x]))}</div>${u.role===ADM_ALL?'':`<div class="field"><label>Nível</label>${vsChips('ogLv',String(u.lv),[['1','Ver'],['2','Editar'],['3','Admin']])}</div>`}<p class="vs" style="white-space:normal">${mods}</p>`}
- <div class="stack g3">${lock?'':`${u.st==='at'?'<button class="btn outline md block" data-a="ogSusp">Suspender acesso</button>':''}${u.st==='su'?'<button class="btn primary md block" data-a="ogReat">Reativar acesso</button>':''}<button class="btn danger md block" data-a="ogRevoke">Revogar acesso</button>`}
+ <div class="stack g3">${lock?'':`${u.st==='at'?'<button class="btn outline md block" data-a="ogSusp">Suspender acesso</button>':''}${u.st==='su'?'<button class="btn primary md block" data-a="ogReat">Reativar acesso</button>':''}${u.st==='cv'?'<button class="btn outline md block" data-a="ogInvite">Reenviar convite</button>':''}<button class="btn danger md block" data-a="ogRevoke">Revogar acesso</button>`}
  <button class="tlink" data-a="${from==='plt'?'pltUsers':'closeSheet'}" data-v="${oid}">${from==='plt'?'Voltar':'Fechar'}</button></div></div>`);}
 const ogCur=()=>{const c=S.og.cur,o=ogOrg(c.oid);return{...c,o,u:ogList(o,c.scope).find(x=>x.id===c.uid)};};
 const ogBack=()=>{const c=S.og.cur;admSync();softRender();ogUserSheet(c.oid,c.scope,c.uid,c.from);};
@@ -97,7 +99,6 @@ Object.assign(A,{
  ogScope:v=>{S.og.scope=v;softRender();},
  ogFicha:v=>{const [o,c]=v.split('|');ogFicha(o,c);},
  ogSub:v=>ogSubSheet(v),
- ogEnter:v=>{const [o,c]=v.split('|'),via=S.ctx.via;closeSheet().then(()=>entChurch(o,c,via));},
  ogChUsers:cid=>{closeSheet().then(()=>{S.og.scope=cid;A.tab('ogUsers');});},
  ogChOff:v=>{const [o,c]=v.split('|');closeSheet().then(()=>ogChOffAfc(ogOrg(o),ogChurch(o,c)));},
  ogChOn:v=>{const [oid,cid]=v.split('|'),c=ogChurch(oid,cid);closeSheet().then(()=>entConfirm('Reativar '+esc(c.name)+'?','Nada volta junto: os membros continuam inativos, eventos, turmas e pedidos cancelados não voltam e cada acesso precisa ser dado de novo.','Reativar',()=>{c.off=false;c.byOrg=false;softRender();toast('success','Igreja reativada','Os membros continuam inativos.');ogFicha(oid,cid);}));},
@@ -106,6 +107,7 @@ Object.assign(A,{
  ogLv:v=>{const {u}=ogCur();u.lv=+v;u.adj={};ogBack();toast('success','Permissão alterada',u.n+' · '+ALV[u.lv]);},
  ogSusp:()=>{const {u}=ogCur();vsConfirm('Suspender o acesso de '+esc(u.n.split(' ')[0])+'?',esc(u.n)+' deixa de entrar no sistema agora. Dá para reativar depois.','Suspender',()=>{u.st='su';closeSheet().then(()=>{ogBack();toast('info','Acesso suspenso',u.n);});});},
  ogReat:()=>{const {u}=ogCur();u.st='at';ogBack();toast('success','Acesso reativado',u.n);},
+ ogInvite:()=>{const {u}=ogCur();toast('success','Convite reenviado',u.n);},
  ogRevoke:()=>{const c=ogCur(),u=c.u;reasonSheet({title:'Revogar o acesso de '+esc(u.n.split(' ')[0])+'?',callout:c.scope==='org'?'Sai o acesso de organização. A pessoa continua como membro.':'Sai o acesso nesta igreja. A pessoa continua como membro.',ph:'Ex.: a pessoa deixou a função',btn:'Revogar acesso',who:'a equipe',done:'Revogado',
   run:async why=>{u.why=why;ogDrop(c.o,c.scope,u);admSync();await closeSheet();softRender();toast('success','Acesso revogado',u.n);if(c.from==='plt')pltUsersSheet(c.oid);}});}
 });

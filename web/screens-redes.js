@@ -8,7 +8,7 @@ function redesList(){
  if(S.rede){const rr=rById(S.rede);if(rr)return redeDetail(rr);S.rede=null;}
  const q=norm(S.rq||'');const loose=CASAS.filter(c=>!casaRede(c.id));
  const l=REDES.filter(r=>!q||norm(r.n+' '+r.sup+' '+r.casas.map(h=>hById(h)?.n||'').join(' ')).includes(q));
- return `<header class="ph rise"><div><p class="eb">Comunidade</p><h1>Redes de casa</h1><p class="lede">Hierarquia de supervisão: supervisor › líder › casa</p></div>
+ return `<header class="ph rise"><div><p class="eb">Comunidade</p><h1>Redes de casa</h1><p class="lede">Hierarquia de supervisão: supervisor › líder › casa${(n=>n?` · <b>${n} ${n>1?'chamadas pendentes':'chamada pendente'}</b>`:'')(REDES.reduce((a,r)=>a+r.meets.filter(m=>!m.done&&!m.cancelled&&inDays(m.d)<0).length,0))}</p></div>
   <div class="pact">${rpBtn('casas','redes')}
   <button class="btn pri" data-a="rAdd">${ic('plus',15,2.2)}Nova rede</button></div></header>
  <section class="card kpis4 k3 rise" style="--d:1">

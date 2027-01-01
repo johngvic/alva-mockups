@@ -908,6 +908,9 @@ article.lim-ov{background:linear-gradient(165deg,color-mix(in srgb,var(--danger-
 .phone.dia .btn.dangerfill{background:#711610;color:#fff}
 .btn.dangerfill:hover{filter:brightness(1.12)}
 .sheet .btn.secondary{background:transparent;box-shadow:inset 0 0 0 1px var(--line-strong)}
+.sheet .sfoot{display:flex;gap:10px;align-items:stretch}
+.sheet .sfoot>.sf-x{flex:none;width:auto}
+.sheet .sfoot>.btn:last-child{flex:1;width:auto;min-width:0;height:auto;min-height:52px;white-space:normal}
 .gname{margin:0;font:800 40px/40px var(--font-display);letter-spacing:-.045em}
 .gst{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--font-text);color:var(--ink)}
 .gst i{width:8px;height:8px;border-radius:50%}

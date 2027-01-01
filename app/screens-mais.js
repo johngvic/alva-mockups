@@ -319,7 +319,7 @@ Object.assign(A,{
  giveCancel:v=>{const h=S.give.hist[+v];sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Cancelar esta contribuição?</h3><p class="callout">${brl(h.v)} para ${h.dest}. ${h.st==='wait'?'O pagamento ainda não foi feito, então nada é cobrado.':'O valor volta pelo mesmo meio de pagamento. A taxa do provedor não volta.'}</p></div><div class="stack g3"><button class="btn dangerfill block" id="giveYes">Confirmar</button><button class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>{$('#giveYes',sh).addEventListener('click',async e=>{await busy(e.currentTarget,900,null,'Cancelada');await closeSheet();const wasOk=h.st==='ok';h.st='refunded';if(wasOk){const c=S.camps.find(c=>c.t===h.dest);if(c&&c.goal)c.got-=h.v;}softRender();toast('info','Contribuição cancelada',wasOk?'O valor volta pelo mesmo meio de pagamento.':'Nada foi cobrado.');});});},
  giveRecibo:v=>{const h=S.give.hist[+v];toast('success','Recibo nº '+h.n,'Enviamos o recibo para '+S.me.email+'.');},
  giveOpenFixed:()=>toast('info','Abrindo o pagamento','O link abre no navegador do celular. Como a doação é anônima, não há recibo.'),
- informe:()=>toast('success','Informe de contribuições 2025','Enviamos o PDF para '+S.me.email+'.'),
+ informe:()=>toast('success','Informe de contribuições 2025','Está em Meus documentos. Enviamos o PDF também para '+S.me.email+'.'),
  copy:v=>copyText(v),
  watch:v=>playerSheet(VIDEOS.find(x=>x.id===v)),
  notesSoon:()=>toast('info','Anotações','Em breve você poderá anotar durante a pregação.'),

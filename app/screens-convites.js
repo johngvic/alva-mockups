@@ -17,12 +17,14 @@ function invCard(x,i){const o={y:x.y,m:x.m,d:x.d},off=x.st==='recusado',n=invDay
   ${x.st==='pendente'&&x.started?`<div class="inv-f"><span>${ic('info',14,2)}Não dá mais para responder</span></div>`:x.st==='pendente'?`<div class="es2-a"><button class="btn primary sm" data-a="invOk" data-v="${x.id}">Aceitar</button><button class="btn ghost2 sm" data-a="invNo" data-v="${x.id}">Recusar</button></div>`
    :`<div class="inv-f">${x.st==='aceito'?`<span>${ic('bell',14,2)}${n===1?'Lembrete enviado: é amanhã':n===0?'É hoje':'Lembrete 1 dia antes'}</span>`:`<span>${ic('info',14,2)}${x.why?esc(x.why):'Sem motivo informado'}</span>`}<span class="row g2">${x.st==='aceito'&&x.remote?`<button class="tlink sm2" data-a="joinCall">${ic('monitor',14,2)}Entrar</button>`:''}<button class="tlink sm2" data-a="invReset" data-v="${x.id}">Mudar resposta</button></span></div>`}
  </article>`;}
-function invBody(){const l=invMine(),p=l.filter(invOpen),r=l.filter(x=>x.st!=='pendente'),c=l.filter(x=>x.st==='pendente'&&x.started);
- return `<p class="callout" style="margin:0">Encontros da sua Casa, dos seus ministérios${['lider','admin'].includes(S.role)?' e da supervisão da sua rede':''}. Responda para a liderança se organizar; a presença é marcada no dia.</p>
-  ${p.length?`<div class="stack g3"><p class="eb2">Aguardando sua resposta · ${p.length}</p><div class="ev-list">${p.map(invCard).join('')}</div></div>`:''}
+/* Lista única (Tiago, 29/12/2026): escala, encontros de casa, rede e ministério (e discipulado) que pedem resposta */
+const invMore=()=>S.role==='visitante'?{esc:[],disc:[]}:{esc:S.escalas.filter(x=>x.st==='pendente'),disc:S.discs.filter(x=>x.st==='pendente')};
+function invBody(){const o=invMore(),l=invMine(),p=l.filter(invOpen),n=p.length+o.esc.length+o.disc.length,r=l.filter(x=>x.st!=='pendente'),c=l.filter(x=>x.st==='pendente'&&x.started);
+ return `<p class="callout" style="margin:0">Escalas e encontros da sua Casa, dos seus ministérios${['lider','admin'].includes(S.role)?' e da supervisão da sua rede':''} que esperam a sua resposta. Responda para a liderança se organizar.</p>
+  ${n?`<div class="stack g3"><p class="eb2">Aguardando sua resposta · ${n}</p><div class="ev-list">${[...o.esc.map(escCard),...p.map(invCard),...o.disc.map(discCard)].join('')}</div></div>`:''}
   ${r.length?`<div class="stack g3"><p class="eb2">Respondidos</p><div class="ev-list">${r.map(invCard).join('')}</div></div>`:''}
   ${c.length?`<div class="stack g3"><p class="eb2">Já começaram</p><div class="ev-list">${c.map(invCard).join('')}</div></div>`:''}
-  ${l.length?'':'<div class="ev-none"><span>'+ic('calendar',20)+'</span><div class="stack" style="gap:2px"><b>Nenhum convite</b><span>Quando sua Casa marcar um encontro, ele aparece aqui.</span></div></div>'}`;}
+  ${l.length||n?'':'<div class="ev-none"><span>'+ic('calendar',20)+'</span><div class="stack" style="gap:2px"><b>Nenhum convite</b><span>Quando sua Casa marcar um encontro, ele aparece aqui.</span></div></div>'}`;}
 {const base=agendaTab;agendaTab=function(){return S.ag.tab==='Encontros'?invBody():base();};}
 function invNoSheet(id){const x=S.minv.find(e=>e.id===id);
  reasonSheet({title:'Recusar encontro',callout:esc(x.t)+' · '+fmtK(K(x.y,x.m,x.d))+' · '+x.h,ph:'Ex.: chego só na próxima semana',btn:'Recusar',who:x.lead.split(' ')[0],done:'Recusado',ms:600,
@@ -31,7 +33,7 @@ Object.assign(A,{
  invOk:async(v,el)=>{const x=S.minv.find(e=>e.id===v);await busy(el,600,null,'Aceito');x.st='aceito';x.why='';softRender();toast('success','Presença confirmada','Você recebe um lembrete 1 dia antes.');},
  invNo:v=>invNoSheet(v),
  invReset:v=>{const x=S.minv.find(e=>e.id===v);x.st='pendente';x.why='';softRender();}});
-{const base=A.goPending;A.goPending=()=>{if(!S.escalas.some(x=>x.st==='pendente')&&!S.discs.some(x=>x.st==='pendente')&&invPend()){S.ag.tab='Encontros';A.tab('agenda');return;}base();};}
+A.goPending=()=>{S.ag.tab='Encontros';A.tab('agenda');};
 {const base=A.openNotif;A.openNotif=v=>{const n=S.notifs.find(x=>x.id===v);if(n&&n.go==='encontros'){n.unread=false;S.ag.tab='Encontros';A.tab('agenda');return;}base(v);};}
 S.notifs.unshift(
  {id:'nI2',t:'Convite: encontro da Rede Norte com o supervisor',s:'Ter, 6 out · 19h30 · remoto. Rodrigo Alves quer saber se você vai.',when:'Hoje · 10h20',grp:'Hoje',tone:'ceu',i:'calendar',go:'encontros',unread:true,lider:true},

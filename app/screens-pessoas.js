@@ -9,7 +9,7 @@ const PN=['Ana Costa','Bruno Reis','Clara Nunes','Diego Faria','Elisa Moura','Fe
 const LSCASAS=['Casa Jardins','Casa Centro','Casa Pinheiros','Casa Jovens SP'];
 const LSD={
  pessoas:{
-  /* Membros (consolidado 08/11): status do web; consulta, ligar/WhatsApp, família e ministérios, adicionar a um ministério */
+  /* Membros (consolidado 08/11): status do web; consulta, ligar/WhatsApp, família e ministérios (só aparecem; incluir e tirar é dentro do Ministério) */
   'Membros':{noun:'membros',av:1,
    ST:{int:['ok','Integrado'],ace:['info','Aceita'],sol:['warning','Solicitado'],rec:['danger','Recusado']},acts:[],
    extra:r=>pmExtra(r),
@@ -18,7 +18,7 @@ const LSD={
   'Integração':{noun:'integrações',ST:{},rows:[],custom:()=>itgBody()},
   /* Devocional (consolidado 08/11): consulta do acompanhamento + adicionar e tirar participante; montar o dia e o resto ficam na web */
   'Devocional':{noun:'devocionais',
-   ST:{and:['ok','Em andamento'],agd:['warning','Agendado'],enc:['off','Encerrado']},acts:[],
+   ST:{and:['ok','Em andamento'],agd:['warning','Agendado'],enc:['off','Encerrado'],can:['danger','Cancelado']},acts:[],
    extra:r=>dvgExtra(r),rows:[]}
  },
  cuidado:{
@@ -53,11 +53,8 @@ const LSD={
 function pmS(r){return r.st==='int'?(r.mins.length?r.mins.join(', ')+' · integrado em '+r.mes:'Integrado em '+r.mes):'Pedido de '+r.mes;}
 function pmD(r){return [...(r.st==='int'?[['Situação',r.sit||'Ativo']]:[]),['Integração',r.mes],['Ministérios',r.mins.join(', ')||'—'],['Família',r.fam||'—'],['Telefone',r.tel],['E-mail',r.mail],...(r.st==='int'?[['Documento pessoal',meDocShow(r.doc)||'Não informado']]:[])];}
 function pmExtra(r){const dg=r.tel.replace(/\D/g,'');
- return `<div class="row g3"><a class="btn outline md grow" href="tel:+55${dg}">Ligar</a><a class="btn outline md grow" href="https://wa.me/55${dg}" target="_blank" rel="noopener">WhatsApp</a></div>${r.st==='int'&&can('pessoas','editar')?`<button class="btn outline md block" data-a="pmMin" data-v="${r.id}">Adicionar a um ministério</button>`:''}`;}
+ return `<div class="row g3"><a class="btn outline md grow" href="tel:+55${dg}">Ligar</a><a class="btn outline md grow" href="https://wa.me/55${dg}" target="_blank" rel="noopener">WhatsApp</a></div>`;}
 Object.assign(A,{
- pmMin:id=>{const r=LSD.pessoas['Membros'].rows.find(x=>x.id===id),l=LSD.ministerios['Ministérios'].rows.map(x=>x.n).filter(n=>!r.mins.includes(n));
-  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar a um ministério</h3><p class="callout">${esc(r.n)} entra no ministério escolhido.</p></div>${l.length?`<div class="vl">${l.map(n=>`<button class="vr tap" data-a="pmMinGo" data-v="${id}|${esc(n)}"><span class="grow vn">${esc(n)}</span></button>`).join('')}</div>`:vsEmpty('Já está em todos','Não há outro ministério para escolher.')}<button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);},
- pmMinGo:v=>{const [id,n]=v.split('|'),r=LSD.pessoas['Membros'].rows.find(x=>x.id===id);r.mins.push(n);r.s=pmS(r);r.d=pmD(r);closeSheet();softRender();toast('success','Adicionado ao ministério',r.n.split(' ')[0]+' · '+n);}
 });
 
 /* ===== Pessoas › Integração: espelha a web (Integrações e Fila de espera); pedidos de família ficam na web ===== */
@@ -154,7 +151,8 @@ function dvgRows(){const I=dvgInt();
  return [
   mk('dv0','Liderança Forte','21 set a 5 out',15,'13 de 15','and',[[I[0],11,11,1],[I[1],11,11,1],[I[2],10,11,1],[I[3],9,11,1],[I[4],11,11,1],[I[5],8,11,1],[I[6],7,11,0],[I[7],10,11,1],[I[8],4,11,0],[I[9],11,11,1],[I[10],0,11,0],[I[11],0,6,0]]),
   mk('dv1','Tempo com Deus · Pastores','5 a 14 out',10,'4 de 10','agd',DVG_PASTORES.map(n=>[n,0,0,0])),
-  mk('dv2','Semana de Oração','8 a 14 set',7,'7 de 7','enc',[[I[0],7,7,0],[I[1],7,7,0],[I[2],7,7,0],[I[3],7,7,0],[I[4],7,7,0],[I[5],6,7,0],[I[6],6,7,0],[I[7],5,7,0]])];}
+  mk('dv2','Semana de Oração','8 a 14 set',7,'7 de 7','enc',[[I[0],7,7,0],[I[1],7,7,0],[I[2],7,7,0],[I[3],7,7,0],[I[4],7,7,0],[I[5],6,7,0],[I[6],6,7,0],[I[7],5,7,0]]),
+  mk('dv3','Trinta Dias nos Salmos','Cancelado em 18 set',30,'8 de 30','can',[[I[0],4,5,0],[I[1],3,5,0],[I[2],2,5,0],[I[3],1,5,0]])];}
 /* resumo, subtítulo e detalhes saem dos participantes (e se atualizam ao adicionar ou tirar) */
 function dvgSync(r){const n=r.ppl.length,c={em:0,at:0,nc:0};r.ppl.forEach(p=>c[dvgCls(p)]++);
  const pcts=r.ppl.map(dvgPct).filter(x=>x!==null),avg=pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):null,viram=r.ppl.filter(p=>p.hoje).length;
@@ -162,7 +160,7 @@ function dvgSync(r){const n=r.ppl.length,c={em:0,at:0,nc:0};r.ppl.forEach(p=>c[d
  r.d=[['Período',r.per+' · '+r.dias+' dias'],['Dias com conteúdo',r.cont],['Participantes',String(n)],['Leitura média',r.st==='agd'||avg===null?'—':avg+'%'],...(r.st==='and'?[['Hoje',viram+' de '+n+' viram']]:[]),...(r.st!=='agd'?[['Em dia',String(c.em)],['Atrasados',String(c.at)],['Não começaram',String(c.nc)]]:[])];}
 LSD.pessoas['Devocional'].rows=dvgRows();
 {const r=LSD.pessoas['Devocional'].rows[1];r.apr='aj';r.aprWhy='O texto do dia 3 precisa citar a referência.';}
-function dvgExtra(r){const ed=can('pessoas','editar')&&r.st!=='enc',nv=r.st==='and'?r.ppl.filter(p=>!p.hoje):[],ord={nc:0,at:1,em:2};
+function dvgExtra(r){const ed=can('pessoas','editar')&&r.st!=='enc'&&r.st!=='can',nv=r.st==='and'?r.ppl.filter(p=>!p.hoje):[],ord={nc:0,at:1,em:2};
  const l=r.ppl.map((p,i)=>({p,i})).sort((a,b)=>ord[dvgCls(a.p)]-ord[dvgCls(b.p)]);
  const apr=r.apr?`<div class="stack g2"><p class="eb2">Aprovação do Ensino</p>${vsTag('info',r.apr==='aj'?'Ajuste pedido':r.apr==='in'?'Inativado pelo Ensino':'Em análise')}${r.aprWhy&&ed?`<p class="callout">${esc(r.aprWhy)} Corrigir o dia é na web.</p>`:''}</div>`:'';
  return apr+(nv.length?`<div class="stack g2"><p class="eb2">Ainda não viram hoje</p><div class="vl">${nv.map(p=>`<div class="vr"><span class="vn">${esc(p.n)}</span></div>`).join('')}</div></div>`:'')
@@ -384,5 +382,5 @@ Object.assign(LSD.cuidado,{
  'Resumo':{noun:'',ST:{},rows:[],custom:()=>cvgRes()},
  'Visão geral · Acompanhamento':{noun:'',ST:{},rows:[],custom:()=>cvgCase()},
  'Visão geral · Pedidos de oração':{noun:'',ST:{},rows:[],custom:()=>cvgPr()}});
-gMod('cuidado')[5]=['Visão geral · Discipulado','Discipulado','Resumo','Visão geral · Acompanhamento','Acompanhamento','Visão geral · Pedidos de oração','Pedidos de oração'];
+gMod('cuidado')[5]=['Visão geral · Discipulado','Discipulado','Mensagens','Resumo','Visão geral · Acompanhamento','Acompanhamento','Visão geral · Pedidos de oração','Pedidos de oração'];
 Object.assign(A,{cvgSem:()=>{S.cu.pf='sem';pgGoSec('cuidado','Pedidos de oração');}});

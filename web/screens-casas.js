@@ -38,8 +38,8 @@ function spark6(c){const ms=c.meets.filter(m=>m.done).slice(0,6).reverse();retur
 function casasList(){
  const tot=CASAS.reduce((a,c)=>a+c.ppl.length,0),sep=CASAS.reduce((a,c)=>a+c.meets.filter(m=>m.done&&m.d.slice(0,7)==='2026-09').length,0);
  const avg=Math.round(CASAS.reduce((a,c)=>a+cRate(c),0)/CASAS.length),prev=Math.round(CASAS.reduce((a,c)=>a+cPrev(c),0)/CASAS.length);
- const req=CASAS.reduce((a,c)=>a+c.req.length,0);
- return `<header class="ph rise"><div><p class="eb">Comunidade</p><h1>Casas de Apascentamento</h1><p class="lede">${CASAS.length} casas ativas${req?` · <b>${req} ${req>1?'pedidos':'pedido'} para entrar</b> aguardando`:''}</p></div>
+ const req=CASAS.reduce((a,c)=>a+c.req.length,0),pend=CASAS.reduce((a,c)=>a+c.meets.filter(m=>!m.scheduled&&!m.done&&!m.cancelled).length,0);
+ return `<header class="ph rise"><div><p class="eb">Comunidade</p><h1>Casas de Apascentamento</h1><p class="lede">${CASAS.length} casas ativas${req?` · <b>${req} ${req>1?'pedidos':'pedido'} para entrar</b> aguardando`:''}${pend?` · <b>${pend} ${pend>1?'chamadas pendentes':'chamada pendente'}</b>`:''}</p></div>
   <div class="pact">${rpBtn('casas','casas')}
   <button class="btn pri" data-a="hAdd">${ic('plus',15,2.2)}Nova casa</button></div></header>
  <section class="card kpis4 rise" style="--d:1">
@@ -82,11 +82,19 @@ function casaDetail(){
    <div><b>${c.ppl.length}</b><span>Participantes</span></div><div><b>${c.total}</b><span>Encontros</span></div>
    <div><b>${r}%</b><span>Presença média <em class="${r>=pr?'up':'dn'}">${r>=pr?'↑':'↓'} ${Math.abs(r-pr)} p.p.</em></span></div><div><b>${lm?fmtD(lm.d):'—'}</b><span>Último encontro</span></div>
   </div>
-  <div class="ptabs" role="tablist">${[['geral','Visão geral'],['part','Participantes'],['enc','Encontros'],['disc','Discipulado'],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.ctab===t[0]?'on':''}" data-a="hTab" data-v="${t[0]}">${t[1]}${t[0]==='part'&&c.req.length?`<small class="warn">${c.req.length}</small>`:''}</button>`).join('')}<button role="tab" class="${S.ctab==='hist'?'on':''}" data-a="hTab" data-v="hist">Histórico</button><span class="tind"></span></div>
+  <div class="ptabs" role="tablist">${[['geral','Visão geral'],['part','Participantes'],['vis','Visitantes'],['enc','Encontros'],['disc','Discipulado'],['msg','Mensagens']].map(t=>`<button role="tab" class="${S.ctab===t[0]?'on':''}" data-a="hTab" data-v="${t[0]}">${t[1]}${t[0]==='vis'&&(c.vis||[]).length?`<small>${c.vis.length}</small>`:''}${t[0]==='part'&&c.req.length?`<small class="warn">${c.req.length}</small>`:''}</button>`).join('')}<button role="tab" class="${S.ctab==='hist'?'on':''}" data-a="hTab" data-v="hist">Histórico</button><span class="tind"></span></div>
  </header>
  <div id="htb" class="rise" style="--d:2">${hTabBody(c)}</div>`;
 }
-function hTabBody(c){if(S.ctab==='hist'&&!S.chamada)return caHist(c);if(S.ctab==='enc'&&S.chamada)return hChamada(c);return ({geral:hGeral,part:hPart,enc:hEnc,disc:hDisc,msg:c=>msgTabHtml('casa')})[S.ctab](c);}
+function hTabBody(c){if(S.ctab==='hist'&&!S.chamada)return caHist(c);if(S.ctab==='enc'&&S.chamada)return hChamada(c);return ({geral:hGeral,part:hPart,vis:hVis,enc:hEnc,disc:hDisc,msg:c=>msgTabHtml('casa')})[S.ctab](c);}
+/* Aba Visitantes (01/01/2027): quem frequenta a casa e não é membro. Cadastro e família em screens-visitantes.js. */
+function hVis(c){
+ const l=c.vis||[],ult=c.meets.filter(m=>m.done&&!m.cancelled).slice(0,6).reverse();
+ return `<section class="card mtab"><div class="tbar"><span class="who" style="margin-right:auto"><b style="color:var(--ink)">${l.length}</b> ${l.length===1?'visitante':'visitantes'}</span><button class="btn pri sm" data-a="hVisAdd">${ic('userplus',14,2.2)}Cadastrar visitante</button></div>
+ ${l.length?`<div class="trow hpp thead"><span>Nome</span><span>Família</span><span>Desde</span><span>Presença recente</span><span></span></div>${l.map(x=>{const v=psoVisBy(x.ref),i=psoIdade(v);return `<div class="trow hpp"><span class="tn">${pv(v)}<span><b>${esc(v.n)}</b><span class="who" style="display:block">${[i!=null?i+' anos':'',esc(v.ph||v.em||''),psoMenor(v)&&v.resp?'Responsável: '+esc(psoRespTxt(v.resp).split(' · ')[0]):''].filter(Boolean).join(' · ')}</span></span></span>
+  <span class="hrole">${psoFamTxt(v)?esc(psoFamTxt(v))+'<br>':''}<button class="lnk" data-a="hVisFam" data-v="${v.id}">Ligar família</button></span>
+  <span class="hsince">${x.since}</span><span class="hdots">${ult.filter(m=>m.pres[v.id]!==undefined).map(m=>`<i class="${m.pres[v.id]?'on':''}" title="${fmtD(m.d)}: ${m.pres[v.id]?'presente':'ausente'}"></i>`).join('')}</span><span class="hact"></span></div>`;}).join('')}`:`<div class="mempty"><p>Nenhum visitante ainda.</p><span>Cadastre quem frequenta a casa e não é membro.</span></div>`}</section>`;
+}
 /* Melhoria 2: aba Discipulado da casa. Mostra o recorte da rede discipular: supervisor → líder → discípulos da casa; embaixo, quem participa da casa mas é discipulado por outra pessoa. */
 function hDisc(c){
  const lead=DISC.find(d=>d.casa===c.n&&/^Líder/.test(d.role)),rede=casaRede(c.id),sup=rede&&DISC.find(d=>d.role==='Supervisor'&&d.sup===rede.n);
@@ -180,14 +188,15 @@ function hChamada(c){
  const nw=S.chamada==='new',t=TODAY.toISOString().slice(0,10);
  if(nw&&!S.chNew)S.chNew={id:c.id+'e'+Date.now(),d:t,desc:'',mat:'',pres:{},why:{},done:false};
  const m=nw?S.chNew:c.meets.find(x=>x.id===S.chamada);mtStart(m);
+ const vis=[...new Set([...(c.vis||[]).map(x=>x.ref),...Object.keys(m.pres).filter(k=>psoEhVis(k)&&psoVisBy(k))])];
  /* a tela é a de todos os encontros (mtPanel, screens-ext-4.js) */
  return mtPanel({title:nw?'Registrar encontro':`Chamada · ${wd(m.d)}, ${fmtD(m.d)}`,sub:nw?esc(c.n)+'. Para um encontro que já aconteceu e não foi agendado.':'',
   date:m.d,dateEditable:nw,dateMax:t,
   fields:[{name:'desc',label:'Como foi o encontro?',opt:true,ph:'Tema, destaques, pedidos',value:m.desc}],
-  people:c.ppl.map(p=>({id:p.id,n:p.n,role:p.role,av:pv(p),on:!!m.pres[p.id],why:m.why[p.id]||''})),
+  people:[...c.ppl.map(p=>({id:p.id,n:p.n,role:p.role,av:pv(p),on:!!m.pres[p.id],why:m.why[p.id]||''})),...vis.map(k=>{const v=psoVisBy(k);return {id:k,n:v.n,role:'Visitante',vis:true,av:pv(v),on:!!m.pres[k],why:m.why[k]||''};})],
   onBack:()=>A.hCallBack(),
   onSave:(data,bad)=>{if(nw){if(c.meets.some(x=>x.d===data.d&&!x.cancelled)){bad('d','Já existe um encontro nessa data');return false;}m.d=data.d;c.meets.unshift(m);c.total++;S.chNew=null;}
-   m.desc=data.f.desc;c.ppl.forEach(p=>{m.pres[p.id]=data.pres[p.id];m.why[p.id]=data.why[p.id];});const was=m.done;m.entries=m.entries||(was?[{d:m.d,t:'Encontro realizado e chamada registrada',by:c.leader}]:[]);m.entries.push({d:TODAY.toISOString().slice(0,10),t:was?'Registro e chamada atualizados':'Encontro realizado e chamada registrada',by:ME.n||c.leader});m.done=true;S.chamada=null;render();toast(`Chamada salva · ${c.ppl.filter(p=>m.pres[p.id]).length} de ${c.ppl.length} presentes`);}});
+   m.desc=data.f.desc;[...c.ppl.map(p=>p.id),...vis].forEach(k=>{m.pres[k]=data.pres[k];m.why[k]=data.why[k];});const was=m.done;m.entries=m.entries||(was?[{d:m.d,t:'Encontro realizado e chamada registrada',by:c.leader}]:[]);m.entries.push({d:TODAY.toISOString().slice(0,10),t:was?'Registro e chamada atualizados':'Encontro realizado e chamada registrada',by:ME.n||c.leader});m.done=true;S.chamada=null;render();const nm=c.ppl.filter(p=>m.pres[p.id]).length;toast(vis.length?`Chamada salva · ${psoCntTxt(nm,vis.filter(k=>m.pres[k]).length).replace(/<\/?b>/g,'')} presentes`:`Chamada salva · ${nm} de ${c.ppl.length} presentes`);}});
 }
 
 function casasAfter(){
@@ -207,6 +216,9 @@ const HA={
  hminMenu:()=>{const p=$('#hminPop');closePops(p);p.classList.toggle('open');},
  hMin:v=>{S.hmin=v;closePops();render();},
  hMenu:()=>{const p=$('#hPop');closePops(p);p.classList.toggle('open');},
+ hVisAdd:()=>{const c=hById(S.casa);c.vis=c.vis||[];psoPessoaDlg({title:'Cadastrar visitante',sub:esc(c.n),comMembro:false,fora:c.vis.map(x=>x.ref),foraMsg:'Já é visitante desta casa',projeto:null,
+  onSave:r=>{c.vis.push({ref:r.ref,since:MONTHS[+NOWD.slice(5,7)-1].slice(0,3)+'/'+NOWD.slice(0,4)});psoRe();toast(`${psoPri(psoVisBy(r.ref))} entrou nos visitantes`);}});},
+ hVisFam:v=>psoFamDlg(v,(hById(S.casa).vis||[]).map(x=>x.ref),()=>psoRe()),
  hOpen:v=>{S.casa=v;S.ctab='geral';S.chamada=null;S.hedit=null;render();window.scrollTo({top:0});},
  hBack:()=>{S.casa=null;render();},
  hDiscOpen:v=>{S.active='discipulado';S.disc=v;S.dpt='geral';closePops();render();window.scrollTo({top:0});},
@@ -220,8 +232,8 @@ const HA={
  hCallBack:()=>{const c=hById(S.casa),m=c.meets.find(x=>x.id===S.chamada);if(m&&!m.done){c.meets.splice(c.meets.indexOf(m),1);c.total--;}S.chamada=null;S.chNew=null;reH();},
  hAllP:()=>{$$('.chr input[type=checkbox]').forEach(x=>{x.checked=true;x.closest('.chr').classList.add('on');});$('#chCnt').innerHTML=`<b>${hById(S.casa).ppl.length}</b> de ${hById(S.casa).ppl.length} presentes`;},
  hDelM:v=>{const c=hById(S.casa),i=c.meets.findIndex(m=>m.id===v),m=c.meets[i];
-  if(m&&m.series&&!m.done)return caScope(c,m,{title:'Excluir encontro?',body:'Os encontros excluídos somem da lista e dos indicadores. Os convocados são avisados.',label:'Excluir encontro',danger:1,run:l=>{l.forEach(x=>{c.meets.splice(c.meets.indexOf(x),1);c.total--;});render();toast(l.length>1?l.length+' encontros excluídos':'Encontro excluído');}});
-  confirmDel({title:`Excluir o encontro de ${fmtD(m.d)}?`,body:'A chamada e a descrição deste encontro serão apagadas e a presença média será recalculada.',label:'Excluir encontro',onConfirm:()=>{c.meets.splice(i,1);c.total--;render();toast('Encontro excluído',()=>{c.meets.splice(i,0,m);c.total++;render();});}});},
+  if(m&&m.series&&!m.done)return caScope(c,m,{title:'Excluir encontro?',body:'Só se exclui encontro que ainda não foi usado; o já usado, como o que tem convocados avisados, é cancelado.',label:'Excluir encontro',danger:1,run:l=>{l.forEach(x=>{c.meets.splice(c.meets.indexOf(x),1);c.total--;});render();toast(l.length>1?l.length+' encontros excluídos':'Encontro excluído');}});
+  confirmDel({title:`Excluir o encontro de ${fmtD(m.d)}?`,body:'Só se exclui encontro que ainda não foi usado; o já usado não é excluído.',label:'Excluir encontro',onConfirm:()=>{c.meets.splice(i,1);c.total--;render();toast('Encontro excluído',()=>{c.meets.splice(i,0,m);c.total++;render();});}});},
  hAccept:v=>{const c=hById(S.casa),r=c.req.splice(+v,1)[0];c.ppl.push({id:c.id+'p'+Date.now(),n:r.n,tone:r.tone,role:'Participante',since:'set/2026'});render();toast(`${r.n.split(' ')[0]} agora participa da ${c.n.split(' — ')[0]}${caFull(c)?'. A casa ficou lotada.':''}`);},
  hReject:v=>{const c=hById(S.casa),r=c.req[+v];
  openDlg(`${dlgHead('Recusar o pedido de '+esc(r.n.split(' ')[0])+'?','A pessoa é avisada pelo app e pode pedir outra casa.')}<form class="fgrid one" id="caNF" novalidate><label class="fld"><span class="fl">Motivo</span><input name="w" maxlength="200" placeholder="Ex.: a casa não está recebendo novos participantes agora" autocomplete="off"><span class="err"></span></label><div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Recusar pedido</button></div></form>`,'sm');
@@ -232,7 +244,7 @@ const HA={
  hDoAddP:(v,b)=>{const s=$('input[name=pm]:checked');if(!s){toast('Escolha um membro');return;}const m=byId(s.value),c=hById(S.casa);b.classList.add('busy');setTimeout(()=>{c.ppl.push({id:c.id+'p'+Date.now(),n:m.n,tone:m.tone,role:'Participante',since:'set/2026'});closeDlg();render();toast(`${m.n.split(' ')[0]} adicionado(a) à casa`);},600);},
  hOff:()=>{closePops();afcCasa(hById(S.casa));},
  hOn:()=>{closePops();hById(S.casa).off=false;render();toast('Casa reativada · o que foi cancelado e os participantes desvinculados não voltam');},
- hDel:()=>{closePops();const c=hById(S.casa);confirmDel({title:`Excluir ${c.n}?`,body:`Os ${c.ppl.length} participantes ficam sem casa e os ${c.total} encontros registrados são apagados. Esta ação não pode ser desfeita.`,label:'Excluir casa',typed:c.n.split(' — ')[0],onConfirm:()=>{CASAS.splice(CASAS.indexOf(c),1);S.casa=null;render();toast(`${c.n} excluída`);}});},
+ hDel:()=>{closePops();const c=hById(S.casa);confirmDel({title:`Excluir ${c.n}?`,body:'Só se exclui casa que nunca teve encontro, participante ou pedido decidido; a que já foi usada é inativada. Esta ação não pode ser desfeita.',label:'Excluir casa',typed:c.n.split(' — ')[0],onConfirm:()=>{CASAS.splice(CASAS.indexOf(c),1);S.casa=null;render();toast(`${c.n} excluída`);}});},
  hAdd:()=>{const pool=MEMBERS.filter(m=>sxSitOf(m)==='ativo').map(m=>m.n);
  openDlg(`${dlgHead('Nova casa','Os participantes podem ser adicionados depois.')}
   <form class="fgrid" id="haF" novalidate style="grid-template-columns:1fr 1fr">

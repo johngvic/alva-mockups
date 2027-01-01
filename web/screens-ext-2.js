@@ -40,7 +40,7 @@ function nxHouseEncounters(c){
  if(!all.length)return nxEncEmpty(btns);
  const item=(m,kind)=>{const pend=!m.scheduled&&!m.done,n=c.ppl.filter(p=>m.pres&&m.pres[p.id]).length;
   const title=kind==='done'?'<button class="lnk record-title" data-a="hViewMeet" data-v="'+m.id+'">'+esc(m.desc||'Encontro realizado')+'</button>':kind==='canc'?esc(m.desc||'Encontro cancelado'):(m.desc?esc(m.desc):(m.mode==='Remoto'?'Encontro remoto':'Encontro presencial'));
-  const meta=[wd(m.d),nxEncTime(m.start,m.end),m.mode,(m.mode==='Presencial'&&m.where?esc(m.where):''),kind==='sched'?(pend?'chamada pendente':nxEncWhen(m.d)):kind==='done'?'presença '+n+'/'+c.ppl.length:'cancelado',m.series&&kind==='sched'?'repete':'',m.mat?esc(m.mat):''].filter(Boolean).join(' · ');
+  const meta=[wd(m.d),nxEncTime(m.start,m.end),m.mode,(m.mode==='Presencial'&&m.where?esc(m.where):''),kind==='sched'?(pend?'chamada pendente':nxEncWhen(m.d)):kind==='done'?'presença '+n+'/'+c.ppl.length:'cancelado',kind==='done'?psoVisNoEnc(m):'',m.series&&kind==='sched'?'repete':'',m.mat?esc(m.mat):''].filter(Boolean).join(' · ');
   let act='';
   if(kind==='sched'){ if(pend)act='<button class="btn pri sm" data-a="hCall" data-v="'+m.id+'">Chamada</button><button class="ibtn sm" data-a="nxHouseCancel" data-v="'+m.id+'" aria-label="Cancelar encontro" title="Cancelar encontro">'+ic('x',14)+'</button>';
    else act=(m.mode==='Remoto'&&m.url?'<button class="btn sec sm" data-a="copy" data-v="'+esc(m.url)+'">Copiar link</button>':'')+'<button class="ibtn sm" data-a="nxHouseSchedule" data-v="'+m.id+'" aria-label="Editar encontro" title="Editar encontro">'+ic('pen',14)+'</button><button class="btn pri sm" data-a="nxHouseRegister" data-v="'+m.id+'">Registrar</button><button class="ibtn sm" data-a="nxHouseCancel" data-v="'+m.id+'" aria-label="Cancelar encontro" title="Cancelar encontro">'+ic('x',14)+'</button>'; }
@@ -60,7 +60,7 @@ careMeetings=function(c){
  const li=(kind,m,title,meta,act,extra)=>'<li class="'+kind+'">'+nxEncDate(m.d)+'<div class="eb2"><div class="et"><div><b>'+title+'</b><span class="who">'+meta+'</span></div><div class="ea">'+(act||'')+'</div></div>'+(extra||'')+'</div></li>';
  const sItems=sched.map(({m,i})=>li('sched',m,m.mode==='Remoto'?'Encontro remoto':'Encontro '+esc((m.mode||'pastoral').toLowerCase()),[wd(m.d),nxEncTime(m.t),m.mode,m.where?esc(m.where):'',nxEncWhen(m.d)].filter(Boolean).join(' · '),(m.link?'<button class="btn sec sm" data-a="copy" data-v="'+esc(m.link)+'">Copiar link</button>':'')+'<button class="ibtn sm" data-a="cEdit" data-v="'+c.id+'|'+i+'" aria-label="Editar encontro" title="Editar encontro">'+ic('pen',14)+'</button><button class="btn pri sm" data-a="cDone" data-v="'+c.id+'|'+i+'">Concluir</button><button class="ibtn sm" data-a="cUnsched" data-v="'+c.id+'|'+i+'" aria-label="Cancelar encontro" title="Cancelar encontro">'+ic('x',14)+'</button>'));
  const dItems=done.map(m=>li('done',m,'<button class="lnk record-title" data-a="careMeet" data-v="'+m.rid+'">'+esc(m.t||'Encontro realizado')+'</button>',[wd(m.d),nxEncTime(m.time),m.mode||'Pastoral'].filter(Boolean).join(' · '),'',m.result?'<p class="who" style="margin:6px 0 0">Resultado: '+esc(m.result)+'</p>':''));
- const cItems=canc.map(m=>li('cancel',m,'<button class="lnk record-title" data-a="careMeet" data-v="'+m.rid+'">Encontro cancelado</button>',[wd(m.d),nxEncTime(m.t),m.mode].filter(Boolean).join(' · '),''));
+ const cItems=canc.map(m=>li('cancel',m,'<button class="lnk record-title" data-a="careMeet" data-v="'+m.rid+'">Encontro cancelado</button>',[wd(m.d),nxEncTime(m.t),m.mode].filter(Boolean).join(' · '),'',m.reason?'<p class="who" style="margin:6px 0 0">Motivo: '+esc(m.reason)+'</p>':''));
  return '<section class="card pc"><div class="sh"><h2>Encontros</h2><div class="row2"><button class="btn sec sm" data-a="cReg" data-v="'+c.id+'">Registrar</button><button class="btn pri sm" data-a="cSched" data-v="'+c.id+'">Agendar</button></div></div>'+nxEncList('Agendados',sItems)+nxEncList('Realizados',dItems)+nxEncList('Cancelados',cItems)+'</section>';
 };
 
@@ -184,7 +184,7 @@ const SEA={
  seCancel:v=>{const {o,m}=SE_PARSE(v);
   if(m.ser){const fl=o.meets.filter(x=>x.ser===m.ser&&!x.done&&!x.cancelled&&x.d>m.d);if(fl.length)return qdScope({title:'Cancelar encontro?',sub:esc(o.n)+' · '+wd(m.d)+', '+fmtD(m.d),body:'Os encontros cancelados vão para a lista de cancelados. Os convocados não são avisados automaticamente neste protótipo.',label:'Cancelar encontro',danger:1,n:fl.length,run:nx=>{(nx?[m,...fl]:[m]).forEach(x=>{x.cancelled=true;});admRe();toast(nx?(fl.length+1)+' encontros cancelados':'Encontro cancelado');}});}
   confirmDel({title:'Cancelar este encontro?',body:'O encontro de '+fmtD(m.d)+' vai para a lista de cancelados. Os líderes não são avisados automaticamente neste protótipo.',label:'Cancelar encontro',onConfirm:()=>{m.cancelled=true;admRe();toast('Encontro cancelado');}});},
- seDel:v=>{const {o,m}=SE_PARSE(v);confirmDel({title:'Excluir este encontro?',body:'O registro de '+fmtD(m.d)+' é apagado do histórico do supervisor.',onConfirm:()=>{o.meets.splice(o.meets.indexOf(m),1);admRe();toast('Encontro excluído');}});},
+ seDel:v=>{const {o,m}=SE_PARSE(v);confirmDel({title:'Excluir este encontro?',body:'O registro de '+fmtD(m.d)+'. Só se exclui encontro que ainda não foi usado.',onConfirm:()=>{o.meets.splice(o.meets.indexOf(m),1);admRe();toast('Encontro excluído');}});},
  seView:v=>{const {k,o,m}=SE_PARSE(v),leaders=seLeaders(k,o),yes=leaders.filter(n=>m.pres&&m.pres[n]),no=leaders.filter(n=>!(m.pres&&m.pres[n]));recordDialog('Encontro realizado',esc(o.n)+' · '+fmtD(m.d)+(m.start?' · '+nxEncTime(m.start):''),recordField('O que foi tratado',m.notes)+recordField('Presentes ('+yes.length+')',yes.join(', '))+recordField('Ausentes ('+no.length+')',no.join(', ')||'Ninguém faltou'));}
 };
 Object.assign(A,SEA);
@@ -389,7 +389,7 @@ if(!NX_SERIES.some(s=>s.id==='sx1')){PSERIES.push({id:'sx1',n:'Primeiros passos 
 /* ===== Antes de confirmar: inativar igreja (os efeitos são os da spec, TEN-UC-12 e FND-M-09) ===== */
 function afcIgDados(){
  ensSeed();
- const fut=EVTS.filter(e=>e.st!=='cancelado'&&e.type!==ENS_TIPO&&e.d&&inDays(e.d)>=0),ev=fut.filter(e=>e.kind!=='culto').sort((a,b)=>a.d<b.d?-1:1);
+ const fut=EVTS.filter(e=>e.st!=='cancelado'&&e.type!==ENS_TIPO&&e.type!==PSO_TIPO&&e.d&&inDays(e.d)>=0),ev=fut.filter(e=>e.kind!=='culto').sort((a,b)=>a.d<b.d?-1:1);
  const tur=S.ens.turmas.filter(t=>ensSit(t)!=='enc').map(t=>{const al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca');return {t,al:al.length,v:al.filter(a=>a.pago).length*(t.valor||0)};});
  const cx=CAIXAS.filter(x=>x.main&&x.status!=='encerrado').map(x=>({n:cxOwnerName(x),c:cxUnitBal(x)})).filter(x=>x.c>0);
  const evPago=ev.reduce((a,e)=>a+fesSum(fesPagos(e)),0),tuPago=tur.reduce((a,x)=>a+x.v,0),loja=312;

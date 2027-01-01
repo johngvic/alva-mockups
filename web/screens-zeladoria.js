@@ -105,8 +105,8 @@ const zApproved=(j,val,by,d)=>{const i=typeof APROVS!=='undefined'?APROVS.findIn
 const zPendN=j=>cxValid(zCx(j)).filter(e=>['conferir','pend'].includes(cxStat(e))).length;
 const zRejected=(j,why)=>{j.st='orcamento';j.rej=why||'';zLog(j,'Orçamento devolvido pelo Financeiro'+(why?': '+why:''));};
 ZJ.filter(j=>j.st==='aprovacao'&&!j.apr).forEach(zAskApproval);
-/* concluídos antigos já foram encerrados pelo Financeiro; só a troca das lâmpadas fica em prestação de contas, com um lançamento a conferir */
-ZJ.forEach(j=>{if(j.st==='concluido'&&j.n!=='Trocar as lâmpadas do corredor do anexo')j.enc={by:'Financeiro',d:j.hist.length?j.hist[j.hist.length-1][0]:NOWD};});
+/* concluídos antigos já foram encerrados; só a troca das lâmpadas fica em prestação de contas, com um lançamento a conferir */
+ZJ.forEach(j=>{if(j.st==='concluido'&&j.n!=='Trocar as lâmpadas do corredor do anexo')j.enc={by:'Zeladoria',d:j.hist.length?j.hist[j.hist.length-1][0]:NOWD};});
 {const jl=ZJ.find(j=>j.n==='Trocar as lâmpadas do corredor do anexo');if(jl&&jl.cx&&jl.cx.out&&jl.cx.out[0])jl.cx.out[0].st='conferir';}
 /* despesas de obra para o Financeiro conferir (23/12/2026): material e mão de obra lançados pelo responsável; uma parte paga do bolso (reembolso a pagar ou já reembolsado) */
 {const so=(n,f)=>{const j=ZJ.find(x=>x.n===n);if(j&&j.cx&&j.cx.out)f(j.cx.out);};const ex=(d,v,desc,comp,st,pay)=>Object.assign(zOut(d,v,'Material',desc,'',comp),{st,pay});
@@ -146,7 +146,7 @@ function zelVis(){
   else if(j.st==='orcamento'&&j.exec==='equipe'&&!j.mat.length)att.push([j,'file','Falta o orçamento do material','A equipe vai fazer; só falta listar o material','Orçar']);
   else if(j.st==='aprovacao'&&!j.apr)att.push([j,'wallet','Aguardando o Financeiro',`Orçamento de ${zR(zPrev(j))} esperando aprovação`,'Abrir']);
   else if(j.st==='aprovacao'&&j.apr)att.push([j,'circleCheck','Aprovada, falta iniciar',`Verba de ${zR(j.apr.v)} aprovada em ${fmtD(j.apr.d)}`,'Iniciar']);
-  else if(j.st==='concluido'&&!j.enc)att.push([j,'clock','Prestação de contas pendente',zPendN(j)?`${zPendN(j)} lançamento${zPendN(j)===1?'':'s'} a conferir pelo Financeiro`:'Tudo conferido · o Financeiro pode encerrar a obra','Abrir']);
+  else if(j.st==='concluido'&&!j.enc)att.push([j,'clock','Prestação de contas pendente',zPendN(j)?`${zPendN(j)} lançamento${zPendN(j)===1?'':'s'} a conferir pelo Financeiro`:'Tudo conferido · já pode encerrar a obra','Abrir']);
   else if(zLate(j))att.push([j,'clock','Execução atrasada',`Era para terminar em ${fmtD(j.fim)} · ${-inDays(j.fim)} dia${-inDays(j.fim)===1?'':'s'} de atraso`,'Abrir']);
   else if(j.st==='execucao'&&zLib(j)&&zSaldo(j)<=zLib(j)*.1)att.push([j,'alert','Limite do caixa quase esgotado',`Sobram ${zR(zSaldo(j))} de ${zR(zLib(j))} liberados · previsto ${zR(zPrev(j))}`,'Abrir']);
  });
@@ -215,6 +215,7 @@ function zelJob(){
  <header class="card prof rise" style="--d:1">
   <div class="pid"><span class="htile" style="--s:64px;background:var(--tone-salvia);color:var(--tone-salvia-ink)">${ic('wrench',30,1.9)}</span><div class="pn"><h1>${esc(j.n)}</h1><p>${esc(j.tipo)} · ${esc(j.local)}</p><div class="ca-tgs">${zPill(zStK(j))}${zCatTags(j)}${j.urg==='Urgente'&&j.st!=='concluido'&&j.st!=='cancelado'?'<em class="tag warn">Urgente</em>':''}</div></div></div>
   <div class="pact">${nx?`<button class="btn pri" data-a="${nx[0]}" data-v="${j.id}" ${nx[2]?'':'disabled'}>${nx[1]}</button>`:''}
+   ${j.st==='concluido'&&!j.enc?`<button class="btn pri" data-a="zEnc" data-v="${j.id}" ${cxAdvPend(zCx(j)).length?'disabled title="Há adiantamento sem prestação de contas: dê a baixa antes"':zPendN(j)?'disabled title="Faltam lançamentos a conferir"':''}>${ic('check',15,2.4)}Encerrar obra</button>`:''}
    ${j.st!=='concluido'&&j.st!=='cancelado'?`<div style="position:relative"><button class="ibtn" data-a="zMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="zPop" style="right:0;top:calc(100% + 6px)">${j.st!=='pedido'?`<button class="pi" data-a="zResp" data-v="${j.id}">${ic('users',16)}Trocar o responsável</button>`:''}${j.st!=='pedido'&&j.st!=='execucao'?'<hr>':''}${j.st!=='execucao'?`<button class="pi danger" data-a="zCancel" data-v="${j.id}">${ic('x',16)}Cancelar o trabalho</button>`:''}</div></div>`:''}</div>
   <div class="ikpi hk"><div><b>${zPrev(j)?zR(zPrev(j)):'—'}</b><span>Previsto</span></div><div><b>${zR(zLib(j))}</b><span>Verba</span></div><div><b>${zR(zGasto(j))}</b><span>Gasto</span></div><div><b class="${zSaldo(j)<0?'neg':''}">${zR(zSaldo(j))}</b><span>Limite restante</span></div></div>
   <div class="ptabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${S.ztab===t[0]?'on':''}" data-a="zTab" data-v="${t[0]}">${t[1]}${t[0]==='com'&&j.cm.length?`<small>${j.cm.length}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
@@ -265,6 +266,8 @@ function zCaixa(j){
  let h=cxView(c).replace(/<button class="btn sec sm" data-a="cxBack">[\s\S]*?<\/button>/,'').replace(/<button class="btn sec sm" data-a="cxReopen"[^>]*>[^<]*<\/button>/,'');
  /* O caixa só recebe lançamento durante a Execução: antes disso o dinheiro ainda não foi aprovado nem liberado. */
  if(j.st==='pedido'||j.st==='orcamento'||j.st==='aprovacao'){h=h.replace(/<button class="btn (?:pri|sec) sm" data-a="cxEntry"[^>]*>[\s\S]*?<\/button>/g,'').replace(/<button class="ibtn sm" data-a="cxRev"[^>]*>[\s\S]*?<\/button>/g,'').replace('Registre a primeira entrada ou saída deste caixa. Dá para anexar o comprovante.','O caixa recebe lançamentos depois que o Financeiro aprova e o trabalho entra em execução.').replace('<div class="cxs">',`<p class="bd-note">${ic('lock',13,2)}Os lançamentos começam na execução, depois da aprovação do Financeiro.</p><div class="cxs">`);}
+ /* Reforço de verba: só em obra com verba aprovada e não concluída. */
+ if(!(j.st==='execucao'||(j.st==='aprovacao'&&j.apr)))h=h.replace(/<button class="btn sec sm" data-a="cxVerbaAsk"[^>]*>[\s\S]*?<\/button>/,'');
  return h;
 }
 function zCom(j){
@@ -357,6 +360,7 @@ const ZA={
  zOpen:v=>{S.zj=v;S.ztab='resumo';S.active='zel-trab';render();window.scrollTo({top:0});requestAnimationFrame(tabInd);},
  zBack:()=>{S.zj=null;render();window.scrollTo({top:0});},
  zTab:v=>{S.ztab=v;zRe();requestAnimationFrame(tabInd);},
+ zEnc:v=>{const j=zJob(v);if(!j||zPendN(j)||cxAdvPend(zCx(j)).length)return;j.enc={by:'Zeladoria',d:NOWD};cxUnitAll(zCx(j)).forEach(y=>{y.status='encerrado';y.closedAt=NOWD;});zLog(j,'Obra encerrada pela Zeladoria','Zeladoria');zRe();toast('Obra encerrada. Ela sai do quadro e fica em Encerradas');},
  zView:v=>{S.zview=v;zRe();requestAnimationFrame(tabInd);},
  zSt:v=>{S.zst=v;zRe();},
  zAno:v=>{S.zano=v;zRe();},

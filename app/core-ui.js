@@ -15,7 +15,20 @@ function sheet(html,onMount){
  const swap=!!$('.sheet:not(.closing)',o)||(Date.now()-(window.__shClosed||0)<700);
  o.innerHTML=`<div class="scrim${swap?' swap':''}" data-a="closeSheet" data-self="1"><div class="sheet${swap?' swap':''}" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
  onMount&&onMount($('.sheet',o));
+ sheetFoot($('.sheet',o));
  const f=$('.sheet input,.sheet textarea',o);if(f&&!f.readOnly)setTimeout(()=>f.focus({preventScroll:true}),340);
+}
+/* folha com uma ação (botão principal de largura toda): "Cancelar" à esquerda e a ação à direita (FND-M-50, FND-M-52 item 5). Folha só de consulta fica como está. */
+function sheetFoot(sh){
+ const txt=b=>b.textContent.trim();
+ const acts=$$('.btn.block',sh).filter(b=>!b.matches('.md,[data-a="closeSheet"]')&&b.matches('.primary,.dangerfill,.accent,.inverse,.dark')&&!/^(Fechar|Voltar|Ver |Abrir|Cancelar|Desistir|Entendi|Ok|Pronto|Ir para a turma)/.test(txt(b)));
+ if(acts.length!==1)return;
+ const act=acts[0];
+ let no=$$('.tlink,[data-a="closeSheet"]',sh).find(b=>/^(Cancelar|Voltar)$/.test(txt(b)));
+ if(!no){no=document.createElement('button');no.setAttribute('data-a','closeSheet');}
+ no.type='button';no.className='btn secondary sf-x';no.textContent='Cancelar';
+ const row=document.createElement('div');row.className='sfoot';
+ act.parentNode.insertBefore(row,act);row.append(no,act);
 }
 function closeSheet(){const o=$('#overlay');const sc=$('.scrim',o);if(!sc)return Promise.resolve();sc.classList.add('closing');$('.sheet',o).classList.add('closing');return wait(210).then(()=>{window.__shClosed=Date.now();o.innerHTML=''});}
 function overlayLoading(text){const o=$('#overlay');o.innerHTML=`<div class="loading-over" role="status" aria-live="polite"><div class="ld"><span class="ld-glow"></span>${splashSVG()}</div><p class="ld-t">${esc(String(text).replace(/…$/,''))}<span class="ld-d"><i></i><i></i><i></i></span></p><span class="ld-bar"><i></i></span></div>`;}

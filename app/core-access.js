@@ -51,7 +51,6 @@ const APPSEC={
  'almox|Itens':{noAdd:1,ro:1},
  'zeladoria|Fornecedores':{noAdd:1,ro:1},'zeladoria|Categorias':{noAdd:1,ro:1},
  'secretaria|Atos':{noAdd:1,ro:1},'secretaria|Documentos':{noAdd:1,ro:1},'secretaria|Cargos e mandatos':{noAdd:1,ro:1,acts:[]},
- 'financeiro|Lançamentos':{canEdit:r=>!r.lock&&r.st==='pe',editLabel:()=>'Editar'}, /* corrigir lançamento aprovado fica no web */
  'financeiro|Contas a pagar e a receber':{noAdd:1,ro:1},'financeiro|Caixas e vendas':{noAdd:1,ro:1},
  'comunicacao|Notícias':{noAdd:1,ro:1},'comunicacao|Banners':{noAdd:1,ro:1},'comunicacao|Transmissões':{noAdd:1,ro:1}
 };

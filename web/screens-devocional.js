@@ -4,14 +4,15 @@
  * Dá para montar aos poucos. Quem administra acompanha quem viu e quem não viu, dia a dia. Sem certificado.
  * Menu: Pessoas › Devocional (abaixo de Integração). Só web nesta etapa (no app, entraria como o item do dia na Agenda).
  * Reaproveita os cartões da Série (ct-jc), a ficha com abas (prof/ptabs), o seletor de pessoas (cpick) e o progresso (tr/ring). */
-const DV_ST={and:['Em andamento','--st-int','--st-int-bg'],agd:['Agendado','--st-sol','--st-sol-bg'],enc:['Encerrado','--ink-muted','--surface-2']};
+const DV_ST={and:['Em andamento','--st-int','--st-int-bg'],agd:['Agendado','--st-sol','--st-sol-bg'],enc:['Encerrado','--ink-muted','--surface-2'],can:['Cancelado','--st-rec','--st-rec-bg']};
 const DV_WD=['dom','seg','ter','qua','qui','sex','sáb'];
 const dvAdd=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const dvDates=v=>{const l=[];for(let d=v.from;d<=v.to&&l.length<400;d=dvAdd(d,1))l.push(d);return l;};
-const dvSt=v=>v.to<NOWD?'enc':v.from>NOWD?'agd':'and';
+const dvSt=v=>v.cancel?'can':v.to<NOWD?'enc':v.from>NOWD?'agd':'and';
+const dvLim=v=>v.cancel||NOWD;/* cancelado para na data do cancelamento */
 const dvPill=v=>{const s=DV_ST[dvSt(v)];return `<span class="stp" style="--c:var(${s[1]});--b:var(${s[2]})"><i></i>${s[0]}</span>`;};
 const dvHas=(v,iso)=>!!(v.days[iso]&&v.days[iso].t);
-const dvRel=v=>dvDates(v).filter(d=>d<=NOWD&&dvHas(v,d));/* dias já liberados (data chegou e tem conteúdo) */
+const dvRel=v=>dvDates(v).filter(d=>d<=dvLim(v)&&dvHas(v,d));/* dias já liberados (data chegou e tem conteúdo) */
 const dvSeen=(v,p,iso)=>(v.seen[p]||[]).includes(iso);
 /* Quem entra no meio vê tudo que já foi liberado, mas só conta (e só pode atrasar) a partir do dia em que entrou. */
 const dvJoin=(v,p)=>(v.joined&&v.joined[p])||v.from;
@@ -54,6 +55,11 @@ const DV=[];
  ['Gratidão','Arrependimento','Intercessão pela cidade','Intercessão pela igreja','Pela família','Pelos enfermos','Louvor e entrega'].forEach((t,i)=>{c.days[dvAdd('2026-09-08',i)]={t:`Dia ${i+1} · ${t}`,theme:th[i%3],files:[{n:`Semana-de-Oracao-${i+1}.pdf`,kb:380+i*70}],lib:null};});
  c.people.forEach((p,i)=>{c.seen[p]=dvDates(c).filter((_,j)=>!(i%3===1&&j===5)&&!(i===7&&j>3));});
  DV.push(c);
+ /* 4) Cancelado: fica na lista para consulta, parado na data do cancelamento */
+ const e=dvMk({n:'Trinta Dias nos Salmos',desc:'Um salmo por dia.',from:'2026-09-14',to:'2026-10-13',people:pool.slice(0,4),cancel:'2026-09-18'});
+ dvDates(e).slice(0,8).forEach((d,i)=>{e.days[d]={t:`Dia ${i+1} · Salmo ${i+1}`,theme:th[i%3],files:[{n:`Salmos-${i+1}.pdf`,kb:300+i*40}],lib:null};});
+ e.people.forEach((p,i)=>{e.seen[p]=dvRel(e).slice(0,4-i);});
+ DV.push(e);
 })();
 Object.assign(S,{dv:null,dvTab:'dias',dvList:'todos'});
 
@@ -71,7 +77,7 @@ function dvLista(){
  const cnt=s=>DV.filter(v=>dvSt(v)===s).length,f=S.dvList,l=DV.filter(v=>f==='todos'||dvSt(v)===f);
  const and=DV.filter(v=>dvSt(v)==='and'),hoje=and.filter(v=>dvHas(v,NOWD)),leram=hoje.reduce((a,v)=>a+dvViewers(v,NOWD).length,0),total=hoje.reduce((a,v)=>a+v.people.length,0);
  const nx=DV.filter(v=>dvSt(v)==='agd').sort((a,b)=>a.from.localeCompare(b.from))[0];
- const tabs=`<div class="utabs rise" style="--d:2" role="tablist">${[['todos','Todos',DV.length],['and','Em andamento',cnt('and')],['agd','Agendados',cnt('agd')],['enc','Encerrados',cnt('enc')]].map(t=>`<button role="tab" class="${f===t[0]?'on':''}" aria-selected="${f===t[0]}" data-a="dvFilter" data-v="${t[0]}">${t[1]}<small class="cnt">${t[2]}</small></button>`).join('')}</div>`;
+ const tabs=`<div class="utabs rise" style="--d:2" role="tablist">${[['todos','Todos',DV.length],['and','Em andamento',cnt('and')],['agd','Agendados',cnt('agd')],['enc','Encerrados',cnt('enc')],['can','Cancelados',cnt('can')]].map(t=>`<button role="tab" class="${f===t[0]?'on':''}" aria-selected="${f===t[0]}" data-a="dvFilter" data-v="${t[0]}">${t[1]}<small class="cnt">${t[2]}</small></button>`).join('')}</div>`;
  return `<header class="ph rise"><div><p class="eb">Pessoas</p><h1>Devocional</h1><p class="lede">Um conteúdo por dia, para um grupo de pessoas, dentro de um período</p></div><div class="pact"><button class="btn pri" data-a="dvNew">${ic('plus',15,2.2)}Novo devocional</button></div></header>
  <section class="card kpis4 rise" style="--d:1">
   <div class="k4"><span class="kl">Em andamento</span><span class="kv">${cnt('and')}</span><span class="kd">${and.reduce((a,v)=>a+v.people.length,0)} participações</span></div>
@@ -81,8 +87,8 @@ function dvLista(){
  </section>${tabs}
  <section class="card mtab rise" style="--d:3">${l.length?`<div class="dv-t dv-th"><span>Devocional</span><span>Período</span><span>Andamento</span><span>Participantes</span><span>Leitura</span><span>Situação</span><span></span></div>
   ${l.map(v=>{const ds=dvDates(v),nd=ds.length,mont=ds.filter(d=>dvHas(v,d)).length,s=dvSt(v),pct=dvAvg(v),falta=nd-mont,
-   and=s==='and'?`Dia ${dvDayNo(v,NOWD)} de ${nd}`:s==='agd'?`Começa em ${dvShort(v.from)}`:`Encerrado em ${dvShort(v.to)}`;
-   return `<div class="dv-t" tabindex="0" data-a="dvOpen" data-v="${v.id}"><span class="dv-n"><span class="htile" style="--s:38px;background:var(--tone-damasco);color:var(--tone-damasco-ink)">${ic('dawn',18,1.9)}</span><span class="zt-n"><b>${esc(v.n)}</b><span>${falta&&s!=='enc'?`${mont} de ${nd} dias montados`:'Todos os dias montados'}</span></span></span>
+   and=s==='and'?`Dia ${dvDayNo(v,NOWD)} de ${nd}`:s==='agd'?`Começa em ${dvShort(v.from)}`:s==='can'?`Cancelado em ${dvShort(v.cancel)}`:`Encerrado em ${dvShort(v.to)}`;
+   return `<div class="dv-t" tabindex="0" data-a="dvOpen" data-v="${v.id}"><span class="dv-n"><span class="htile" style="--s:38px;background:var(--tone-damasco);color:var(--tone-damasco-ink)">${ic('dawn',18,1.9)}</span><span class="zt-n"><b>${esc(v.n)}</b><span>${falta&&s!=='enc'&&s!=='can'?`${mont} de ${nd} dias montados`:'Todos os dias montados'}</span></span></span>
    <span class="dv-pe">${dvShort(v.from)} <span class="soft">a ${dvShort(v.to)}</span></span>
    <span class="dv-an">${and}</span>
    <span class="dv-pp">${v.people.length?`<b>${v.people.length}</b>`:'<span class="soft">—</span>'}</span>
@@ -98,7 +104,7 @@ function dvFicha(){
  return `<nav class="crumb rise"><span class="soft">Pessoas</span>${ic('chevR',13,2)}<button class="lnk back" data-a="dvBack">Devocional</button>${ic('chevR',13,2)}<span>${esc(v.n)}</span></nav>
  <header class="card prof rise" style="--d:1">
   <div class="pid"><span class="htile" style="--s:64px;background:var(--tone-damasco);color:var(--tone-damasco-ink)">${ic('dawn',30,1.9)}</span><div class="pn"><h1>${esc(v.n)}</h1><p>${fmtD(v.from)} a ${fmtD(v.to)} · ${nd} dias${v.desc?' · '+esc(v.desc):''}</p><div class="ca-tgs">${dvPill(v)}${s==='and'?`<em class="tag">Dia ${dvDayNo(v,NOWD)} de ${nd}</em>`:''}</div></div></div>
-  <div class="pact"><button class="btn sec" data-a="dvEdit" data-v="${v.id}">${ic('pen',15)}Editar</button>${s==='agd'&&!v.people.length?`<div style="position:relative"><button class="ibtn" data-a="dvMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="dvPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="dvDel" data-v="${v.id}">${ic('x',16)}Excluir o devocional</button></div></div>`:''}</div>
+  <div class="pact">${s==='can'?'':`<button class="btn sec" data-a="dvEdit" data-v="${v.id}">${ic('pen',15)}Editar</button>`}${s==='can'||s==='agd'&&!v.people.length?`<div style="position:relative"><button class="ibtn" data-a="dvMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="dvPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="dvDel" data-v="${v.id}">${ic('x',16)}Excluir o devocional</button></div></div>`:''}</div>
   <div class="ikpi hk"><div><b>${nd}</b><span>Dias</span></div><div><b>${mont}</b><span>Com conteúdo</span></div><div><b>${v.people.length}</b><span>Participantes</span></div><div><b>${s==='agd'?'—':dvAvg(v)+'%'}</b><span>Leitura média</span></div></div>
   <div class="ptabs" role="tablist">${tabs.map(t=>`<button role="tab" class="${S.dvTab===t[0]?'on':''}" data-a="dvTab" data-v="${t[0]}">${t[1]}<small class="cnt">${t[2]}</small></button>`).join('')}<span class="tind"></span></div>
  </header>
@@ -108,27 +114,28 @@ function dvDias(v){
  const ds=dvDates(v);
  return `<section class="card mtab"><p class="bd-note" style="margin:0 0 10px">${ic('info',13,2)}Um conteúdo por dia, como uma aula. O participante só vê o dia quando a data chega; os dias que ainda não chegaram ficam escondidos, então dá para montar aos poucos.</p>
  <div class="dv-r dv-h"><span>Dia</span><span>Conteúdo</span><span>Situação</span><span>Quem viu</span><span></span></div>
- ${ds.map(d=>{const x=v.days[d],has=dvHas(v,d),past=d<NOWD,hoje=d===NOWD,el=dvElig(v,d),n=el.filter(p=>dvSeen(v,p,d)).length,tot=el.length,pct=tot?Math.round(n/tot*100):0;
+ ${ds.map(d=>{const off=!!v.cancel,depois=off&&d>v.cancel,x=v.days[d],has=dvHas(v,d),past=d<NOWD,hoje=d===NOWD,el=dvElig(v,d),n=el.filter(p=>dvSeen(v,p,d)).length,tot=el.length,pct=tot?Math.round(n/tot*100):0;
   const st=!has?(d<=NOWD?'<span class="stp" style="--c:var(--st-rec);--b:var(--st-rec-bg)"><i></i>Sem conteúdo</span>':'<span class="stp" style="--c:var(--ink-muted);--b:var(--surface-2)"><i></i>Sem conteúdo</span>'):hoje?'<span class="stp" style="--c:var(--brand-text);--b:var(--brand-soft)"><i></i>Hoje</span>':past?'<span class="stp" style="--c:var(--st-int);--b:var(--st-int-bg)"><i></i>Liberado</span>':`<span class="stp" style="--c:var(--st-sol);--b:var(--st-sol-bg)"><i></i>Libera em ${dvShort(d)}</span>`;
+  const sit=depois?'':off&&d===NOWD?'':st;
   const files=has?[...(x.lib&&dvLibItem(x.lib)?[`${dvLibItem(x.lib).k}: ${dvLibItem(x.lib).t}`]:[]),...x.files.map(f=>f.n)]:[];
-  return `<div class="dv-r" tabindex="0" data-a="dvDay" data-v="${d}"><span class="dv-d fd-dt"><b>${+d.slice(8)}</b><small>${dvShort(d).split(' ')[1]}</small></span>
+  return `<div class="dv-r" ${off?'':`tabindex="0" data-a="dvDay" data-v="${d}"`}><span class="dv-d fd-dt"><b>${+d.slice(8)}</b><small>${dvShort(d).split(' ')[1]}</small></span>
    <span class="dv-b"><b>${has?esc(x.t):'<span class="soft">Nenhum conteúdo ainda</span>'}</b><small>${has?esc(x.theme||'')+(files.length?`<span class="dv-fs">${files.map(f=>`<span class="zl-fl">${ic('file',12,2)}${esc(f)}</span>`).join('')}</span>`:''):`${dvWk(d)}, ${fmtD(d)}`}</small></span>
-   <span class="dv-s">${st}</span>
-   <span class="dv-w">${has&&d<=NOWD?`<button class="dv-who" data-a="dvWho" data-v="${d}" title="Ver quem viu e quem não viu"><span class="tr ${pct===100?'done':''}"><i style="width:${pct}%"></i></span><small><b>${n}</b> de ${tot} viram</small></button>`:'<span class="soft">—</span>'}</span>
-   <span class="dv-a"><button class="btn sec sm" data-a="dvDay" data-v="${d}">${has?'Editar':'Montar o dia'}</button></span></div>`;}).join('')}</section>`;
+   <span class="dv-s">${sit}</span>
+   <span class="dv-w">${has&&d<=dvLim(v)?`<button class="dv-who" data-a="dvWho" data-v="${d}" title="Ver quem viu e quem não viu"><span class="tr ${pct===100?'done':''}"><i style="width:${pct}%"></i></span><small><b>${n}</b> de ${tot} viram</small></button>`:'<span class="soft">—</span>'}</span>
+   <span class="dv-a">${off?'':`<button class="btn sec sm" data-a="dvDay" data-v="${d}">${has?'Editar':'Montar o dia'}</button>`}</span></div>`;}).join('')}</section>`;
 }
 function dvPes(v){
  const s=dvSt(v),ds=dvDates(v),rows=v.people.map(p=>{const g=dvPrg(v,p);return {p,g,st:!g.t?'ag':g.pct===100?'ok':g.n===0?'nao':'atr'};});
  const c=k=>rows.filter(r=>r.st===k).length;
  const pill={ok:['Em dia','--st-int','--st-int-bg'],atr:['Atrasado','--st-sol','--st-sol-bg'],nao:['Não começou','--st-rec','--st-rec-bg'],ag:['Aguardando','--ink-muted','--surface-2']};
  /* uma barrinha por dia do período: verde = leu, vermelho = não leu (dia já liberado), cinza = ainda não liberado ou sem conteúdo */
- const bars=p=>`<span class="attd dv-att">${ds.map(d=>{const has=dvHas(v,d),rel=has&&d<=NOWD,ok=rel&&dvSeen(v,p,d),pre=rel&&d<dvJoin(v,p)&&!ok;return `<i class="${pre?'pre':!rel?'na':ok?'ok':'no'}" title="${dvShort(d)} · ${!has?'sem conteúdo':!rel?'ainda não liberado':pre?'antes de entrar, não conta':ok?'leu':'não leu'}"></i>`;}).join('')}</span>`;
- return `<section class="card mtab"><div class="tbar"><p class="who" style="margin:0">${s==='agd'?'O devocional ainda não começou.':`<b>${c('ok')}</b> em dia · <b>${c('atr')}</b> atrasados · <b>${c('nao')}</b> não começaram`}</p><div class="pact"><button class="btn pri sm" data-a="dvAddP" data-v="${v.id}">${ic('userplus',14,2.2)}Adicionar participantes</button></div></div>
+ const bars=p=>`<span class="attd dv-att">${ds.map(d=>{const has=dvHas(v,d),rel=has&&d<=dvLim(v),ok=rel&&dvSeen(v,p,d),pre=rel&&d<dvJoin(v,p)&&!ok;return `<i class="${pre?'pre':!rel?'na':ok?'ok':'no'}" title="${dvShort(d)} · ${!has?'sem conteúdo':!rel?'ainda não liberado':pre?'antes de entrar, não conta':ok?'leu':'não leu'}"></i>`;}).join('')}</span>`;
+ return `<section class="card mtab"><div class="tbar"><p class="who" style="margin:0">${s==='agd'?'O devocional ainda não começou.':`<b>${c('ok')}</b> em dia · <b>${c('atr')}</b> atrasados · <b>${c('nao')}</b> não começaram`}</p>${s==='can'?'':`<div class="pact"><button class="btn pri sm" data-a="dvAddP" data-v="${v.id}">${ic('userplus',14,2.2)}Adicionar participantes</button></div>`}</div>
  ${v.people.length?`<p class="dv-leg"><span><i class="ok"></i>Leu</span><span><i class="no"></i>Não leu</span><span><i class="na"></i>Ainda não liberado ou sem conteúdo</span>${v.people.some(p=>dvJoin(v,p)>v.from)?'<span><i class="pre"></i>Antes de entrar (não conta)</span>':''}<small>Cada barra é um dia do período.</small></p>
  <div class="dv-p dv-ph"><span>Pessoa</span><span>Progresso</span><span>Situação</span><span></span></div>${rows.map(r=>`<div class="dv-p"><span class="tn">${avN(r.p)}<span class="dv-nm"><b>${esc(r.p)}</b>${dvJoin(v,r.p)>v.from?`<small>Entrou em ${dvShort(dvJoin(v,r.p))}</small>`:''}</span></span>
   <span class="dv-bar">${bars(r.p)}<b>${r.g.t?`${r.g.n}/${r.g.t}`:'—'}</b></span>
   <span class="dv-sit"><span class="stp" style="--c:var(${pill[r.st][1]});--b:var(${pill[r.st][2]})"><i></i>${pill[r.st][0]}</span></span>
-  <span class="dv-x"><button class="ibtn sm" data-a="dvRmP" data-v="${v.id}|${esc(r.p)}" aria-label="Tirar do devocional" title="Tirar do devocional">${ic('x',14)}</button></span></div>`).join('')}`:`<div class="mempty"><p>Nenhum participante ainda.</p><span>Escolha as pessoas que vão receber este devocional.</span></div>`}
+  <span class="dv-x">${s==='can'?'':`<button class="ibtn sm" data-a="dvRmP" data-v="${v.id}|${esc(r.p)}" aria-label="Tirar do devocional" title="Tirar do devocional">${ic('x',14)}</button>`}</span></div>`).join('')}`:`<div class="mempty"><p>Nenhum participante ainda.</p><span>Escolha as pessoas que vão receber este devocional.</span></div>`}
  </section>`;
 }
 

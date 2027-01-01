@@ -84,7 +84,7 @@ LSD.espacos={'Visão geral':{custom:spcEsp},'Salas':LSD.espacos['Salas'],'Reserv
 LSD.financeiro['Visão geral']={custom:()=>finSplit().rest};LSD.financeiro['Resultados']={custom:finRes};
 gMod('zeladoria')[5]=['Visão geral','Trabalhos','Fornecedores','Categorias','Resultados'];
 gMod('almox')[5]=['Visão geral','Itens','Empréstimos','Movimentações','Categorias','Resultados'];
-gMod('secretaria')[5]=['Visão geral','Atos','Documentos','Cargos e mandatos','Resultados'];
+gMod('secretaria')[5]=['Visão geral','Atos','Documentos','Cargos e mandatos','Mensagens','Resultados'];
 gMod('espacos')[5]=['Visão geral','Salas','Reservas','Resultados'];
 gMod('financeiro')[5]=[...gMod('financeiro')[5].filter(s=>s!=='Resultados'),'Resultados'];
 LEDE_DYN['espacos|Visão geral']=()=>{const n=RSV.filter(r=>r.date===cuToday()&&r.st==='cf').length;return n?n+(n===1?' reserva hoje':' reservas hoje'):'Nenhuma reserva hoje';};

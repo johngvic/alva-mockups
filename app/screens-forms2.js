@@ -45,9 +45,10 @@ const sgn=v=>(v.tipo==='Despesa'?'− ':'+ ')+'R$ '+v.valor;
 def('financeiro','Lançamentos',{main:'n',sub:['data','valor'],
  subFn:v=>[v.data?rfDate(v.data).replace(/ \d{4}$/,''):'',v.valor?sgn(v):''].filter(Boolean).join(' · '),
  seed:s=>{const [d,x]=s.split(' · ');return {data:rfIso(d),tipo:/^[−-]/.test(x)?'Despesa':'Receita',valor:x.replace(/[^\d.,]/g,'')};},
- form:[tx('n','Descrição',{req:1,ph:'Ex.: Dízimos'}),sl('tipo','Tipo',['Receita','Despesa'],{def:1}),
- mo('valor','Valor',{req:1,half:1}),dt('data','Data',{half:1,req:1}),sl('conta','Conta',CONTAS),sl('cat','Categoria',PLANO),sl('cc','Centro de custo',CCUSTO),
- fl('comp','Comprovante',{multi:1,btn:'Anexar comprovante'}),ar('obs','Observações')]});
+ form:[sl('tipo','Tipo',['Receita','Despesa'],{def:1}),mo('valor','Valor',{req:1}),tx('n','Descrição',{req:1,ph:'Ex.: Dízimos'}),
+ sl('conta','Conta',CONTAS,{def:1}),sl('cat','Conta do plano',PLANO),sl('cc','Centro de custo',CCUSTO),sl('contato','Contato (opcional)',CONTATOS),
+ dt('data','Data',{half:1,req:1}),tx('mes','Competência',{half:1,ph:'09/2026'}),
+ fl('comp','Comprovante',{btn:'Anexar comprovante'})]});
 def('financeiro','Contas financeiras',{main:'n',sub:['banco','saldo'],form:[
  tx('n','Nome da conta',{req:1,ph:'Ex.: Conta principal'}),sl('banco','Banco',['Banco do Brasil','Caixa','Itaú','Bradesco','Nubank','Sicredi','Outro']),
  mo('saldo','Saldo inicial'),sl('tipo','Tipo',['Corrente','Poupança','Caixa físico']),tx('ag','Agência',{half:1}),tx('num','Conta',{half:1})]});

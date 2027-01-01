@@ -138,7 +138,7 @@ const RA={
  rEdit:v=>{closePops();const r=rById(v);openDlg(`${dlgHead('Editar rede')}${rForm(r)}`);rBind(r);},
  rOff:v=>{closePops();afcRede(rById(v));},
  rOn:v=>{closePops();rById(v).off=false;render();toast('Rede reativada · o que foi cancelado não volta');},
- rDel:v=>{closePops();const r=rById(v);confirmDel({title:`Excluir ${r.n}?`,body:`${r.casas.length?`As ${r.casas.length} casas vinculadas ficam sem rede. `:''}As casas e os participantes não são apagados.`,label:'Excluir rede',onConfirm:()=>{const i=REDES.indexOf(r);REDES.splice(i,1);render();toast(`${r.n} excluída`,()=>{REDES.splice(i,0,r);render();});}});},
+ rDel:v=>{closePops();const r=rById(v);confirmDel({title:`Excluir ${r.n}?`,body:'Só se exclui rede que nunca teve casa ou encontro realizado; a que já foi usada é inativada.',label:'Excluir rede',onConfirm:()=>{const i=REDES.indexOf(r);REDES.splice(i,1);render();toast(`${r.n} excluída`,()=>{REDES.splice(i,0,r);render();});}});},
  mnexpMenu:()=>{const p=$('#mnexpPop');closePops(p);p.classList.toggle('open');},
  mnMenu:()=>{const p=$('#mnPop');closePops(p);p.classList.toggle('open');},
  mnFilter:v=>{S.mnf=v;$$('.chipf[data-a=mnFilter]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#mnrows').innerHTML=mnRows();},

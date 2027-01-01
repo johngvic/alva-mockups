@@ -288,7 +288,6 @@ const PA={
    <label class="fld"><span class="fl">Nome completo</span><input name="n" required autocomplete="off" placeholder="Ex.: Maria Souza"><span class="err"></span></label>
    <label class="fld"><span class="fl">E-mail</span><input name="e" type="email" required autocomplete="off" placeholder="nome@email.com"><span class="err"></span></label>
    <label class="fld"><span class="fl">Celular</span><input name="ph" type="tel" autocomplete="off" placeholder="(11) 90000-0000" inputmode="tel"><span class="err"></span></label>
-   <label class="tog"><input type="checkbox" name="inv" checked><span class="sw"></span><span><b>Convidar para o app</b><small>Enviamos o acesso por e-mail</small></span></label>
    <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Adicionar membro</button></div>
   </form>`);
   const f=$('#addF');const ph=f.querySelector('[name=ph]');ph.addEventListener('input',()=>{let d=ph.value.replace(/\D/g,'').slice(0,11);ph.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;});
@@ -298,7 +297,9 @@ const PA={
    const tel=fd.get('ph').trim();if(!tel)bad('ph','Informe o celular');else if(tel.replace(/\D/g,'').length<10)bad('ph','Celular incompleto');
    if(em&&MEMBERS.some(m=>m.e===em))bad('e','Já existe um membro com este e-mail');if(!ok)return;
    const b=f.querySelector('button[type=submit]');b.classList.add('busy');
-   setTimeout(()=>{const m=M(n,em,fd.get('ph'),'2026-09','solicitado',[],{bap:false,app:fd.get('inv')?{st:'ativo',last:'convite enviado'}:{st:'sem conta'}});MEMBERS.unshift(m);S.flash=m.id;S.filter='todos';S.month='todas';S.q='';closeDlg();render();toast(`${n.split(' ')[0]} adicionado(a)${fd.get('inv')&&em?' · convite enviado':''}`,()=>{MEMBERS.splice(MEMBERS.indexOf(m),1);render();});},900);});},
+   setTimeout(()=>{const m=M(n,em,fd.get('ph'),'2026-09','solicitado',[],{bap:false,app:{st:'sem conta'}});MEMBERS.unshift(m);S.flash=m.id;S.filter='todos';S.month='todas';S.q='';render();
+    openDlg(`${dlgHead(`${esc(n.split(' ')[0])} foi adicionado(a)`,'Mande o link do app para a pessoa. O envio é manual.')}<div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Fechar</button><button type="button" class="btn pri" data-a="copyAppLink">${ic('clipboard',15)}Copiar link do app</button></div>`,'sm');},900);});},
+ copyAppLink:()=>{try{navigator.clipboard.writeText('https://app.alva.example/c/igreja-demo');}catch(e){}toast('Link copiado');},
  dupes:()=>{const ps=dupPairs();S.dupI=0;dupDlg(ps);},
  /* sem mesclar (MEM-P-12): o botão "Ignorar" tira o par da lista */
  notDup:()=>{const ps=dupPairs(),[a,c]=ps[S.dupI];a.dup=null;c.dup=null;const left=dupPairs();toast('Par ignorado · os dois cadastros foram mantidos');if(left.length)dupDlg(left);else closeDlg();render();},

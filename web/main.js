@@ -58,4 +58,6 @@
 //#include ./screens-kids-dia.js
 //#include ./screens-kids-cursos.js
 //#include ./screens-equipamentos.js
+//#include ./screens-visitantes.js
+//#include ./screens-projetos.js
 render();

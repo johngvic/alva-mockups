@@ -194,7 +194,7 @@ V.ensMeu=()=>{const m=ensMeuOf(),p=Math.round((m.provas?m.provas.filter(ensModAp
   <div class="kv">${fora?`<div class="kr"><span>Situação</span>${ST2(...ENS_ST[m.st])}</div><div class="kr"><span>Desde</span><span>${m.saiu}</span></div>`:''}<div class="kr"><span>Pagamento</span>${ensPagoSt(m.pago)}</div></div>
   ${m.st==='tr'?'<p class="callout" style="margin:0">Matrícula trancada. O histórico, o material e as gravações ficam disponíveis até o dia em que você saiu. Para voltar, fale com a equipe do Ensino.</p>':m.st==='tf'?`<p class="callout" style="margin:0">Você foi transferido para outra turma. O material e as gravações desta ficam até o dia em que você saiu.</p><button class="btn primary block" data-a="ensMeu" data-v="${m.nova}">Ir para a turma nova</button>`:m.st==='ca'?'<p class="callout" style="margin:0">Matrícula cancelada. Ficam o histórico e os certificados de módulo; o material e as gravações saem.</p>':''}
   ${m.pago||fora?'':payWait('agenda','A matrícula é confirmada quando o pagamento é confirmado.')}
-  <article class="card"><div class="stack g3" style="padding:16px"><div class="row between"><span class="callout">${ensFeitosTxt(m)}</span><b style="font-variant-numeric:tabular-nums">${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div></div></article>
+  <article class="card"><div class="stack g3" style="padding:16px"><div class="row between"><span class="callout">${ensFeitosTxt(m)}</span><b style="font-variant-numeric:tabular-nums">${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div>${(m.provas||[]).map(v=>`<div class="row between g3"><span class="it-sub">${esc(v.mod)}</span><span class="it-sub">${ensModAprov(v)?'Aprovado':'Pendente'}${v.lib?' · '+ensVirg(Math.max(v.nota,v.rec&&v.rec.lib?v.rec.nota:0)):''}</span></div>`).join('')}</div></article>
   <div class="kv"><div class="kr"><span>Presença</span><span>${m.pres==null?'—':m.pres+'%'}</span></div><div class="kr"><span>Mínimo para o certificado</span><span>${ensMin}%</span></div>${m.pres==null?'':`<div class="kr"><span>Situação</span>${ok?ST2('ok','Mínimo atingido'):ST2('warn','Abaixo do mínimo')}</div>`}</div>
   ${m.cert?`<div class="svc-note ok"><span>${ic('award',16,2)}</span><div><b>Certificado disponível</b><span>Seu certificado de conclusão já foi emitido.</span></div></div><button class="btn secondary block" data-a="sub" data-v="documentos">Ver em Meus documentos</button>`
    :`<div class="svc-note"><span>${ic('award',16,2)}</span><div><b>Certificado em andamento</b><span>Fica disponível ao concluir os módulos, com presença mínima de ${ensMin}%${m.provas?' e as notas liberadas pelo professor':''}.</span></div></div>`}
@@ -203,10 +203,12 @@ V.ensMeu=()=>{const m=ensMeuOf(),p=Math.round((m.provas?m.provas.filter(ensModAp
   ${fora?'':ensProvas(m)}
   ${m.st==='ca'?'':'<button class="btn outline block" data-a="ensConteudo">Ver conteúdo do curso</button>'}
   ${fora||m.cert?'':`<button class="btn outline block" data-a="ensCancelar" data-v="${m.id}">Cancelar matrícula</button>`}`);};
-V.ensPag=()=>{const l=ensMeus.map(m=>({m,v:ensPrecoDe(m)}));
+/* forma e data de cada pagamento (exemplo); quem acabou de se matricular cai no padrão */
+const ensPg={x1:'Pix · 10/03/2026',x2:'Cartão · 11/03/2025',x4:'Pix · 05/08/2026',x5:'Dinheiro · 09/03/2026',x6:'Pix · 02/02/2026'};
+V.ensPag=()=>{const pend=ensMeus.filter(m=>!m.pago&&!m.st),pagos=ensMeus.filter(m=>m.pago);
  return sub('Meus pagamentos','Cursos e turmas',`
-  <div class="list">${l.map(({m,v})=>`<div class="item" style="cursor:default"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">${brl(v)}${m.reemb?' · devolução de '+brl(m.reemb)+' solicitada':''}</span></span>${ensPagoSt(m.pago)}</div>`).join('')}</div>
-  ${ensMeus.some(m=>!m.pago&&!m.st)?payWait('agenda','Há uma reserva aberta: a vaga fica guardada até o prazo do link.'):''}`);};
+  ${pend.length?`<section class="stack g3"><p class="eb2">Aguardando pagamento</p><div class="list">${pend.map(m=>`<button class="item" data-a="ensMeu" data-v="${m.id}"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">${brl(ensPrecoDe(m))}</span></span>${ensPagoSt(false)}${ic('chevR',16,2.25)}</button>`).join('')}</div></section>`:''}
+  <section class="stack g3"><p class="eb2">Pagamentos</p>${pagos.length?`<div class="list">${pagos.map(m=>`<div class="item" style="cursor:default"><span class="grow stack" style="gap:2px;min-width:0"><span class="it-title">${esc(m.t)}</span><span class="it-sub">Matrícula · ${ensPg[m.id]||'Provedor · '+ensHoje}</span>${m.reemb?`<span class="it-sub">Devolução de ${brl(m.reemb)} solicitada</span>`:''}</span><span class="it-title">${brl(ensPrecoDe(m))}</span></div>`).join('')}</div>`:'<p class="callout" style="margin:0">Nenhum pagamento ainda.</p>'}</section>`);};
 
 Object.assign(A,{
  ensAbrir:v=>{S.ens.t=v;go('ensTurma');},

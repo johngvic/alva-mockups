@@ -95,9 +95,10 @@ function mtgRegSheet(k,id,mid){const r=MTG_OWN[k](id),m=mid?mtgList(r).find(x=>x
    S.mtg.f='re';closeSheet().then(()=>{softRender();toast('success',m?'Encontro concluído':'Encontro registrado',(r.n||r.who));A.lsOpen(id);});});});}
 function mtgCancelSheet(k,id,mid){const r=MTG_OWN[k](id),m=mtgList(r).find(x=>x.id===mid);
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Cancelar encontro?</h3><p class="callout">${cuFmt(m.date)} às ${m.time}. Quem foi convidado é avisado. Esta tela cancela só este encontro; cancelar a série fica na web.</p></div>
-  ${field({id:'mtWy',label:'Motivo (opcional)',area:true,ph:'Ex.: o anfitrião viajou',max:300})}
+  ${field({id:'mtWy',label:mtgNeed(k)?'Motivo':'Motivo (opcional)',area:true,ph:'Ex.: o anfitrião viajou',max:mtgNeed(k)?200:300})}
+  <div class="otpmsg" id="mtErr" role="alert" style="min-height:0"></div>
   <div class="row g3"><button type="button" class="btn outline md grow" data-a="mtgOpen" data-v="${k}|${id}|${mid}">Cancelar</button><button type="button" class="btn danger md grow" id="mtGo">Confirmar</button></div></div>`,sh=>{
-  $('#mtGo',sh).addEventListener('click',()=>{mtgCancelSave(m,cuVal(sh,'mtWy'));S.mtg.f='ca';closeSheet().then(()=>{softRender();toast('info','Encontro cancelado',cuFmt(m.date));A.lsOpen(id);});});});}
+  $('#mtGo',sh).addEventListener('click',()=>{if(mtgNeed(k)&&!cuVal(sh,'mtWy').trim()){$('#mtErr',sh).textContent='Escreva o motivo do cancelamento.';return;}mtgCancelSave(m,cuVal(sh,'mtWy'));S.mtg.f='ca';closeSheet().then(()=>{softRender();toast('info','Encontro cancelado',cuFmt(m.date));A.lsOpen(id);});});});}
 Object.assign(A,{
  mtgF:v=>{S.mtg.f=v;if(S.mtg.cur)A.lsOpen(S.mtg.cur.id);},
  mtgOpen:v=>{const [k,id,mid]=v.split('|');mtgSheet(k,id,mid);},

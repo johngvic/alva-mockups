@@ -191,7 +191,7 @@ function kdEntregaManual(c){
 }
 function kdPrinterDlg(){
  /* um QR por Print Agent: lê o QR ou escolhe na lista os que têm modelo para o Kids; lembrado neste navegador */
- const P=PAGENTS.filter(p=>p.models.some(m=>m!=='badge'));
+ const P=PAGENTS.filter(p=>!p.off&&p.models.some(m=>m!=='badge'));
  const d=openDlg(dlgHead('Print Agent das etiquetas','Leia o QR dele ou escolha na lista. Lembrado neste navegador.')
  +`<label class="sbox" style="margin-bottom:10px">${ic('qr',16)}<input id="kdPQr" placeholder="Aponte o leitor para o QR do Print Agent" autocomplete="off" aria-label="QR do Print Agent"></label>
  <div class="kz-list">${P.map(p=>`<button type="button" class="kz-row kd-pr ${S.kdPrinter===p.n?'on':''}" data-p="${esc(p.n)}">${ic('printer',18)}<span class="kz-tx2"><b>${esc(p.n)}</b><small>${p.models.map(paModel).join(', ')}</small></span>${paPill(p)}</button>`).join('')}</div>

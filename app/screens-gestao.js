@@ -23,7 +23,7 @@ V.gInicio=()=>{const n=gPendTotal(),top=gTop(),q=gQuick(),v=visibleMods(),ready=
  <div class="pad stack g8">
   ${gSubsNote()}<section class="ghero">${n?`<p class="eb2">Para hoje</p><h2 class="t2">${n>1?n+' itens esperam por você':'1 item espera por você'}</h2><p class="callout">Comece pelo que mais acumulou.</p><div class="vl">${top.map(x=>`<button class="vr tap" data-a="gOpenP" data-v="${x.m[0]}|${esc(x.t)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${x.t}</span><span class="vs">${x.m[1]}</span></span><span class="gcount">${x.n}</span></button>`).join('')}</div><button class="btn primary md block" data-a="tab" data-v="gPend">Ver todas as pendências</button>`:`<p class="eb2">Para hoje</p><h2 class="t2">Tudo em dia</h2><p class="callout">Nada espera por você agora. Que tal dar uma olhada nos módulos?</p>`}</section>
   ${q.length?`<section class="stack g3"><p class="eb2">Atalhos</p><div class="gquick">${q.map(x=>x.a?`<button class="gq" data-a="gQuick" data-v="${x.mod[0]}|${x.a}"><span class="gqi">${ic(x.i,22,1.75)}</span><span>${x.l}</span></button>`:`<button class="gq" data-a="gQuick" data-v="${x.mod[0]}|"><span class="gqi">${ic(x.i,22,1.75)}</span><span>${x.l}</span></button>`).join('')}</div></section>`:''}
-  ${ready.length?`<section class="stack g3"><p class="eb2">Resumo do dia</p>${ready.slice(0,2).map(snap).join('')}</section>`:''}
+  ${ready.length?`<section class="stack g3"><p class="eb2">Resumo do dia</p>${ready.map(snap).join('')}</section>`:''}
   ${ev.length?`<section class="stack g3"><p class="eb2">Próximos na igreja</p><div class="list">${ev.map(evRow).join('')}</div></section>`:''}
   ${v.length>1?`<section class="stack g3"><div class="row between"><p class="eb2">Seus módulos</p><button class="link" data-a="tab" data-v="gMods">Ver todos</button></div><div class="gtiles">${v.map(m=>`<button class="gtile" data-a="gOpen" data-v="${m[0]}"><span style="--mt:var(--tone-${m[3]},var(--brand-text));--mi:var(--tone-${m[3]}-ink,var(--brand-text))">${ic(m[2],24,1.6)}</span><span>${m[1]}</span></button>`).join('')}</div></section>`:''}
  </div>`};};
@@ -41,7 +41,7 @@ V.gPend=()=>{const secs=pgPendSections();return{sb:'var(--ink)',tabs:'gPend',amb
 const GMENU=[
  ['g','Pessoas','users',[['Integração','pessoas',['Visão geral · Integração','Integração']],['Membros','pessoas',['Visão geral · Membros','Membros']],['Devocional','pessoas',['Visão geral · Devocional','Devocional']]]],
  ['g','Comunidade','home',[['Casas de Apascentamento','comunidade',['Visão geral · Casas de Apascentamento','Casas de Apascentamento']],['Redes de casa','comunidade',['Visão geral · Redes de casa','Redes de casa']],['Ministérios','ministerios',['Visão geral · Ministérios','Ministérios']]]],
- ['g','Cuidado','heart',[['Discipulado','cuidado',['Visão geral · Discipulado','Discipulado','Resumo']],['Acompanhamento','cuidado',['Visão geral · Acompanhamento','Acompanhamento']],['Pedidos de oração','cuidado',['Visão geral · Pedidos de oração','Pedidos de oração']]]],
+ ['g','Cuidado','heart',[['Discipulado','cuidado',['Visão geral · Discipulado','Discipulado','Mensagens','Resumo']],['Acompanhamento','cuidado',['Visão geral · Acompanhamento','Acompanhamento']],['Pedidos de oração','cuidado',['Visão geral · Pedidos de oração','Pedidos de oração']]]],
  ['m','kids'],['m','ensino'],['m','conteudo'],
  ['g','Agenda','ticket',[['Eventos','agenda',['Visão geral · Eventos','Eventos']],['Cultos','agenda',['Visão geral · Cultos','Cultos']],['Apresentações','agenda',['Visão geral · Apresentações','Apresentações']],['Batismos','agenda',['Visão geral · Batismos','Batismos']],['Consagrações','agenda',['Visão geral · Consagrações','Consagrações']],['Casamentos','agenda',['Visão geral · Casamentos','Casamentos']],['Escalas','agenda',['Visão geral · Escalas','Escalas']],['Inscrições','agenda',['Visão geral · Inscrições','Inscrições','Resultados · Inscrições']]]],
  ['m','espacos'],['m','zeladoria'],['m','almox'],['m','cafe'],['m','rest'],['m','shop'],['m','social'],['m','secretaria'],['m','financeiro'],['m','comunicacao'],['m','admin']
@@ -133,7 +133,7 @@ function entPlat(){entReset();S.lastView='plat';S.ctx={kind:'plat'};S.plt.q='';S
 function entOrg(oid,via){entReset();if(via==='own')S.lastView='org';S.ctx={kind:'org',oid,via};Object.assign(S.og,{q:'',f:'at',scope:'org'});entGo('org','ogInicio');}
 function entChurch(oid,cid,via){entReset();if(via==='own')S.lastView='org';S.entOwn={role:S.role,gl:{...S.gl},church:S.church,gest:canGestao()};S.role='admin';S.church=ogChurch(oid,cid);S.ctx={kind:'church',oid,cid,via};entGo('gestao','gInicio');}
 /* depois do login: quem tem Plataforma ou Organização vai direto aos cartões, na própria igreja */
-function entLogin(){S.entOwn=null;S.ctx=null;const a=entAcct();
+function entLogin(){S.entOwn=null;S.ctx=null;S.entAsk=false;const a=entAcct();
  if(a&&a.gl){if(!S.glBase)S.glBase={...S.gl};S.gl={...a.gl};}else if(S.glBase){S.gl=S.glBase;S.glBase=null;}
  const sel=$('#liderMod');if(sel)sel.value=S.gl.mod;
  if(!a)return false;
@@ -162,6 +162,9 @@ function entPlatSheet(){const l=OGS.filter(o=>o.on);
  sheet(`<div class="stack g4"><h3 class="t2">Plataforma</h3><button class="btn primary md block" data-a="entPlatGo">Entrar na Plataforma</button>
   <p class="eb2">Ou entrar numa organização</p>${fndBox('entOrgs','Buscar organização')}<div class="vl" id="entOrgs">${l.map(o=>`<button class="vr tap" data-a="entPick" data-v="${o.id}" data-q="${esc(o.n)}"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(o.n)}</span><span class="vs">${ogPl(ogLive(o).length,'igreja','igrejas')}</span></span>${ic('arrowR',16,2)}</button>`).join('')}</div>
   <button class="tlink" data-a="closeSheet">Cancelar</button></div>`);}
+/* trocar de outra entrada para a Plataforma pede a senha de novo; a primeira escolha depois do login não pede */
+function entSenha(done){
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Confirme sua senha</h3><p class="callout">Para entrar na Plataforma.</p></div>${field({id:'entPw',label:'Senha',type:'password',ph:'Sua senha',ac:'current-password',reveal:true})}<div class="row g3"><button class="btn outline md grow" data-a="closeSheet">Cancelar</button><button class="btn primary md grow" id="entPwOk">Continuar</button></div></div>`,sh=>$('#entPwOk',sh).addEventListener('click',()=>{if(!val('entPw')){setErr('entPw','Informe a senha.');return;}closeSheet().then(done);}));}
 /* motivo obrigatório (até 300) e protocolo opcional (até 100), como no web */
 function entMotivo(oid){const o=ogOrg(oid);S.entDest='';
  sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Motivo do acesso</h3><p class="callout">Entrar em ${esc(o.n)} como ${pltRole()}. Fica registrado no Log de acessos.</p></div>
@@ -188,7 +191,7 @@ function entBar(){const ph=$('#phone');if(!ph||!ph.classList)return;const old=$(
 Object.assign(A,{
  pickProfile:v=>{const a=entAcct();
   if(v!=='plat'&&a&&a.org&&!ogOrg(a.org).on){toast('info','Organização inativa','Ninguém dela entra até a reativação.');return;}
-  if(v==='plat')return entPlatSheet();
+  if(v==='plat')return S.entAsk?entSenha(()=>{S.entAsk=false;entPlatSheet();}):entPlatSheet();
   if(v==='org')return entOrgSheet(a.org);
   entReset();S.lastView=v;if(v==='gestao')return A.switchView('gestao');S.view='membro';S.hist=[];S.screen='home';lastTab=null;render('tab');},
  entPlatGo:()=>{closeSheet().then(entPlat);},
@@ -198,7 +201,7 @@ Object.assign(A,{
  entChGo:v=>{const [o,c]=v.split('|');closeSheet().then(()=>entChurch(o,c,'own'));},
  /* voltar não pede o motivo de novo */
  entBack:()=>{const c=S.ctx;if(!c)return;closeSheet().then(()=>{if(c.kind==='church')entOrg(c.oid,c.via);else entPlat();});},
- entSwitch:()=>{entReset();S.view='membro';S.hist=[];S.screen='profile';$('#overlay').innerHTML='';lastTab=null;render('tab');}
+ entSwitch:()=>{S.entAsk=!(S.ctx&&(S.ctx.kind==='plat'||S.ctx.via==='plat'));entReset();S.view='membro';S.hist=[];S.screen='profile';$('#overlay').innerHTML='';lastTab=null;render('tab');}
 });
 
 /* Abas das seções da Gestão: a aba selecionada fica no centro, o traço colorido desliza até ela, as bordas esmaecem quando há mais

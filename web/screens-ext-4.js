@@ -89,7 +89,7 @@ dViewMeet=function(id){const d=dById(S.disc),m=d.meets.find(x=>x.id===id);if(!m)
 careMeet=function(id){const c=cById(S.case);careInit(c);const m=[...c.meets,...c.sched,...c.cancelled].find(x=>x.rid===id);if(!m)return;const done=c.meets.includes(m),cancel=c.cancelled.includes(m);
  meetView({mt:m,title:cancel?'Encontro cancelado':done?'Encontro realizado':'Encontro agendado',sub:esc(c.n),d:m.d,state:cancel?'cancel':done?'done':'sched',stateL:cancel?'Cancelado':done?'Realizado':'Agendado · '+nxEncWhen(m.d),
   time:nxEncTime(done?m.time:m.t),mode:m.mode||'Pastoral',where:m.where,
-  blocks:done?[['Conteúdo tratado',m.t],['Resultado e próximos passos',m.result],['Material de apoio',m.mat]]:[['Situação',cancel?'Este encontro foi cancelado.':'Ainda não aconteceu. Ao concluir, registre o que foi tratado e os próximos passos.']]});};
+  blocks:done?[['Conteúdo tratado',m.t],['Resultado e próximos passos',m.result],['Material de apoio',m.mat]]:[['Situação',cancel?'Este encontro foi cancelado.':'Ainda não aconteceu. Ao concluir, registre o que foi tratado e os próximos passos.'],['Motivo',cancel?m.reason:'']]});};
 Object.assign(A,{hViewMeet,dViewMeet,careMeet,
  seView:v=>{const {k,o,m}=SE_PARSE(v),leaders=seLeaders(k,o);
   meetView({mt:m,title:'Encontro realizado',sub:esc(o.n),d:m.d,state:'done',stateL:'Realizado',time:nxEncTime(m.start),mode:m.mode,where:m.mode==='Presencial'?m.where:'',
@@ -205,9 +205,10 @@ function hRsvp(c,m){if(!m.rsvp){m.rsvp={};c.ppl.forEach((p,i)=>{const r=m.done?(
  return h.replace(/<li class="sched">([\s\S]*?)<\/li>/g,(li,body)=>{const id=(body.match(/data-a="nxHouseRegister" data-v="([^"]+)"/)||[])[1];const m=id&&c.meets.find(x=>x.id===id);if(!m)return li;
   return li.replace(/(<div class="et"><div>)<b>([^<]*)<\/b>/,(m,a,t)=>a+'<b><button class="lnk record-title" data-a="hInvView" data-v="'+id+'">'+t+'</button></b>').replace('</span></div><div class="ea">','</span>'+rsSum(hRsvp(c,m),'hInvView',id)+'</div><div class="ea">');});};}
 hViewMeet=function(id){const c=hById(S.casa),m=c.meets.find(x=>x.id===id);if(!m)return;const rs=hRsvp(c,m);
+ const vs=Object.keys(m.pres||{}).filter(k=>psoEhVis(k)&&psoVisBy(k)),vOn=vs.filter(k=>m.pres[k]),mOn=c.ppl.filter(p=>m.pres&&m.pres[p.id]);
  meetView({mt:m,title:'Encontro realizado',sub:esc(c.n),d:m.d,state:'done',stateL:'Realizado',time:nxEncTime(m.start,m.end),mode:m.mode,where:m.mode==='Presencial'?m.where:'',
   blocks:[['O que foi tratado',m.desc],['Material de apoio',m.mat]],
-  people:{yes:c.ppl.filter(p=>m.pres&&m.pres[p.id]).map(p=>({n:p.n})),no:c.ppl.filter(p=>!(m.pres&&m.pres[p.id])).map(p=>({n:p.n,why:(m.why||{})[p.id]||'Sem motivo informado'}))},
+  people:{label:vs.length?'Chamada · '+psoCntTxt(mOn.length,vOn.length).replace(/<\/?b>/g,''):'',yes:[...mOn.map(p=>({n:p.n})),...vOn.map(k=>({n:psoVisBy(k).n,why:'Visitante'}))],no:[...c.ppl.filter(p=>!(m.pres&&m.pres[p.id])).map(p=>({n:p.n,why:(m.why||{})[p.id]||'Sem motivo informado'})),...vs.filter(k=>!m.pres[k]).map(k=>({n:psoVisBy(k).n,why:'Visitante · '+((m.why||{})[k]||'Sem motivo informado')}))]},
   extra:'',log:m.entries||[{d:m.d,t:'Encontro realizado e chamada registrada',by:c.leader}],
   edit:'<button class="btn sec" data-a="hEditMeet" data-v="'+m.id+'" style="margin-right:auto">'+ic('pen',14)+'Editar registro e chamada</button>'});
  const ch=$$('.mvd .mv-b').find(x=>/Chamada/.test(x.textContent));if(ch)ch.insertAdjacentHTML('afterend',rsBlock(rs,{title:'Respostas ao convite pelo app',note:'Resposta antes do encontro. A presença vem da chamada, não do convite.'}));};
@@ -533,18 +534,18 @@ for(const k of ['nav','mnOpen','mnTab','evOpen','evTab']){const base=A[k];if(bas
    Casas, Ministérios, rede de casas, rede de igrejas, Discipulado e Acompanhamento só dizem quem são os participantes,
    quais campos o domínio pede e o que fazer ao salvar. */
 let _mcCfg=null;
-function mtPanel(cfg){_mcCfg=cfg;const n=cfg.people.filter(p=>p.on).length,fld=x=>`<label class="fld"><span class="fl">${esc(x.label)}${x.opt?' <small>opcional</small>':''}</span>${x.type==='text'?`<input name="${x.name}" maxlength="${x.max||80}" placeholder="${esc(x.ph||'')}" value="${esc(x.value||'')}" autocomplete="off">`:`<textarea class="ta" name="${x.name}" rows="${x.rows||3}" placeholder="${esc(x.ph||'')}">${esc(x.value||'')}</textarea>`}<span class="err"></span></label>`;
- return `<section class="card pc chm mc"><div class="sh"><div style="display:flex;align-items:center;gap:10px"><button type="button" class="ibtn sm" data-a="mcBack" aria-label="Voltar">${ic('chevL',16,2)}</button><h2>${cfg.title}</h2></div><span class="who" id="mcCnt"><b>${n}</b> de ${cfg.people.length} presentes</span></div>
+function mtPanel(cfg){_mcCfg=cfg;const n=cfg.people.filter(p=>p.on).length,nv=cfg.people.filter(p=>p.on&&p.vis).length,fld=x=>`<label class="fld"><span class="fl">${esc(x.label)}${x.opt?' <small>opcional</small>':''}</span>${x.type==='text'?`<input name="${x.name}" maxlength="${x.max||80}" placeholder="${esc(x.ph||'')}" value="${esc(x.value||'')}" autocomplete="off">`:`<textarea class="ta" name="${x.name}" rows="${x.rows||3}" placeholder="${esc(x.ph||'')}">${esc(x.value||'')}</textarea>`}<span class="err"></span></label>`;
+ return `<section class="card pc chm mc"><div class="sh"><div style="display:flex;align-items:center;gap:10px"><button type="button" class="ibtn sm" data-a="mcBack" aria-label="Voltar">${ic('chevL',16,2)}</button><h2>${cfg.title}</h2></div><span class="who" id="mcCnt">${cfg.people.some(p=>p.vis)?psoCntTxt(n-nv,nv)+' presentes':`<b>${n}</b> de ${cfg.people.length} presentes`}</span></div>
   ${cfg.sub?`<p class="who" style="margin:-2px 0 12px">${cfg.sub}</p>`:''}
   <form id="mcF" class="fgrid" style="grid-template-columns:1fr 1fr" novalidate>
    <div class="mc-l">${cfg.dateEditable?`<label class="fld"><span class="fl">Data do encontro</span><input type="date" name="d" value="${cfg.date}" max="${cfg.dateMax||''}"><span class="err"></span></label>`:''}${(cfg.fields||[]).map(fld).join('')}</div>
    <div class="fld mc-its">${meetItSec(window._meetO)}</div>
    <div class="wide chl"><div class="chh"><span class="fl">Participantes</span><button type="button" class="lnk" data-a="mcAll">Marcar todos presentes</button></div>
-    ${cfg.people.length?cfg.people.map(p=>`<div class="chr ${p.on?'on':''}" data-p="${esc(p.id)}">${p.av||avN(p.n)}<span class="chn"><b>${esc(p.n)}</b><span>${esc(p.role||'')}</span></span>
+    ${cfg.people.length?cfg.people.map(p=>`<div class="chr ${p.on?'on':''}" data-p="${esc(p.id)}"${p.vis?' data-vis="1"':''}>${p.av||avN(p.n)}<span class="chn"><b>${esc(p.n)}</b><span>${esc(p.role||'')}</span></span>
      <input class="why" name="why-${esc(p.id)}" placeholder="Motivo da ausência (opcional)" value="${esc(p.why||'')}">
      <label class="chk"><input type="checkbox" name="p-${esc(p.id)}" ${p.on?'checked':''}><span>${ic('check',14,2.6)}</span>Presente</label></div>`).join(''):'<p class="who" style="padding:14px 4px">Ninguém convocado para este encontro.</p>'}</div>
    <div class="dfoot"><button type="button" class="btn sec" data-a="mcBack">Cancelar</button><button type="submit" class="btn pri">${cfg.submit||'Salvar chamada'}</button></div></form></section>`;}
-function mcCount(){const f=$('#mcF');if(!f)return;const n=$$('.chr input[type=checkbox]',f).filter(x=>x.checked).length,c=$('#mcCnt');if(c)c.innerHTML=`<b>${n}</b> de ${$$('.chr',f).length} presentes`;}
+function mcCount(){const f=$('#mcF');if(!f)return;const on=$$('.chr input[type=checkbox]',f).filter(x=>x.checked),n=on.length,nv=on.filter(x=>x.closest('.chr').dataset.vis).length,c=$('#mcCnt');if(c)c.innerHTML=f.querySelector('.chr[data-vis]')?psoCntTxt(n-nv,nv)+' presentes':`<b>${n}</b> de ${$$('.chr',f).length} presentes`;}
 function mcSave(f){const cfg=_mcCfg;if(!cfg)return;const fd=new FormData(f),pres={},why={};cfg.people.forEach(p=>{pres[p.id]=fd.has('p-'+p.id);why[p.id]=pres[p.id]?'':(fd.get('why-'+p.id)||'').trim();});
  $$('.fld.bad',f).forEach(x=>x.classList.remove('bad'));
  const bad=(n,m)=>{const i=f.elements[n];if(!i)return;const fl=i.closest('.fld');fl.classList.add('bad');const er=fl.querySelector('.err');if(er)er.textContent=m;i.focus();};

@@ -436,9 +436,9 @@ sxDocNew:()=>sxDocDlg(),sxDocOpen:v=>sxDocView(v),sxValidate:()=>sxValidate(),sx
 
 /* ---------- cargos e mandatos ---------- */
 const SX_CARGOS=[
- {id:'cg1',n:'Pastor presidente',desc:'Representa a igreja e preside a diretoria.'},
- {id:'cg2',n:'Secretário(a)',desc:'Guarda os livros, as atas e os documentos da igreja.'},
- {id:'cg3',n:'Tesoureiro(a)',desc:'Responde pelas contas e pelos relatórios financeiros.'},
+ {id:'cg1',n:'Pastor presidente',desc:'Representa a igreja e preside a diretoria.',sig:'Presidente da igreja',cons:true},
+ {id:'cg2',n:'Secretário(a)',desc:'Guarda os livros, as atas e os documentos da igreja.',sig:'Secretário'},
+ {id:'cg3',n:'Tesoureiro(a)',desc:'Responde pelas contas e pelos relatórios financeiros.',sig:'Tesoureiro'},
  {id:'cg4',n:'Diácono(a)',desc:'Serve no cuidado e na ordem da igreja.'},
  {id:'cg5',n:'Presbítero(a)',desc:'Auxilia na liderança e no governo da igreja.'},
  {id:'cg6',n:'Conselho fiscal',desc:'Confere as contas e os relatórios da tesouraria.'}];
@@ -450,7 +450,7 @@ const SX_MAND=[
  {id:'md4',cg:'cg4',pessoa:'Larissa Pires',ini:'2025-01-01',fim:'2026-12-31',ata:''},
  {id:'md5',cg:'cg6',pessoa:'Clara Nunes',ini:'2026-01-01',fim:'2026-12-31',ata:'ar3'},
  {id:'md6',cg:'cg5',pessoa:'Bruno Reis',ini:'2022-01-01',fim:'2025-12-31',ata:''}];
-const sxMandSt=x=>x.enc?'encerrado':x.ini>SX_TODAY?'agendado':x.fim&&x.fim<SX_TODAY?'encerrado':'vigente';
+const sxMandSt=x=>x.enc?'encerrado':x.ini>SX_TODAY?'agendado':x.fim&&x.fim<SX_TODAY?(sxDays(x.fim,SX_TODAY)<=30?'vencido':'suspenso'):'vigente';
 function sxEndMands(m){SX_MAND.filter(x=>x.pessoa===m.n&&sxMandSt(x)!=='encerrado').forEach(x=>{x.fim=x.ini>SX_TODAY?x.ini:SX_TODAY;x.enc=1;sxLog('Encerrou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa,'Encerrado pela situação do membro');});sxRevokeDocs(m);}
 function secCargos(){
  const t=S.sxCg,vig=SX_MAND.filter(x=>sxMandSt(x)==='vigente'),soon=vig.filter(x=>x.fim&&sxDays(SX_TODAY,x.fim)<=90);
@@ -461,15 +461,15 @@ function secCargos(){
  +sxSeg('sxCgTab',[['mandatos','Mandatos',SX_MAND.length],['cargos','Cargos',SX_CARGOS.length]],t)
  +(t==='mandatos'?`<section class="card sx-list rise" style="--d:3"><div class="sx-bar"><div class="chips">${[['vigentes','Vigentes e futuros'],['todos','Todos, com encerrados']].map(c=>`<button class="chipf ${(S.sxMdF||'vigentes')===c[0]?'on':''}" data-a="sxMdF" data-v="${c[0]}">${c[1]}</button>`).join('')}</div></div>
    ${l.map(x=>{const ata=SX_ARQ.find(a=>a.id===x.ata);return `<div class="sx-r static"><span class="sx-ti">${sxAv(x.pessoa)}</span><span class="sx-m"><b>${esc(x.pessoa)}</b><small>${esc(sxCargo(x.cg).n)}${ata?' · Ata: '+esc(ata.n):''}</small></span><span class="sx-c">${dBR(x.ini)} → ${x.fim?dBR(x.fim):'sem prazo'}</span><span class="sx-s">${pill(x)}</span><span class="sx-ch">${sxMandSt(x)==='encerrado'?'':`<button class="btn sec sm" data-a="sxMdEnd" data-v="${x.id}">Encerrar</button>`}</span></div>`;}).join('')}</section>`
- :`<div class="sx-cg rise" style="--d:3">${SX_CARGOS.map(c=>{const n=vig.filter(x=>x.cg===c.id);return `<article class="card sx-cgc"><div class="sx-cgh"><b>${esc(c.n)}</b><small>${n.length?n.map(x=>esc(x.pessoa)).join(', '):'Sem ocupante vigente'}</small></div><p>${esc(c.desc)}</p><div class="sx-cgf"><span></span><button class="lnk" data-a="sxCgEdit" data-v="${c.id}">Editar</button></div></article>`;}).join('')}</div>`);
+ :`<div class="sx-cg rise" style="--d:3">${SX_CARGOS.map(c=>{const n=vig.filter(x=>x.cg===c.id);return `<article class="card sx-cgc"><div class="sx-cgh"><b>${esc(c.n)}</b><small>${n.length?n.map(x=>esc(x.pessoa)).join(', '):'Sem ocupante vigente'}</small></div><p>${esc(c.desc)}</p>${c.sig||c.cons?`<p class="soft">${[c.sig?'Assina como '+esc(c.sig):'',c.cons?'Exige consagrado':''].filter(Boolean).join(' · ')}</p>`:''}<div class="sx-cgf"><span></span><button class="lnk" data-a="sxCgEdit" data-v="${c.id}">Editar</button></div></article>`;}).join('')}</div>`);
 }
 function sxCgDlg(id){
  const c=id?sxCargo(id):null;
  sxDlg(c?'Editar cargo':'Novo cargo','O cargo habilita funções dele, como assinar documentos. Não dá acesso ao sistema.',
-  sxF('Nome do cargo',`<input name="n" value="${esc(c?c.n:'')}" placeholder="Ex.: Tesoureiro(a)" autocomplete="off">`)+sxF('Descrição',`<input name="ds" value="${esc(c?c.desc:'')}" autocomplete="off">`),sxOk(c?'Salvar':'Criar cargo'));
+  sxF('Nome do cargo',`<input name="n" value="${esc(c?c.n:'')}" placeholder="Ex.: Tesoureiro(a)" autocomplete="off">`)+sxF('Descrição',`<input name="ds" value="${esc(c?c.desc:'')}" autocomplete="off">`)+sxF('Quem assina',sxSel('sg',[['','Não assina'],'Presidente da igreja','Secretário','Tesoureiro'],c&&c.sig||''))+`<label class="chk3"><input type="checkbox" name="cons" ${c&&c.cons?'checked':''}><span>Exige consagrado</span></label>`,sxOk(c?'Salvar':'Criar cargo'));
  const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();sxClr(f);if(!f.n.value.trim())return sxErr(f,'n','Informe o nome do cargo');
   if(SX_CARGOS.some(x=>x.id!==id&&norm(x.n)===norm(f.n.value)))return sxErr(f,'n','Já existe um cargo com esse nome');
-  const o={n:f.n.value.trim(),desc:f.ds.value.trim()};
+  const o={n:f.n.value.trim(),desc:f.ds.value.trim(),sig:f.sg.value,cons:f.cons.checked};
   if(c)Object.assign(c,o);else SX_CARGOS.push({id:'cg'+Date.now(),...o});sxLog(c?'Editou':'Adicionou','Cargo',o.n);closeDlg();render();toast(c?'Cargo atualizado':'Cargo criado');};
 }
 function sxMdDlg(){
@@ -488,6 +488,8 @@ function sxMdDlg(){
 }
 Object.assign(A,{
  sxCgTab:v=>{S.sxCg=v;render();},sxMdF:v=>{S.sxMdF=v;render();},sxMdNew:()=>sxMdDlg(),sxCgNew:()=>sxCgDlg(),sxCgEdit:v=>sxCgDlg(v),
+ sxMdExt:v=>{closePops();const x=SX_MAND.find(y=>y.id===v);sxDlg('Prorrogar mandato',esc(x.pessoa)+' · '+esc(sxCargo(x.cg).n),sxF('Novo fim (opcional)','<input type="date" name="e">','Em branco = sem prazo'),sxOk('Prorrogar'));
+  const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();sxClr(f);if(f.e.value&&f.e.value<=x.fim)return sxErr(f,'e','A nova data precisa ser depois do fim atual');x.fim=f.e.value;sxLog('Prorrogou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa);closeDlg();render();toast('Mandato prorrogado');};},
  sxMdEnd:v=>{const x=SX_MAND.find(y=>y.id===v);sxDlg('Encerrar mandato',esc(x.pessoa)+' · '+esc(sxCargo(x.cg).n),`<p class="sx-eff">${ic('info',14,2)} Só o administrador da Secretaria encerra um mandato. O mandato termina hoje.</p>`,sxOk('Encerrar mandato'));
   const f=$('#sxF');f.onsubmit=e=>{e.preventDefault();x.fim=x.ini>SX_TODAY?x.ini:SX_TODAY;x.enc=1;sxLog('Encerrou','Mandato',sxCargo(x.cg).n+' · '+x.pessoa);closeDlg();render();toast('Mandato encerrado');};}
 });
@@ -561,7 +563,7 @@ function sxPendDlg(id){
  openDlg(dlgHead(T,esc(x.m)+' · decisão da Disciplina')+`<div class="sx-lock sm">${ic('lock',16,2)}<span>Os pastores tratam o caso e a observação fica só com eles. Aqui você confirma a situação.</span></div>
   <p class="sx-kv"><span>Pessoa</span><b>${esc(x.m)}</b></p><p class="sx-kv"><span>Origem</span><b>Caso de disciplina · ${ret?'encerrado':SX_DISC_T[x.t][0].toLowerCase()}</b></p><p class="sx-kv"><span>Situação hoje</span><b>${SX_SITS[sxSitOf(m)][0]}</b></p><p class="sx-kv"><span>Nova situação</span><b>${SX_SITS[tgt][0]}</b></p>
   ${sxImpactHtml(m,tgt)}
-  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Cancelar</button><button class="btn pri" data-a="sxPendOk" data-v="${x.id}">${T}</button></div>`,'sc-dlg');
+  <div class="dfoot"><button class="btn sec" data-a="closeDlg">Agora não</button><button class="btn pri" data-a="sxPendOk" data-v="${x.id}">${T}</button></div>`,'sc-dlg');
 }
 function sxDiView(id){
  const x=SX_DISC.find(y=>y.id===id);sxLog('Consultou','Disciplina',x.m,SX_DISC_T[x.t][0]);

@@ -61,7 +61,7 @@ const esNobody=b=>!b.members.some(m=>m.st!=='recusado');
 const esUnfilled=x=>x.dates.flatMap(d=>{const e=eById(d.ev);return !e||past(e)?[]:d.blocks.filter(esNobody).map(b=>({x,e,b}));});
 function esUnfStrip(){const l=ESCALAS.flatMap(esUnfilled).sort((a,b)=>a.e.d<b.e.d?-1:1);if(!l.length)return '';
  return `<section class="card rise" style="--d:2;padding:14px 16px 6px;margin-bottom:20px"><p class="fl">A preencher · ${l.length} ${l.length===1?'bloco sem ninguém':'blocos sem ninguém'}</p>
-  <div class="ckd-l">${l.slice(0,5).map(z=>`<button class="ckd-r" data-a="esUnf" data-v="${z.x.id}">${dTile(z.e)}<span class="dkt"><b>${esc(z.b.label)} · ${esc(z.x.min)}</b><span>${esc(z.e.t)} · ${wd(z.e.d)}, ${dBR(z.e.d)} às ${z.e.time}</span></span><span style="margin-left:auto">${ic('chevR',15,2)}</span></button>`).join('')}</div></section>`;}
+  <div class="ckd-l">${l.slice(0,S.esUnfAll?100:5).map(z=>`<button class="ckd-r" data-a="esUnf" data-v="${z.x.id}">${dTile(z.e)}<span class="dkt"><b>${esc(z.b.label)} · ${esc(z.x.min)}</b><span>${esc(z.e.t)} · ${wd(z.e.d)}, ${dBR(z.e.d)} às ${z.e.time}</span></span><span style="margin-left:auto">${ic('chevR',15,2)}</span></button>`).join('')}</div>${l.length>5?`<button class="lnk" data-a="esUnfAll">${S.esUnfAll?'Ver menos':'Ver todos'}</button>`:''}</section>`;}
 
 /* ---------- list ---------- */
 function escList(){
@@ -157,7 +157,7 @@ function esBlock(x,d,b){
   <div class="esbc"><div><p class="fl">Time e pessoas</p>
    ${b.team?`<span class="esteam">${ic('users',13)}${esc(b.team)}${pd?'':`<button data-a="esTeamClr" data-v="${r}" aria-label="Tirar time">${ic('x',11,2.4)}</button>`}</span>`:''}
    ${b.members.length?`<div class="esms">${b.members.map((m,i)=>`<div class="esm">${pav(m.n,TONES[m.n.length%6],'')}<span class="dkt"><b>${esc(m.n)}</b><span>${esc(m.role)}${m.over&&m.st!=='recusado'?` <em class="lm-x" title="Escalado(a) acima do limite mensal">${ic('alert',10,2.6)}Exceção ao limite</em>`:''}${m.sub?` <em class="es-sub" title="${esc(m.sub.why)}">${ic('swap',10,2.4)}no lugar de ${esc(m.sub.from.split(' ')[0])}</em>`:''}</span></span>${!pd&&m.st!=='recusado'&&['over','full','pause'].includes(lmUse(m.n,ym).st)?lmPill(m.n,ym):''}${pd?attPill(m):msPill(m,x.st==='aguardando'&&m.st==='aguardando',r+'|'+i)}${pd?'':`<button class="ibtn sm" data-a="esSwap" data-v="${r}|${i}" aria-label="Substituir ${esc(m.n)}" title="Substituir">${ic('swap',13)}</button><button class="ibtn sm" data-a="esDelM" data-v="${r}|${i}" aria-label="Remover ${esc(m.n)}" title="Remover">${ic('x',13)}</button>`}</div>`).join('')}</div>`:`<p class="esempty">${ic('alert',13,2)}${pd?'':'A preencher: '}Ninguém escalado neste bloco.</p>`}
-   ${!pd&&b.members.length&&esNobody(b)?`<p class="esempty">${ic('alert',13,2)}A preencher: quem foi convidado recusou.</p>`:''}
+   ${!pd&&esNobody(b)?`<p class="esempty">${ic('alert',13,2)}A preencher${b.members.length?': quem foi convidado recusou.':''}</p>`:''}
    ${pd?'':`<div class="row2" style="margin-top:8px">`}${pd?'':`${b.team?'':`<button class="btn sec sm" data-a="esTeam" data-v="${r}">${ic('users',13)}Selecionar time</button>`}<button class="btn sec sm" data-a="esAddM" data-v="${r}">${ic('plus',13,2.2)}Pessoa</button>${x.st!=='criacao'?`<button class="btn sec sm" data-a="esNotify" data-v="${r}" ${pend?'':'disabled'}>${ic('bell',13)}Notificar</button>`:''}`}${pd?'':`</div>`}</div>
   <div><p class="fl">Conteúdo <small>repertório, material de apoio…</small></p>
    ${x.min==='Kids'?kAulaPrevista(d,b):''}
@@ -192,6 +192,7 @@ const EA={
  esExpMenu:()=>{const p=$('#esExpPop');closePops(p);p.classList.toggle('open');},
  esMenu:()=>{const p=$('#esPop');closePops(p);p.classList.toggle('open');},
  esF:v=>{S.esf=v;render();},
+ esUnfAll:()=>{S.esUnfAll=!S.esUnfAll;render();},
  esUnf:v=>{S.esc=v;S.estab='datas';S.esview='blocos';S.esM=null;S.esSel=null;render();window.scrollTo({top:0});},
  esOpen:v=>{S.esc=v;S.estab='det';S.esview='blocos';S.esM=null;S.esSel=null;render();window.scrollTo({top:0});},
  esBack:()=>{S.esc=null;render();},

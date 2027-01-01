@@ -1,7 +1,7 @@
 /* ===== Ensino no app administrativo (spec teaching/app-admin, ENS-ADM-01 a 21) =====
  * Abas: Visão geral, Cursos, Turmas, Fila de espera, Planejamento, Escalas e Aprovação. O app decide, registra e consulta:
  * curso, aula, turma, política de reembolso, geração de encontros e relatórios ficam na web. A Gestão nunca mostra, copia nem abre link de pagamento. */
-S.eg={f:'todas',fa:'todos',tab:'det',cur:'',fila:'fila',sit:'an',tipo:'todos',sel:[]};
+S.eg={f:'todas',fa:'todos',tab:'det',cur:'',fila:'fila',sit:'an',tipo:'todos',sel:[],mod:'1',pv:'n'};
 const EG_MIN=75;
 const EG_TST={ab:['ok','Aberta'],an:['info','Em andamento'],br:['warning','Em breve'],fe:['off','Encerrada'],ca:['off','Cancelada']};
 const EG_AST={ok:['ok','Matriculado'],ag:['warning','Aguardando pagamento'],ca:['off','Cancelado'],tr:['info','Trancado'],tf:['off','Transferido']};
@@ -85,12 +85,13 @@ function egTurmasBody(){const f=S.eg.f,F={todas:()=>true,ab:t=>t.st==='ab'&&!egL
 const EG_TABS=[['det','Detalhes'],['mat','Matriculados'],['fila','Fila'],['pre','Presença'],['not','Notas'],['pro','Progresso'],['cup','Cupons'],['ree','Reembolso'],['cx','Caixas'],['msg','Mensagens']];
 /* ---------- notas e correção de prova (ENS-UC-47, 48 e 52; no app desde 25/12/2026) ---------- */
 const EG_NST={cr:['warning','A corrigir'],co:['info','Corrigida'],lb:['ok','Liberada'],ne:['off','Não enviou']};
-const egNotaL=t=>t.notas||(t.notas=egAtivos(t).map((a,i)=>({n:a.n,pres:a.pres,st:['cr','co','lb','cr','ne'][i%5],obj:[3.5,4,3,2.5,0][i%5],dis:[null,5,5.5,null,null][i%5],com:'',why:''})));
+/* uma lista por módulo (S.eg.mod) e por prova ou substitutiva (S.eg.pv); a substitutiva vem com poucos alunos, só de exemplo */
+const egNotaL=t=>{const k=S.eg.mod+S.eg.pv,s=S.eg.pv==='s';t.notas=t.notas||{};return t.notas[k]||(t.notas[k]=egAtivos(t).slice(0,s?2:undefined).map((a,i)=>({n:a.n,pres:a.pres,st:(s?['co','ne']:['cr','co','lb','cr','ne'])[i%5],obj:(s?[3,0]:[3.5,4,3,2.5,0])[i%5],dis:(s?[5,null]:[null,5,5.5,null,null])[i%5],com:'',why:''})));};
 const egNum=v=>String(v).replace('.',',');
 const egFinal=x=>x.dis==null?null:x.obj+x.dis;
 const egSit=x=>x.why?['ok','Aprovado mesmo assim']:x.st==='ne'?['danger','Sem prova']:x.st!=='lb'?['off','Aguardando nota']:egFinal(x)>=7&&x.pres>=EG_MIN?['ok','Aprovado']:['danger','Reprovado'];
 function egNotas(t){const l=egNotaL(t),co=l.filter(x=>x.st==='co').length;
- return `<p class="vs">Prova do módulo · nota mínima 7 · presença mínima ${EG_MIN}%</p>`+(egE()&&co?`<button class="btn primary md block" data-a="egLibT" data-v="${t.id}">Liberar ${co===1?'a nota corrigida':'as '+co+' notas corrigidas'}</button>`:'')
+ return vsChips('egMod',S.eg.mod,[['1','Módulo I'],['2','Módulo II']])+vsChips('egPv',S.eg.pv,[['n','Prova'],['s','Substitutiva']])+`<p class="vs">${S.eg.pv==='s'?'Substitutiva':'Prova'} do módulo · nota mínima 7 · presença mínima ${EG_MIN}%</p>`+(egE()&&co?`<button class="btn primary md block" data-a="egLibT" data-v="${t.id}">Liberar ${co===1?'a nota corrigida':'as '+co+' notas corrigidas'}</button>`:'')
   +egList(l.map((x,i)=>{const s=egSit(x);return egVr(x.n,'Presença '+x.pres+'% · '+(egFinal(x)==null?EG_NST[x.st][1]:'nota '+egNum(egFinal(x))+' · '+EG_NST[x.st][1].toLowerCase()),vsTag(s[0],s[1]),'egNota',t.id+'|'+i);}),'Ninguém matriculado.');}
 function egNotaSheet(tid,i){const t=egT(tid),x=egNotaL(t)[i],v=tid+'|'+i,ed=x.st!=='ne'&&(x.st==='lb'?egAd():egE()),s=egSit(x);
  egSheet(esc(x.n),`<div class="row g2" style="flex-wrap:wrap">${vsTag(EG_NST[x.st][0],EG_NST[x.st][1])}${vsTag(s[0],s[1])}</div>
@@ -249,7 +250,7 @@ Object.assign(A,{
  egLib:v=>{const [t,i]=v.split('|'),x=egNotaL(egT(t))[+i];x.st='lb';softRender();toast('success','Nota liberada',x.n.split(' ')[0]+' é avisado(a).');egNotaSheet(t,+i);},
  egLibT:id=>{loteRun({titulo:'Liberar notas',items:egNotaL(egT(id)).filter(x=>x.st==='co'),nome:x=>x.n,apply:x=>{x.st='lb';},fim:n=>egOk('Notas liberadas',n+(n===1?' aluno avisado':' alunos avisados'),id)});},
  egAprova:v=>{const [t,i]=v.split('|'),x=egNotaL(egT(t))[+i];reasonSheet({title:'Aprovar mesmo assim?',callout:esc(x.n)+'. O módulo conta como concluído.',ph:'Ex.: entregou o trabalho por fora',btn:'Aprovar',who:'o aluno',done:'Aprovado',run:async why=>{x.why=why;await closeSheet();egOk('Módulo aprovado',x.n,t);}});},
- egTab:v=>{S.eg.tab=v;egFicha(S.eg.cur);},egFa:v=>{S.eg.fa=v;egFicha(S.eg.cur);},
+ egTab:v=>{S.eg.tab=v;egFicha(S.eg.cur);},egFa:v=>{S.eg.fa=v;egFicha(S.eg.cur);},egMod:v=>{S.eg.mod=v;egFicha(S.eg.cur);},egPv:v=>{S.eg.pv=v;egFicha(S.eg.cur);},
  egCancT:id=>{closeSheet().then(()=>egCancAfc(egT(id)));},
  egCert:v=>{const [tid,n]=v.split('|'),t=egT(tid);egSheet('Certificado',`<div class="callout" style="text-align:center"><b>${esc(n)}</b><br>concluiu ${esc(egC(t.curso).n)}<br>${esc(t.n)}</div>`,'',null,['egTurma',tid]);},
  egMatr:id=>egMatr(id),egAluno:v=>{const [t,i]=v.split('|');egAluno(t,+i);},

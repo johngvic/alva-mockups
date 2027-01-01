@@ -106,6 +106,8 @@ function dResumo(){
 }
 
 /* ---------- detail ---------- */
+/* Ligar e WhatsApp pela ficha (discipulado e acompanhamento): só com celular; número de exemplo quando o nome não está em Membros */
+function careCall(n){const ph=(MEMBERS.find(m=>m.n===n)||{}).ph||'(11) 98888-0000',dg=ph.replace(/\D/g,'');return `<a class="btn sec" href="tel:+55${dg}">Ligar</a><a class="btn sec" href="https://wa.me/55${dg}" target="_blank" rel="noopener">WhatsApp</a>`;}
 function discDetail(){
  const d=dById(S.disc);if(!d){S.disc=null;return discList();}
  const p=d.parent&&dById(d.parent);
@@ -113,7 +115,7 @@ function discDetail(){
  <header class="card prof rise" style="--d:1">
   <div class="pid">${dAv(d,'xl')}<div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>${esc(d.n)}</h1>${dPill(d)}</div>
    <p>${d.role} · Discipulado por ${p?`<button class="lnk inl" data-a="dOpen" data-v="${p.id}">${esc(p.n)}</button>`:'ninguém (topo da rede)'}</p></div></div>
-  <div class="pact"><button class="btn sec" data-a="dReg">Registrar encontro</button><button class="btn pri" data-a="dSched">${ic('calendar',15)}Agendar</button>
+  <div class="pact">${careCall(d.n)}<button class="btn sec" data-a="dReg">Registrar encontro</button><button class="btn pri" data-a="dSched">${ic('calendar',15)}Agendar</button>
    <div style="position:relative"><button class="ibtn" data-a="dMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="dPop" style="right:0;top:calc(100% + 6px)"><button class="pi" data-a="dTransfer">${ic('swap',17)}Transferir discipulador</button>${d.stage?`<button class="pi" data-a="dPause">${ic('pause',17)}${d.paused?'Retomar discipulado':'Pausar discipulado'}</button>`:''}<hr><button class="pi danger" data-a="dRemove">${ic('x',17)}Remover da rede</button></div></div></div>
   <div class="ptabs" role="tablist">${[['geral','Detalhes'],['enc','Encontros']].map(t=>`<button role="tab" class="${S.dpt===t[0]?'on':''}" data-a="dpt" data-v="${t[0]}">${t[1]}${t[0]==='enc'&&d.meets.length?`<small>${d.meets.length}</small>`:''}</button>`).join('')}<span class="tind"></span></div>
  </header>
@@ -150,7 +152,7 @@ function dEnc(d){
  if(!ms.length&&!canc.length)return `<section class="card pc"><div class="eempty"><span class="eei">${ic('calendar',22)}</span><p>Nenhum encontro ainda.</p><span class="who">Agende o próximo ou registre um encontro que já aconteceu.</span><div class="row2" style="justify-content:center"><button class="btn sec" data-a="dReg">Registrar encontro</button><button class="btn pri" data-a="dSched">Agendar encontro</button></div></div></section>`;
  const item=m=>`<li class="${m.type}"><span class="ed"><b>${fmtD(m.d).split(' ')[0]}</b><span>${fmtD(m.d).split(' ')[1]}</span></span>
   <div class="eb2"><div class="et"><div><b>${m.type==='done'?`<button class="lnk record-title" data-a="dViewMeet" data-v="${m.id}">${esc(m.content||'Encontro realizado')}</button>`:m.type==='sched'?`${m.mode==='Remoto'?'Encontro remoto':'Encontro presencial'}`:esc(m.content||'Encontro')}</b><span class="who">${wd(m.d)} · ${m.time.replace(':00','h')}${m.type==='done'?` · ${m.mode}`:` · ${inDays(m.d)===0?'hoje':'em '+inDays(m.d)+' dias'}`}${m.mat?' · '+esc(m.mat):''}</span></div>
-   <div class="ea">${m.type==='sched'?`${m.link?`<button class="btn sec sm" data-a="copy" data-v="${esc(m.link)}">Copiar link</button>`:''}<button class="ibtn sm" data-a="dEdit" data-v="${m.id}" aria-label="Editar encontro" title="Editar encontro">${ic('pen',14)}</button><button class="btn pri sm" data-a="dConclude" data-v="${m.id}">Concluir</button>`:''}<button class="ibtn sm" data-a="dDelMeet" data-v="${m.id}" aria-label="${m.type==='sched'?'Cancelar':'Excluir'} encontro" title="${m.type==='sched'?'Cancelar':'Excluir'} encontro">${ic('x',14)}</button></div></div>
+   <div class="ea">${m.type==='sched'?`${m.link?`<button class="btn sec sm" data-a="copy" data-v="${esc(m.link)}">Copiar link</button>`:''}<button class="ibtn sm" data-a="dEdit" data-v="${m.id}" aria-label="Editar encontro" title="Editar encontro">${ic('pen',14)}</button><button class="btn pri sm" data-a="dConclude" data-v="${m.id}">Concluir</button><button class="ibtn sm" data-a="dDelMeet" data-v="${m.id}" aria-label="Cancelar encontro" title="Cancelar encontro">${ic('x',14)}</button>`:''}</div></div>
    ${m.note?`<p class="who" style="margin:6px 0 0">${esc(m.note)}</p>`:''}</div></li>`;
  return qdRenewFor(d.meets,{act:'dRenew',title:()=>'Encontro de discipulado'})+`<section class="card pc"><div class="sh"><h2>Encontros</h2><div class="row2"><button class="btn sec sm" data-a="dReg">Registrar</button><button class="btn pri sm" data-a="dSched">Agendar</button></div></div>
   ${sched.length?`<p class="eh">Agendados</p><ol class="elist">${sched.map(item).join('')}</ol>`:''}
@@ -259,10 +261,9 @@ const DA={
   f.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(f),r=qdCheck(Q);if(r)return qdShowErr(f,r);
    const lk=fd.get('link');if(lk&&!/^https?:\/\//.test(lk)){const i=f.querySelector('[name=link]');i.closest('.fld').classList.add('bad');i.nextElementSibling.textContent='Link inválido';return;}
    const b=f.querySelector('[type=submit]');b.classList.add('busy');setTimeout(()=>{const dates=evOccs(Q),sid=Q.freq==='none'?'':'sr'+Date.now();dates.forEach(x=>{const m=MT(x,'sched',{t:Q.f,mode:fd.get('mode'),link:lk});if(sid){m.ser=sid;m.rep=Q.freq;m.rdays=Q.days.slice();}d.meets.push(m);});if(rn)d.meets.forEach(m=>{if(m.ser===rn)m.renewed=true;});closeDlg();S.dpt='enc';render();toast(dates.length>1?`${dates.length} encontros agendados a partir de ${wd(dates[0])}, ${fmtD(dates[0])} · convites enviados`:`Encontro agendado para ${wd(dates[0])}, ${fmtD(dates[0])} · convite enviado`);},800);});},
- dDelMeet:v=>{const d=dById(S.disc),i=d.meets.findIndex(m=>m.id===v),m=d.meets[i];
+ dDelMeet:v=>{const d=dById(S.disc),m=d.meets.find(x=>x.id===v);
   if(m.type==='sched'&&m.ser){const fl=d.meets.filter(x=>x.ser===m.ser&&x.type==='sched'&&x.d>m.d);if(fl.length)return qdScope({title:'Cancelar encontro?',sub:wd(m.d)+', '+fmtD(m.d),body:'Os participantes são avisados do cancelamento.',label:'Cancelar encontro',danger:1,n:fl.length,run:nx=>setTimeout(()=>dCancelMeets(d,nx?[m,...fl]:[m]),280)});}
-  if(m.type==='sched')return dCancelMeets(d,[m]);
-  confirmDel({title:'Excluir este registro?',body:`O registro de ${fmtD(m.d)} sai do histórico de ${first(d)}. A cadência de contato é recalculada.`,label:'Excluir registro',onConfirm:()=>{d.meets.splice(i,1);reDisc();toast('Registro excluído',()=>{d.meets.splice(i,0,m);reDisc();});}});},
+  if(m.type==='sched')return dCancelMeets(d,[m]);},/* o realizado não se cancela nem se exclui */
  dSteps:()=>dStepsDlg(dById(S.disc)),
  dAddJ:()=>{closePops();dTrailPick(dById(S.disc));},
  dJSwap:v=>dTrailPick(dById(S.disc),+v),

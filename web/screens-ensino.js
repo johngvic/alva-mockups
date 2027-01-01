@@ -623,12 +623,15 @@ function ensEncExtra(t,e){
 /* Notas: por módulo e aluno. Nota final = a maior entre nota e recuperação; presença baixa avisa, não bloqueia */
 const ensNum=v=>v==null?'—':String(v).replace('.',',');
 function ensModIni(t){const M=ensMods(t),al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),pend=M.find(m=>al.some(a=>['semnota','liberar','presenca','recup','reprovado'].includes(ensModSit(t,a,m.k).st)));if(pend)return pend.i;const and=M.find(m=>al.some(a=>ensModSit(t,a,m.k).st==='andamento'));return and?and.i:0;}
+/* nota corrigida que o aluno ainda não vê (prova ou substitutiva) */
+const ensALiberar=(a,mk)=>{const nt=a.notas&&a.notas[mk];return !!nt&&(nt.nota!=null&&!nt.lib||nt.rec!=null&&!nt.lib2);};
 function ensNotas(t){
  const M=ensMods(t),i=S.ensMd!=null&&S.ensMd<M.length?S.ensMd:ensModIni(t),m=M[i];if(!m)return ensEmpty('Sem módulos.','O curso desta turma não está mais no Conteúdo.');
  const al=ensAlunosDe(t.id).filter(a=>a.sit!=='ca'),pv=ensProva(t,m.k),L=al.map(a=>({a,s:ensModSit(t,a,m.k)})),n=s=>L.filter(x=>x.s.st===s).length;
  const chips=ensMulti(t)?`<div class="chips" role="tablist" aria-label="Módulo">${M.map((x,k)=>`<button role="tab" class="chipf ${k===i?'on':''}" aria-selected="${k===i}" data-a="ensMd" data-v="${k}">${ensModRot(t,x.i)}<small>${ensProva(t,x.k).on?'com prova':'sem prova'}</small></button>`).join('')}</div>`:`<span class="who" style="margin:0">${esc(m.n)}</span>`;
  const quem=d=>`aprovado por ${esc(d.por)} em ${dBR(d.em)}: ${esc(d.motivo)}`;
- return `<section class="card mtab" aria-label="Notas"><div class="tbar">${chips}</div>
+ const lib=al.filter(a=>ensALiberar(a,m.k)).length;
+ return `<section class="card mtab" aria-label="Notas"><div class="tbar">${chips}${lib?`<button class="btn pri sm" data-a="ensLibTodas" data-v="${t.id}|${i}" style="margin-left:auto">${lib===1?'Liberar a nota corrigida':'Liberar as '+lib+' corrigidas'}</button>`:''}</div>
   <div class="ens-nhd"><b>${esc(m.n)}</b><small>${pv.on?`Prova online ${ensJanela(pv.ab,pv.fe)} · nota mínima ${ensNum(pv.min)} e presença mínima de ${pv.pmin}%`:`Sem prova · vale a presença mínima de ${pv.pmin}%`} · ${n('aprovado')+n('aprov_ant')} de ${L.length} aprovados${n('semnota')?' · '+n('semnota')+' sem nota':''}</small></div>
   ${L.length?`<div class="ens-nr ens-nrh"><span>Aluno</span><span>Presença</span><span>Prova</span><span>Substitutiva</span><span>Final</span><span>Situação</span><span></span></div>${L.map(({a,s})=>{const off=!pv.on||s.st==='aprov_ant'||s.st==='fora',vale=s.dec&&(s.dec.nota&&s.notaBaixa||s.dec.pres&&s.baixa),emitido=ensCertMod(a,m.k)||ensCertDoc(a),nt=s.nt;
     const R=ensResp(a,m.k,'n'),R2=ensResp(a,m.k,'s'),pend=R&&nt.nota==null||R2&&nt.rec==null;
@@ -1102,6 +1105,7 @@ Object.assign(A,{
  ensQRm:v=>{const [ref,ex,id]=v.split('^'),Q=ensAlvo(ref).q[ex],i=Q.findIndex(q=>q.id===id);if(i<0)return;const q=Q.splice(i,1)[0];ensRe();toast('Pergunta removida',()=>{Q.splice(i,0,q);ensRe();});},
  ensGrav:v=>{const e=S.ens.enc.find(x=>x.id===v),u=$('#ensGrav').value.trim();if(u&&!/^https?:\/\/\S+$/.test(u)){toast('Informe um link que comece com https://');return;}e.grav=u;toast(u?'Link da gravação salvo':'Link da gravação removido');},
  ensCorrigir:v=>ensCorrigir(v),
+ ensLibTodas:v=>{const [tid,i]=v.split('|'),m=ensMods(ensTurmaBy(tid))[+i];loteRun({titulo:'Liberar notas',items:ensAlunosDe(tid).filter(a=>a.sit!=='ca'&&ensALiberar(a,m.k)),nome:a=>a.n,apply:a=>{const nt=a.notas[m.k];if(nt.nota!=null)nt.lib=true;if(nt.rec!=null)nt.lib2=true;},after:()=>ensRe(),done:n=>n===1?'Nota liberada':n+' notas liberadas'});},
  ensEnvio:v=>toast(`Abrindo ${v} (demonstração)`),
  ensAprovar:v=>{const [aid,i]=v.split('|'),a=S.ens.alu.find(z=>z.id===aid),t=ensTurmaBy(a.turma),mk=ensModKeys(t)[+i],s=ensModSit(t,a,mk);
   sxDlg(`Aprovar ${esc(a.n.split(' ')[0])} mesmo assim?`,`${ensModRot(t,+i)} · ${[s.notaBaixa?`nota ${ensNum(s.fin)}, abaixo de ${ensNum(s.pv.min)}`:'',s.baixa?`presença de ${s.p}%, abaixo de ${t.pmin}%`:''].filter(Boolean).join(' e ')}. Fica registrado quem aprovou, quando e por quê.`,sxF('Motivo','<textarea class="ta" name="mot" rows="3" maxlength="300"></textarea>','Até 300 caracteres.'),sxOk('Aprovar'));

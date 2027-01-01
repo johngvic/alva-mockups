@@ -14,8 +14,18 @@ Object.assign(A,{
  idMobileSessionsDone:async()=>{await closeSheet();toast('success','Outras sessões encerradas','Demonstração');},
  dlData:()=>sheet(`<div class="stack g4"><h3 class="t2">Pedir meus dados</h3><p class="callout">Preparamos um arquivo com os seus dados e enviamos o link para o seu e-mail quando estiver pronto. O arquivo deste protótipo contém apenas informações demonstrativas.</p><button class="btn primary block" data-a="dlGo">Pedir arquivo</button></div>`),
  dlGo:async(v,el)=>{await busy(el,700,null,'Pedido feito');await closeSheet();sheet(`<div class="stack g4"><h3 class="t2">Pedido registrado</h3><p class="callout">Avisamos você e enviamos o link por e-mail quando o arquivo estiver pronto.</p><button class="btn primary block" data-a="closeSheet">Fechar</button></div>`);},idMobileFile:idMobileFile,
- delAcc:()=>afcConta()
+ delAcc:()=>afcConta(),
+ delNoAccess:()=>afcContaSemAcesso()
 });
+
+/* Excluir a conta na tela "sem acesso": mesma confirmação e mesmo código, sem a lista item a item */
+function afcContaSemAcesso(){
+ afcTela({title:'Excluir minha conta',sub:'A conta é bloqueada na hora e você sai de todos os aparelhos.',
+  blocks:[{tone:'keep',t:'O que continua guardado',txt:'Seu nome em pagamentos e registros que a lei exige, e a auditoria. O arquivo com os seus dados chega por e-mail (link por 90 dias)'}],
+  lostT:'Não tem como desfazer',lost:['A conta não é reativada','Se voltar, você cria uma conta nova, sem o histórico'],
+  ok:'Excluir minha conta',
+  onOk:()=>idMobileCode('Confirmar exclusão',S.email||S.me.email,()=>sheet(`<div class="stack g4"><h3 class="t2">Exclusão solicitada</h3><p class="callout">Fim da demonstração. Nenhuma conta real foi excluída. O link dos seus dados será enviado por e-mail.</p><button class="btn primary block" data-a="go" data-v="login">Fechar</button></div>`))});
+}
 
 
 /* ===== Excluir conta: eventos futuros e pedidos pendentes, um a um (manter ou cancelar é proposta nova) ===== */

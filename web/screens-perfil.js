@@ -1,5 +1,5 @@
 /* ================= Meu perfil ================= */
-const ME={n:'Rafael Pereira',first:'Rafael',email:'rafael.pereira@alvaigreja.com.br',tel:'(11) 98456-2210',nasc:'1984-06-12',cargo:'Pastor presidente',since:'2019-03-10',bio:'',tone:'ceu',
+const ME={n:'Rafael Pereira',first:'Rafael',email:'rafael.pereira@alvaigreja.com.br',tel:'(11) 98456-2210',nasc:'1984-06-12',cargo:'Pastor presidente',care:{al:false,alN:'',at:false,atN:'',obs:''},since:'2019-03-10',bio:'',tone:'ceu',
  tfa:true,notif:{email:true,push:true,resumo:true,urg:true},
  sess:[{d:'Chrome · Windows',where:'São Paulo, SP',when:'agora',cur:true,ic:'monitor'},{d:'App Alva · iPhone',where:'São Paulo, SP',when:'há 2 horas',ic:'phone'},{d:'Safari · MacBook',where:'Campinas, SP',when:'há 4 dias',ic:'monitor'}]};
 Object.assign(S,{pft:'dados'});
@@ -26,7 +26,17 @@ function pfDados(){return `<section class="card pc pf-form"><div class="sh"><h2>
   <label class="fld"><span class="fl">Cargo ou função <small>aparece para a equipe</small></span><input name="cargo" value="${esc(ME.cargo)}"></label>
   <label class="fld wide"><span class="fl">Sobre você <small>opcional</small></span><textarea class="ta" name="bio" rows="3" maxlength="240" placeholder="Uma linha sobre você para a equipe">${esc(ME.bio)}</textarea></label>
   <div class="dfoot"><button type="button" class="btn sec" data-a="pfReset">Descartar</button><button type="submit" class="btn pri" disabled>Salvar</button></div>
- </form></section>`;}
+ </form></section>${pfCare()}`;}
+/* Meus cuidados (MEM-API-33 e 34): a própria pessoa informa; não aparece na lista de membros */
+function pfCare(){const c=ME.care;
+ if(!S.pfCareEdit)return `<section class="card pc"><div class="sh"><h2>Meus cuidados</h2><button class="btn sec sm" data-a="pfCareEdit">Editar</button></div><p class="who" style="margin:-6px 0 14px">Não aparece na lista de membros.</p><p class="sx-kv"><span>Alergia</span><b>${c.al?esc(c.alN||'Sim'):'Não informada'}</b></p><p class="sx-kv"><span>Atipicidade</span><b>${c.at?esc(c.atN||'Sim'):'Não informada'}</b></p><p class="sx-kv"><span>Observações</span><b>${esc(c.obs||'Nenhuma')}</b></p></section>`;
+ return `<section class="card pc pf-form"><div class="sh"><h2>Meus cuidados</h2><span class="who">Não aparece na lista de membros</span></div><form id="pfCareF" class="fgrid one" novalidate>
+  <label class="tog"><input type="checkbox" name="al" ${c.al?'checked':''}><span class="sw"></span><span><b>Tenho alergia</b></span></label>
+  <label class="fld"><span class="fl">Qual alergia</span><input name="alN" maxlength="200" value="${esc(c.alN)}"></label>
+  <label class="tog"><input type="checkbox" name="at" ${c.at?'checked':''}><span class="sw"></span><span><b>Sou atípico(a)</b></span></label>
+  <label class="fld"><span class="fl">Qual atipicidade</span><input name="atN" maxlength="200" value="${esc(c.atN)}"></label>
+  <label class="fld"><span class="fl">Observações <small>opcional</small></span><textarea class="ta" name="obs" rows="3" maxlength="500">${esc(c.obs)}</textarea></label>
+  <div class="dfoot"><button type="button" class="btn sec" data-a="pfCareCancel">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></form></section>`;}
 function pfAcesso(c,perm){
  const mods=Object.keys(perm),lvl=a=>a.length>=ACTS.length?[mxLvlOf(a),'var(--st-int)','var(--st-int-bg)']:a.length?[mxLvlOf(a),'var(--st-sol)','var(--st-sol-bg)']:['Sem acesso','var(--ink-muted)','var(--surface-2)'];
  return `<div class="pgrid"><section class="card pc"><div class="sh"><h2>Permissões em ${esc(c.n)}</h2><span class="who">perfil ${c.role}</span></div>
@@ -57,6 +67,7 @@ function perfilAfter(){
    if(!ok)return;const em=fd.get('email')!==ME.email;
    busy(sb,700,'Salvo',()=>{['n','first','email','tel','nasc','cargo','bio'].forEach(k=>ME[k]=fd.get(k).trim());setTimeout(()=>{render();toast(em?`Dados salvos. Enviamos um link de confirmação para ${ME.email}`:'Dados salvos');},300);});});}
 
+ const cf=$('#pfCareF');if(cf)cf.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(cf);ME.care={al:!!fd.get('al'),alN:fd.get('al')?fd.get('alN').trim():'',at:!!fd.get('at'),atN:fd.get('at')?fd.get('atN').trim():'',obs:fd.get('obs').trim()};S.pfCareEdit=false;render();toast('Cuidados salvos');});
  $$('[data-nt]').forEach(i=>i.addEventListener('change',()=>{ME.notif[i.dataset.nt]=i.checked;toast(i.checked?'Notificação ligada':'Notificação desligada');}));
 }
 const PFA={
@@ -64,6 +75,8 @@ const PFA={
  pfTab:v=>{S.pft=v;const y=window.scrollY;render();window.scrollTo(0,y);},
  pfTheme:v=>{A.theme(v);const y=window.scrollY;render();window.scrollTo(0,y);},
  pfReset:()=>{render();toast('Alterações descartadas');},
+ pfCareEdit:()=>{S.pfCareEdit=true;render();},
+ pfCareCancel:()=>{S.pfCareEdit=false;render();},
  pfPhoto:()=>toast('Escolha uma foto quadrada, até 5 MB'),
  pfPwd:()=>{openDlg(`${dlgHead('Alterar senha','As outras sessões serão encerradas. Você continua conectado neste aparelho.')}<form id="pwF" class="fgrid one" novalidate>
    <label class="fld"><span class="fl">Senha atual</span><input type="password" name="a" autocomplete="current-password"><span class="err"></span></label>

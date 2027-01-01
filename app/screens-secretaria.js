@@ -70,5 +70,5 @@ Object.assign(A,{
  secRevogar:id=>{const d=secDocs.find(x=>x.id===id);reasonSheet({title:'Revogar o documento',callout:esc(d.t)+' nº '+d.num+' · '+esc(d.n)+'. O documento fica no arquivo como revogado.',ph:'Ex.: emitido com dado errado',btn:'Revogar',who:'a Secretaria',done:'Revogado',run:async why=>{d.st='rv';d.why=why;await closeSheet();softRender();toast('info','Documento revogado',d.num);}});}
 });
 /* as seções */
-LSD.secretaria={'Visão geral':{custom:secVis},'Atos':{custom:secAtosBody},'Documentos':{custom:secDocsBody},'Cargos e mandatos':{noun:'mandatos',ST:{vg:['ok','Vigente'],vc:['warning','Vence em 31 dias'],en:['off','Encerrado']},acts:[],rows:secMands}};
+LSD.secretaria={'Visão geral':{custom:secVis},'Atos':{custom:secAtosBody},'Documentos':{custom:secDocsBody},'Cargos e mandatos':{noun:'mandatos',ST:{vg:['ok','Vigente'],vc:['warning','Vence em 31 dias'],en:['off','Encerrado']},acts:[],rows:secMands},'Mensagens':{custom:()=>msgBody('Secretaria','secretaria')}};
 Object.defineProperty(GPEND,'secretaria',{configurable:true,enumerable:true,get:()=>[['Situações para confirmar',secSit.length],['Atos para decidir',secAtos.filter(a=>a.st==='pe').length],['Pedidos de declaração',secPed.filter(p=>p.st==='pe').length]].filter(x=>x[1]>0)});

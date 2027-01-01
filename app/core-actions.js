@@ -184,7 +184,7 @@ const F={
   if(!p){setErr('lPass','Informe sua senha.');ok=false;}
   if(!ok)return;const btn=$('button[type=submit]',f);await busy(btn,1100);
   if(p.toLowerCase()==='errada'){setErr('lPass','E-mail ou senha incorretos');toast('error','E-mail ou senha incorretos','Tente de novo ou entre com código por e-mail.');return;}
-  const lgn={bloqueada:'LGN-01',revogado:'LGN-02',inativo:'LGN-03',indisponivel:'LGN-04'}[p.toLowerCase()];if(lgn){S.email=e;S.lgn=lgn;go('loginMotivo');return;} /* demonstração: senhas que simulam a recusa */
+  const lgn={bloqueada:'LGN-01',revogado:'LGN-02',inativo:'LGN-03',indisponivel:'LGN-04'}[p.toLowerCase()];if(lgn){S.email=e;S.lgn=lgn;go(lgn==='LGN-01'?'loginMotivo':'noAccess');return;} /* demonstração: senhas que simulam a recusa */
   S.email=e;const u=USERS[e.toLowerCase()];if(u){S.user={first:u.first,name:u.name};S.role=u.role;}else if(isNewAcct(e)){S.user={first:S.newAcct.first,name:S.newAcct.name};S.role='membro';}else{S.user={first:'Rafael',name:'Rafael Pereira'};S.role='membro';}
   entLogin()||go('church');},
  async sendCode(f){const e=val('cEmail');if(!e){setErr('cEmail','Informe seu e-mail.');return;}if(!EMAIL_RE.test(e)){setErr('cEmail','Digite um e-mail válido, como nome@email.com.');return;}

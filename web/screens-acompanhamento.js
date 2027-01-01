@@ -59,8 +59,8 @@ function caseDetail(){
  <header class="card prof rise" style="--d:1">
   <div class="pid">${pav(c.n,c.tone,'xl')}<div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>${esc(c.n)}</h1>${cPill(c)}</div>
    <p><span class="ctype">${ic(CTYPE[c.type],14)}${c.type}</span> · aberto ${ago(c.opened)}${c.restr?` · <span class="crestr">${ic('lock',12,2.2)}Restrito</span>`:''}</p></div></div>
-  <div class="pact"><button class="btn sec" data-a="cReg" data-v="${c.id}">Registrar encontro</button><button class="btn pri" data-a="cSched" data-v="${c.id}">${ic('calendar',15)}Agendar</button>
-   <div style="position:relative"><button class="ibtn" data-a="cMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="cPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="cDel" data-v="${c.id}">${ic('x',17)}Excluir caso</button></div></div></div>
+  <div class="pact">${careCall(c.n)}<button class="btn sec" data-a="cReg" data-v="${c.id}">Registrar encontro</button><button class="btn pri" data-a="cSched" data-v="${c.id}">${ic('calendar',15)}Agendar</button>
+   ${c.meets.length||(c.sched||[]).length||(c.cancelled||[]).length?'':`<div style="position:relative"><button class="ibtn" data-a="cMenu" aria-label="Mais ações">${ic('dots',17)}</button><div class="pop" id="cPop" style="right:0;top:calc(100% + 6px)"><button class="pi danger" data-a="cDel" data-v="${c.id}">${ic('x',17)}Excluir caso</button></div></div>`}</div>
  </header>
  <div class="pgrid cdet rise" style="--d:2">
   <section class="card pc"><div class="sh"><h2>Encontros</h2><span class="who">${c.meets.length} registrado${c.meets.length===1?'':'s'}${sch.length?` · ${sch.length} agendado${sch.length===1?'':'s'}`:''}</span></div>

@@ -150,11 +150,13 @@ function admBody(u){const ed=admCan(u),adm=u.role===ADM_ALL,rest=AMODS.filter(m=
  ${adm?'<p class="vs">Tudo, inclusive Usuários e Parâmetros.</p>':`<div class="field"><label>Nível</label>${vsChips('admBase',String(u.lv),[['1','Ver'],['2','Editar'],['3','Admin']])}</div>`}
  <div class="stack g2"><p class="eb2">Módulos</p><div class="vl vsel">${admLvlRows(u)}</div>${ed&&!adm&&rest.length?`<button class="tlink" data-a="admMore" data-v="${u.id}">Adicionar módulo fora do papel</button>`:''}<p class="vs">Os papéis são criados na organização, pela web.</p></div>`;}
 function admPaint(u){admSync();const b=$('#admBody');if(!b)return;b.innerHTML=admBody(u);if(!admCan(u))$$('[data-a=admRole],[data-a=admBase]',b).forEach(x=>{x.disabled=true;});}
-function admNewSheet(){S.am.nv={role:'Recepção',lv:'2'};
- sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Convidar usuário</h3><p class="callout">Vale só nesta igreja.</p></div>${field({id:'adN',label:'Nome'})}${field({id:'adE',label:'E-mail',type:'email'})}
+const ADM_CAND=[['Camila Torres','camila@exemplo.com'],['Felipe Moraes','felipe@exemplo.com'],['Paula Mendes','']];
+function admNewSheet(){S.am.nv={role:'Recepção',lv:'1',who:''};
+ sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar usuário</h3><p class="callout">Vale só nesta igreja.</p></div>
+  <div class="field"><label>Membro da igreja</label>${fndBox('adPick','Buscar pelo nome')}<div id="adPick" class="vl">${ADM_CAND.filter(([n])=>!ADMU.some(u=>u.n===n)).map(([n,e])=>`<div data-q="${esc(n)}"><button type="button" class="vr tap" data-a="admNvWho" data-v="${esc(n)}" aria-pressed="false" ${e?'':'disabled'}>${pavM(n,'ceu')}<span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(n)}</span><span class="vs">${e?'Vai receber convite por e-mail':'Sem e-mail: complete no cadastro do membro'}</span></span><span class="vs adm-on"></span></button></div>`).join('')}</div></div>
   <div class="field"><label>Papel</label>${vsChips('admNvRole',S.am.nv.role,AROLES.map(x=>[x,x]))}</div><div class="field"><label>Nível</label>${vsChips('admNvLv',S.am.nv.lv,[['1','Ver'],['2','Editar'],['3','Admin']])}</div>
-  <div class="otpmsg" id="adEr" role="alert" style="min-height:0"></div><div class="stack g3"><button type="button" class="btn primary block" id="adGo">Enviar convite</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>$('#adGo',sh).addEventListener('click',()=>{const n=cuVal(sh,'adN'),e=cuVal(sh,'adE');
-  if(!n||!/^\S+@\S+\.\S+$/.test(e)){$('#adEr',sh).textContent='Preencha o nome e um e-mail válido.';return;}
+  <div class="otpmsg" id="adEr" role="alert" style="min-height:0"></div><div class="stack g3"><button type="button" class="btn primary block" id="adGo">Adicionar usuário</button><button type="button" class="tlink" data-a="closeSheet">Cancelar</button></div></div>`,sh=>$('#adGo',sh).addEventListener('click',()=>{const n=S.am.nv.who;
+  if(!n){$('#adEr',sh).textContent='Escolha o membro.';return;}
   S.am.rv.delete(n);ADMU.unshift(admMk(n,S.am.nv.role,+S.am.nv.lv,{},{},'cv','nunca'));admSync();closeSheet().then(()=>{softRender();toast('success','Convite enviado',n);});}));}
 function admUserSheet(id){const u=ADMU.find(x=>x.id===id),adm=can('admin','aprovar'),b=[];
  if(adm&&u.role!==ADM_ALL&&u.st==='at')b.push(`<button class="btn outline md block" data-a="admSusp" data-v="${id}">Suspender acesso</button>`);
@@ -175,6 +177,7 @@ Object.assign(A,{
  admDrop:v=>{const [id,m]=v.split('|'),u=ADMU.find(x=>x.id===id);delete u.extra[m];admPaint(u);},
  admMore:id=>{const u=ADMU.find(x=>x.id===id);sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">Adicionar módulo</h3><p class="callout">${esc(u.n)} · entra no nível ${ALV[u.lv]}.</p></div><div class="vl">${AMODS.filter(m=>!admLvOf(u,m[0])).map(m=>`<button class="vr tap" data-a="admAddMod" data-v="${id}|${m[0]}"><span class="grow vn">${m[1]}</span><span class="vs">Adicionar</span></button>`).join('')}</div><button class="tlink" data-a="lsOpen" data-v="${id}">Voltar</button></div>`);},
  admAddMod:v=>{const [id,m]=v.split('|'),u=ADMU.find(x=>x.id===id);admSetLv(u,m,u.lv);admSync();admUserSheet(id);},
+ admNvWho:v=>{S.am.nv.who=v;$$('.sheet [data-a=admNvWho]').forEach(b=>{const on=b.dataset.v===v;b.setAttribute('aria-pressed',on);$('.adm-on',b).textContent=on?'Escolhido':'';});},
  admNvRole:v=>{S.am.nv.role=v;$$('.sheet [data-a=admNvRole]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));},
  admNvLv:v=>{S.am.nv.lv=v;$$('.sheet [data-a=admNvLv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));},
  admLvlM:id=>{const m=S.gmod,u=ADMU.find(x=>x.id===id),r=admInRole(u,m);admSetLv(u,m,r?admLvOf(u,m)%3+1:(admLvOf(u,m)+1)%4);admSync();admAccSheet();},
@@ -188,7 +191,7 @@ const admActs=b=>b?`<div class="adm-acts">${b}</div>`:'';
 const admNone=(t,s)=>`<div class="vr"><span class="grow stack" style="gap:2px"><span class="vn">${t}</span>${s?`<span class="vs">${s}</span>`:''}</span></div>`;
 
 function admTabPeople(){const f=S.am.f,n=k=>ADMU.filter(u=>k==='todos'||u.st===k).length,l=ADMU.filter(u=>f==='todos'||u.st===f);
- return `${pgHead(ADMU.length+' pessoas',vsAdd('admin','lsNew','Convidar usuário'))}${fndBox('admPpl','Buscar nome ou papel')}${vsChips('admF',f,[['todos','Todos',n('todos')],['at','Ativos',n('at')],['cv','Convidados',n('cv')],['su','Suspensos',n('su')]])}
+ return `${pgHead(ADMU.length+' pessoas',vsAdd('admin','lsNew','Adicionar usuário'))}${fndBox('admPpl','Buscar nome ou papel')}${vsChips('admF',f,[['todos','Todos',n('todos')],['at','Ativos',n('at')],['cv','Convidados',n('cv')],['su','Suspensos',n('su')]])}
  <section id="admPpl">${l.length?`<div class="vl">${l.map(u=>`<div class="adm-p" data-q="${esc(u.n+' '+u.role)}">${admRow(u.n,u.role+(u.role===ADM_ALL?'':' · '+ALV[u.lv])+(u.org?' · da organização':''),u.st==='at'?'':vsTag(admStT[u.st][0],admStT[u.st][1]),u.id)}${admActs(admCanRv(u)?`<button class="btn outline sm" data-a="admRevoke" data-v="${u.id}">Revogar acesso</button>`:'')}</div>`).join('')}</div>`:vsEmpty('Ninguém por aqui','Mude o filtro.')}</section>`;}
 
 /* por módulo: administradores têm tudo e aparecem uma vez só, no alto */
