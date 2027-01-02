@@ -7192,3 +7192,5 @@ button.cdp-tc{cursor:pointer}button.cdp-tc:hover{box-shadow:inset 0 0 0 1.5px va
 .cdp-or.ph{grid-template-columns:40px minmax(0,1.4fr) minmax(0,1fr) 30px}.cdp-or.st{grid-template-columns:24px minmax(0,1fr) 30px}
 .cdp-oph{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;cursor:pointer;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--ink-muted)}.cdp-oph img{width:100%;height:100%;object-fit:cover}
 .cdp-pvw{display:flex;gap:14px;align-items:flex-start;width:100%}.cdp-pvw>.cdp-tc{width:150px;flex:none}.cdp-pvs{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}.cdp-pvs .hint{width:100%;margin:0}
+.trow.admv{cursor:pointer}.vis-m{display:flex;margin-top:4px}
+@media (min-width:1024px){.vis-m{display:none}}

@@ -194,7 +194,7 @@ function sidebarPlat(){
    <div class="seg" role="group" aria-label="Tema"><button data-a="theme" data-v="dia" aria-pressed="${S.theme==='dia'}">Dia</button><button data-a="theme" data-v="noite" aria-pressed="${S.theme==='noite'}">Noite</button></div>
    ${org?'':`<div class="pl">Simular perfil</div>
    <div class="seg" role="group" aria-label="Perfil da plataforma"><button data-a="auPlatformRole" data-v="SuperAdmin" aria-pressed="${sa}">SuperAdmin</button><button data-a="auPlatformRole" data-v="SuperOperator" aria-pressed="${!sa}">SuperOperator</button></div>`}
-   <hr>${entSwitchBtn()}<button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
+   <hr><button class="pi" data-a="myProfile">${ic('user',17)}Meu perfil</button><button class="pi" data-a="myProfile" data-v="pref">${ic('sliders',17)}Preferências</button><hr>${entSwitchBtn()}<button class="pi pi-out" data-a="logout">${ic('logout',17)}Sair</button>
   </div>
  </div>`;
 }

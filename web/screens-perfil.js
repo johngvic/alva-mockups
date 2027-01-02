@@ -4,6 +4,7 @@ const ME={n:'Rafael Pereira',first:'Rafael',email:'rafael.pereira@alvaigreja.com
  sess:[{d:'Chrome · Windows',where:'São Paulo, SP',when:'agora',cur:true,ic:'monitor'},{d:'App Alva · iPhone',where:'São Paulo, SP',when:'há 2 horas',ic:'phone'},{d:'Safari · MacBook',where:'Campinas, SP',when:'há 4 dias',ic:'monitor'}]};
 Object.assign(S,{pft:'dados'});
 function perfilPage(){
+ if(S.plat)return perfilPlat();
  const c=CHURCHES[S.church],role=c.role,perm=(typeof RPERM!=='undefined'&&RPERM[role])||{},mods=Object.keys(perm),full=mods.filter(m=>perm[m].length>=ACTS.length).length;
  const tabs=[['dados','Dados pessoais'],['acesso','Igrejas e acesso',CHURCHES.length],['seg','Segurança'],['pref','Preferências'],['termos','Termos']];
  return `<header class="card prof pf-h rise" style="--d:1">
@@ -16,7 +17,17 @@ function perfilPage(){
  </header>
  <div class="rise" style="--d:2">${S.pft==='dados'?pfDados():S.pft==='acesso'?pfAcesso(c,perm):S.pft==='seg'?pfSeg():S.pft==='termos'?pfTermos():pfPref()}</div>`;
 }
-function pfDados(){return `<section class="card pc pf-form"><div class="sh"><h2>Dados pessoais</h2><span class="who" id="pfSaved">Altere e salve</span></div>
+/* fora de uma igreja (organização e Plataforma): os mesmos dados, segurança, preferências e termos, sem o que é da igreja */
+function perfilPlat(){
+ const tabs=[['dados','Dados pessoais'],['seg','Segurança'],['pref','Preferências'],['termos','Termos']],t=tabs.some(x=>x[0]===S.pft)?S.pft:'dados';
+ return `<header class="card prof pf-h rise" style="--d:1">
+  <div class="pid"><div class="pf-av">${pav(ME.n,ME.tone,'xl')}</div>
+   <div class="pn"><h1>${esc(ME.n)}</h1><p>${esc(ME.email)}</p></div></div>
+  <div class="ptabs" role="tablist">${tabs.map(x=>`<button role="tab" class="${t===x[0]?'on':''}" data-a="pfTab" data-v="${x[0]}">${x[1]}</button>`).join('')}<span class="tind"></span></div>
+ </header>
+ <div class="rise" style="--d:2">${t==='dados'?pfDados(true):t==='seg'?pfSeg():t==='termos'?pfTermos():pfPref()}</div>`;
+}
+function pfDados(semIgreja){return `<section class="card pc pf-form"><div class="sh"><h2>Dados pessoais</h2><span class="who" id="pfSaved">Altere e salve</span></div>
  <form id="pfF" class="fgrid" novalidate>
   <label class="fld"><span class="fl">Nome completo</span><input name="n" value="${esc(ME.n)}" autocomplete="name"><span class="err"></span></label>
   <label class="fld"><span class="fl">Como prefere ser chamado</span><input name="first" value="${esc(ME.first)}"><span class="err"></span></label>
@@ -26,7 +37,7 @@ function pfDados(){return `<section class="card pc pf-form"><div class="sh"><h2>
   <label class="fld"><span class="fl">Cargo ou função <small>aparece para a equipe</small></span><input name="cargo" value="${esc(ME.cargo)}"></label>
   <label class="fld wide"><span class="fl">Sobre você <small>opcional</small></span><textarea class="ta" name="bio" rows="3" maxlength="240" placeholder="Uma linha sobre você para a equipe">${esc(ME.bio)}</textarea></label>
   <div class="dfoot"><button type="button" class="btn sec" data-a="pfReset">Descartar</button><button type="submit" class="btn pri" disabled>Salvar</button></div>
- </form></section>${pfCare()}`;}
+ </form></section>${semIgreja?'':pfCare()}`;}
 /* Meus cuidados (MEM-API-33 e 34): a própria pessoa informa; não aparece na lista de membros */
 function pfCare(){const c=ME.care;
  if(!S.pfCareEdit)return `<section class="card pc"><div class="sh"><h2>Meus cuidados</h2><button class="btn sec sm" data-a="pfCareEdit">Editar</button></div><p class="who" style="margin:-6px 0 14px">Não aparece na lista de membros.</p><p class="sx-kv"><span>Alergia</span><b>${c.al?esc(c.alN||'Sim'):'Não informada'}</b></p><p class="sx-kv"><span>Atipicidade</span><b>${c.at?esc(c.atN||'Sim'):'Não informada'}</b></p><p class="sx-kv"><span>Observações</span><b>${esc(c.obs||'Nenhuma')}</b></p></section>`;
