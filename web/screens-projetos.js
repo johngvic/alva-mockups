@@ -374,7 +374,7 @@ Object.assign(A,{
  psoCertVer:v=>sxDocView(v),
  psoLider:()=>psoLiderDlg(),
  psoAlAdd:()=>{const p=psoAtual();if(!p.turmas.length){toast('Crie uma turma primeiro');return;}
-  psoPessoaDlg({title:'Adicionar aluno',sub:esc(p.n),comMembro:true,fora:p.alunos.map(a=>a.ref),foraMsg:'Já é aluno deste projeto',projeto:p,
+  psoPessoaDlg({title:'Adicionar aluno',sub:esc(p.n),comMembro:true,fora:p.alunos.map(a=>a.ref),foraMsg:'Já é aluno deste projeto',projeto:p,origem:'Projeto',
    onSave:r=>{const a={ref:r.ref,turma:r.turma,faixa:r.faixa,grau:r.grau,desde:NOWD,resp:r.resp,aut:r.aut,alg:r.alg,hist:[]};a.hist.push([NOWD,'Entrou no projeto'+(p.grad&&a.faixa?' · '+psoGrauTxt(a):'')]);p.alunos.push(a);psoRe();toast(`${psoPri(psoPes(r.ref))} entrou no projeto`);}});},
  psoAlOpen:v=>{S.psoAl=v;psoRe(true);},
  psoAlBack:()=>{S.psoAl=null;S.psoTab='alunos';psoRe(true);},
@@ -410,7 +410,7 @@ Object.assign(A,{
  const fu=psoProjNovo('Futebol','Jovens e Adolescentes',false,{tone:'lima',lead:(MINIS.find(m=>m.n==='Jovens e Adolescentes')||{}).lead||''});
  const tj=psoTurmaNova(jj,{n:'Kids',min:7,max:15,days:[2,4],hora:'18:30',dur:60,room:'s10',local:'Tatame',profs:time('Diaconia')});
  const tf=psoTurmaNova(fu,{n:'Kids',min:7,max:15,days:[6],hora:'09:00',dur:90,local:'Quadra da igreja',profs:time('Jovens e Adolescentes')});
- const vis=(n,nasc,rn,rel,ph)=>{const g=psoVisBy((PSO_VIS.find(v=>v.n===rn)||psoVisNovo({n:rn,ph})).id),v=PSO_VIS.find(x=>x.n===n)||psoVisNovo({n,nasc});v.resp=v.resp||{ref:g.id,rel};psoLigar(v.id,g.id,'Pai/Mãe');return v.id;};
+ const vis=(n,nasc,rn,rel,ph)=>{const g=psoVisBy((PSO_VIS.find(v=>v.n===rn)||psoVisNovo({n:rn,ph,em:norm(rn).replace(/ /g,'.')+'@exemplo.com',orig:'Projeto'})).id),v=PSO_VIS.find(x=>x.n===n)||psoVisNovo({n,nasc,orig:'Projeto'});v.resp=v.resp||{ref:g.id,rel};psoLigar(v.id,g.id,'Pai/Mãe');return v.id;};
  const mem=n=>MEMBERS.find(m=>m.n===n).id,resp=(ref,rel)=>({ref,rel});
  const al=(p,t,ref,faixa,grau,o={})=>{const x=psoPes(ref),a={ref,turma:t.id,faixa,grau,desde:o.desde||'2026-08-04',resp:o.resp||x.resp||null,aut:true,alg:o.alg||'',hist:[]};a.hist.push([a.desde,'Entrou no projeto'+(faixa?' · faixa branca':'')]);if(faixa&&(faixa!=='Branca'||grau))a.hist.push(['2026-09-22',psoGrauTxt(a)]);p.alunos.push(a);};
  const davi=vis('Davi Matos','2018-03-05','Joana Matos','Mãe'),lucas=vis('Lucas Ferraz','2016-05-14','Aline Ferraz','Mãe','(11) 99317-4420'),duda=vis('Maria Eduarda Santos','2014-08-30','Bianca Santos','Mãe'),enzo=vis('Enzo Ribeiro','2017-01-19','Paulo Ribeiro','Pai','(11) 98450-9012');

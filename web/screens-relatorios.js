@@ -381,7 +381,7 @@ rpDef('usuarios','Usuários e visitantes','Contas do painel e contas de visitant
   fl:[{k:'role',l:'Papel',opts:()=>rpUniq(USERS.map(u=>u.role)),ok:(r,v)=>r.role===v}],
   cols:[rpCol('n','Usuário',r=>r.n),rpCol('role','Papel',r=>r.role),rpCol('st','Situação',r=>idStatus(r)),rpCol('last','Último acesso',r=>idLast(r)),rpCol('e','E-mail',r=>r.e||'—',{s:1,off:true})]},
  {k:'visitantes',l:'Visitantes',rows:()=>ID_VISITORS.slice(),
-  chip:{l:'Situação',by:r=>r.status==='Ativo'?'Ativo':'Revogado',items:[rpC('Ativo','Ativos',rpOk),rpC('Revogado','Revogados',rpBad)]},
+  chip:{l:'Situação',by:r=>r.status==='Acesso revogado'?'Revogado':r.status==='Ativo'?'Ativo':'Aguardando',items:[rpC('Aguardando','Aguardando 1º acesso',rpWarn),rpC('Ativo','Ativos',rpOk),rpC('Revogado','Revogados',rpBad)]},
   cols:[rpCol('n','Visitante',r=>r.n),rpCol('church','Igreja',r=>r.church),rpCol('created','Criado em',r=>rpD(r.created),{raw:r=>r.created}),rpCol('int','Integração',r=>r.integration||'—'),rpCol('st','Situação',r=>r.status),rpCol('e','E-mail',r=>r.e||'—',{s:1,off:true})]}
 ]);
 

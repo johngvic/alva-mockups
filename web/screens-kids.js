@@ -73,7 +73,7 @@ function kVis(){
  if(pend.length)todo.push(['',`${pl(pend.length,'escala aguardando aceite','escalas aguardando aceite')}`,andJ(pend.map(r=>esc(r.t?r.t.n:r.s.n))),`<button class="btn sec sm" data-a="nav" data-v="kescalas">Aprovar</button>`]);
  rooms.forEach(r=>r.mem.filter(m=>m.st!=='confirmado').forEach(m=>{const k=r.s.id+'|'+m.n,sent=(S.kRem||[]).includes(k);todo.push(['',`${esc(first(m.n))} ainda não confirmou`,esc(r.t?r.t.n:r.s.n),'']);}));
  return `<header class="ph rise"><div><p class="eb">Kids</p><h1>Kids</h1><p class="lede">${nextD?`Próximo culto: <b>${dd(nextD)}</b> · ${andJ(nextT)}`:'Nenhum Culto Kids agendado'}</p></div><div class="pact"><button class="btn pri" data-a="kCultoNew">${ic('plus',15,2.2)}Novo culto Kids</button></div></header>
- <section class="card kz-card kz-how rise" style="--d:1"><div class="kz-h"><h2>Como o Kids funciona</h2><span class="who">Crianças e famílias ficam em Membros; o check-in, no Zelo's Kids.</span></div>
+ <section class="card kz-card kz-how rise" style="--d:1"><div class="kz-h"><h2>Como o Kids funciona</h2><span class="who">Famílias de membros ficam em Membros, as visitantes em Visitantes; o check-in, no Zelo's Kids.</span></div>
   <div class="kz-flow">${[['kturmas','users','menta','Turma','a faixa etária','fica na'],['ksalas','door','damasco','Sala','o espaço e o limite','recebe um'],['ktimes','hand','lima','Time','quem serve ali','entra na'],['kescalas','calendar','ceu','Escala','do Culto Kids','']].map(f=>`<button class="kz-node" data-a="nav" data-v="${f[0]}"><span class="kz-ic" style="background:var(--tone-${f[2]});color:var(--tone-${f[2]}-ink)">${ic(f[1],18,1.9)}</span><span class="kz-nt"><b>${f[3]}</b><small>${f[4]}</small></span></button>${f[5]?`<span class="kz-ar"><small>${f[5]}</small><i></i></span>`:''}`).join('')}</div></section>
  <section class="card kz-card kz-stats rise" style="--d:2">${stat(act.length,SALAS.length,'Salas ativas')}${stat(withRoom,TURMAS.length,'Turmas com sala')}${stat(withTeam,act.length,'Salas com time')}${stat(conf,allMem.length,'Voluntários confirmados')}${stat(withLesson,TURMAS.length,'Aulas planejadas')}</section>
  <section class="card kz-card rise" style="--d:3"><div class="kz-h"><h2>${nextD?'Para resolver até '+WD[new Date(nextD+'T12:00').getDay()]:'Para resolver'}</h2></div>
@@ -227,7 +227,7 @@ function kTuDet(t){
 }
 function kTuLista(t){
  const al=kTuAlunos(t);
- return `<section class="card mtab">${al.length?al.map((k,i)=>`<div class="kz-row kd-r" tabindex="0" data-a="kdOpenKid" data-v="${k.id}">${pav(k.n,kTone(i))}<span class="kz-tx2"><b>${esc(k.n)}</b><small>${kdAge(k.age)} ${kdAlerts(k)}</small></span></div>`).join(''):ensEmpty('Nenhum aluno ainda.','Os alunos entram pela idade.')}</section>`;
+ return `<section class="card mtab">${al.length?al.map((k,i)=>`<div class="kz-row kd-r" tabindex="0" data-a="kdOpenKid" data-v="${k.id}">${pav(k.n,kTone(i))}<span class="kz-tx2"><b>${esc(k.n)}</b><small>${kdAge(k.age)} ${k.vis?kdVisTag:''}${kdAlerts(k)}</small></span></div>`).join(''):ensEmpty('Nenhum aluno ainda.','Os alunos entram pela idade.')}</section>`;
 }
 function kTuPre(t){
  if(S.kPres)return kTuChamada(t,S.kPres);
@@ -238,7 +238,7 @@ function kTuChamada(t,d){
  const c=kTuCham(t,d);mtStart();
  return mtPanel({title:`Chamada · ${wd(d)}, ${fmtD(d)}`,sub:`${esc(t.n)} · Culto Kids · preenchida pelo check-in`,date:d,dateEditable:false,
   fields:[{name:'desc',label:'Como foi o encontro?',opt:true,ph:'Tema, destaques, avisos',value:c.salvo?c.salvo.desc:''}],
-  people:c.refs.map((r,i)=>{const k=kdKid(r);return {id:r,n:k.n,role:r in c.hora?'Veio do check-in'+(c.hora[r]?' às '+c.hora[r]:''):'Sem check-in',av:pav(k.n,kTone(i)),on:c.pres[r],why:c.salvo?c.salvo.why[r]||'':''};}),
+  people:c.refs.map((r,i)=>{const k=kdKid(r);return {id:r,n:k.n,role:(k.vis?'Visitante · ':'')+(r in c.hora?'Veio do check-in'+(c.hora[r]?' às '+c.hora[r]:''):'Sem check-in'),av:pav(k.n,kTone(i)),on:c.pres[r],why:c.salvo?c.salvo.why[r]||'':''};}),
   onBack:()=>{S.kPres=null;render();},
   onSave:data=>{K_CHAMADA[t.id+'|'+d]={pres:data.pres,why:data.why,desc:data.f.desc};S.kPres=null;render();toast(`Chamada salva · ${c.refs.filter(r=>data.pres[r]).length} de ${c.refs.length} presentes`);}});
 }

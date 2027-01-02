@@ -234,7 +234,7 @@ const HA={
  $('#caNF').onsubmit=e=>{e.preventDefault();const w=$('#caNF').w;if(!w.value.trim()){w.closest('.fld').classList.add('bad');w.closest('.fld').querySelector('.err').textContent='Informe o motivo';return;}c.req.splice(+v,1);closeDlg();render();toast('Pedido recusado');};},
  hRemP:v=>{const c=hById(S.casa),vis=psoEhVis(v),L=vis?c.vis:c.ppl,i=L.findIndex(p=>(vis?p.ref:p.id)===v),p=L[i],n=vis?psoVisBy(v).n:p.n;confirmDel({title:`Remover ${n.split(' ')[0]} da casa?`,body:`${n} deixa de aparecer na chamada. O histórico de presença é mantido.`,label:'Remover',onConfirm:()=>{L.splice(i,1);render();toast(`${n.split(' ')[0]} removido(a)`,()=>{L.splice(i,0,p);render();});}});},
  hAddP:()=>{const c=hById(S.casa),mes=MONTHS[+NOWD.slice(5,7)-1].slice(0,3)+'/'+NOWD.slice(0,4);c.vis=c.vis||[];
-  psoPessoaDlg({title:'Adicionar participante',sub:esc(c.n),comMembro:true,fora:[...MEMBERS.filter(m=>c.ppl.some(p=>p.n===m.n)).map(m=>m.id),...c.vis.map(x=>x.ref)],foraMsg:'Já participa desta casa',projeto:null,
+  psoPessoaDlg({title:'Adicionar participante',sub:esc(c.n),comMembro:true,fora:[...MEMBERS.filter(m=>c.ppl.some(p=>p.n===m.n)).map(m=>m.id),...c.vis.map(x=>x.ref)],foraMsg:'Já participa desta casa',projeto:null,origem:'Casa',
    onSave:r=>{if(psoEhVis(r.ref))c.vis.push({ref:r.ref,since:mes});else{const m=byId(r.ref);c.ppl.push({id:c.id+'p'+Date.now(),n:m.n,tone:m.tone,role:'Participante',since:mes});}psoRe();toast(`${psoPri(psoPes(r.ref))} entrou na casa`);}});},
  hOff:()=>{closePops();afcCasa(hById(S.casa));},
  hOn:()=>{closePops();hById(S.casa).off=false;render();toast('Casa reativada · o que foi cancelado e os participantes desvinculados não voltam');},
