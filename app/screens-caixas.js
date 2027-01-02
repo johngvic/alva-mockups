@@ -106,7 +106,7 @@ Object.assign(A,{
  finCtCan:id=>{const r=LSD.financeiro['Contas a pagar e a receber'].rows.find(x=>x.id===id);vsConfirm('Cancelar a conta?',esc(r.n)+'. Ela continua na lista como Cancelada e sai dos totais. Não dá para desfazer.','Cancelar a conta',()=>{r.st='ca';closeSheet().then(()=>{softRender();toast('info','Conta cancelada',r.n);});});},
  cxVerbaCan:id=>{const c=CXS.find(x=>x.id===id),v=c.verba;vsConfirm('Cancelar a verba aprovada?',cxR(v)+' · '+esc(c.n)+'. O disponível cai pelo valor e pode ficar negativo. Para aumentar de novo é preciso uma nova verba.','Cancelar a verba',()=>{c.verba=0;closeSheet().then(()=>{softRender();toast('info','Verba cancelada',c.n);cxSheet(id);});});}
 });
-/* equipamentos (PDV, totem, maquininha, Print Agent) e visitantes: o mínimo, lista e ficha, sem criar nem editar */
+/* equipamentos (PDV, totem, maquininha, Print Agent): o mínimo, lista e ficha, sem criar nem editar */
 const eqSt={at:['ok','Ativo'],bq:['danger','Bloqueado'],of:['off','Inativo']};
 const eqRow=(id,n,tipo,det,o)=>Object.assign({id,n,tipo,st:'at',reg:false,link:false,why:'',get s(){return this.tipo+' · '+det;},get d(){return [['Tipo',this.tipo],['Detalhe',det],...(this.why?[['Motivo do bloqueio',this.why]]:[])];}},o||{});
 const eqBlock=r=>(r.tipo==='PDV'||r.tipo==='Print Agent')&&r.reg;
@@ -123,10 +123,8 @@ LSD.admin['Equipamentos']={noun:'equipamentos',noAdd:1,ro:1,ST:eqSt,acts:[],extr
  eqRow('eq3','Totem da entrada','Totem','Cafeteria'),
  eqRow('eq4','Maquininha do balcão','Maquininha','usada no PDV Caixa do balcão',{link:true}),eqRow('eq5','Maquininha avulsa','Maquininha','Secretaria'),
  eqRow('eq6','Impressão do Kids','Print Agent','Recepção do Kids',{reg:true})]};
-const vstRow=(id,n,mail,st)=>({id,n,s:mail,st:st||'at',d:[['E-mail',mail],['Tipo','Visitante']]});
-LSD.admin['Visitantes']={noun:'visitantes',av:1,noAdd:1,ro:1,ST:{at:['ok','Com acesso'],rv:['off','Acesso revogado']},acts:[['Revogar acesso','rv',['at'],'excluir'],['Restabelecer acesso','at',['rv'],'excluir']],
- rows:[vstRow('vs1','Larissa Campos','larissa.campos@email.com'),vstRow('vs2','Murilo Santos','murilo.santos@email.com'),vstRow('vs3','Otávio Lins','otavio.lins@email.com','rv')]};
-{const a=gMod('admin');a[5]=[...a[5],'Visitantes','Equipamentos'].filter((s,i,l)=>l.indexOf(s)===i);}
+/* Visitantes ficam em Pessoas (screens-visitantes.js) */
+{const a=gMod('admin');a[5]=[...a[5],'Equipamentos'].filter((s,i,l)=>l.indexOf(s)===i);}
 const eqGet=id=>LSD.admin['Equipamentos'].rows.find(x=>x.id===id),eqDone=(r,t)=>{softRender();toast('success',t,r.n);A.lsOpen(r.id);};
 Object.assign(A,{
  eqTg:id=>{const r=eqGet(id);if(r.st==='of'){r.st='at';closeSheet().then(()=>eqDone(r,'Reativado'));return;}

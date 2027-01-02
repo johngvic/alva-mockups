@@ -1,5 +1,5 @@
 /* =========================================================
-   PLATAFORMA · Início e Organizações (ficha, inativar e reativar, usuários).
+   PLATAFORMA · Início e Organizações (ficha, inativar e reativar, usuários). O que fica em Mais: screens-plataforma-mais.js.
    Não monta cadastro, não mostra chave nem segredo e não gera relatório.
    ========================================================= */
 APP.push('pltInicio','pltOrgs','pltMais');
@@ -54,4 +54,4 @@ Object.assign(A,{
  pltOn:v=>{const o=ogOrg(v);closeSheet().then(()=>entConfirm('Reativar '+esc(o.n)+'?','Nada volta junto: membros, eventos, turmas, pedidos, ministérios, casas e acessos continuam como ficaram.','Reativar',()=>{o.on=true;o.churches.forEach(c=>{if(c.byOrg){c.off=false;c.byOrg=false;}});softRender();toast('success','Organização reativada','Os membros continuam inativos.');pltFicha(o.id);}));}
 });
 
-V.pltMais=()=>({sb:'var(--ink)',tabs:'pltMais',amb:'mais',html:entMais('Plataforma · '+pltRole())});
+V.pltMais=()=>({sb:'var(--ink)',tabs:'pltMais',amb:'mais',html:entMais('Plataforma · '+pltRole(),pplMenu())});

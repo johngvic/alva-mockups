@@ -141,8 +141,8 @@ function entLogin(){S.entOwn=null;S.ctx=null;S.entAsk=false;const a=entAcct();
 const entRow=(t,act)=>`<button class="mrow" data-a="${act}"><span class="mt">${t}</span><span class="ma" aria-hidden="true">${ic('arrowR',16,2)}</span></button>`;
 const entSwitchRow=()=>entCards().length>1?entRow('Trocar entrada','entSwitch'):'';
 /* Mais da Plataforma e da Organização */
-const entMais=label=>`${appHead(`<div class="mhead">${pavM(S.user.name,'ceu','lg')}<span class="stack" style="align-items:flex-start;gap:2px"><span class="t2">${esc(S.user.name)}</span><span class="callout">${esc(label)}</span></span></div>`)}
- <div class="pad stack g8" style="padding-top:16px"><section class="mgrp"><p class="eb2" style="margin-bottom:4px">Conta</p>${S.ctx&&S.ctx.kind==='org'&&S.ctx.via==='plat'?entRow('Sair da organização','entBack'):''}${entSwitchRow()}</section>
+const entMais=(label,extra='')=>`${appHead(`<div class="mhead">${pavM(S.user.name,'ceu','lg')}<span class="stack" style="align-items:flex-start;gap:2px"><span class="t2">${esc(S.user.name)}</span><span class="callout">${esc(label)}</span></span></div>`)}
+ <div class="pad stack g8" style="padding-top:16px">${extra}<section class="mgrp"><p class="eb2" style="margin-bottom:4px">Conta</p>${S.ctx&&S.ctx.kind==='org'&&S.ctx.via==='plat'?entRow('Sair da organização','entBack'):''}${entSwitchRow()}</section>
   <section class="stack g3"><button class="btn danger block md" data-a="logout">Sair da conta</button><p class="foot" style="text-align:center;margin:4px 0 0">alva v2.0.0</p></section></div>`;
 /* confirmação simples: Cancelar à esquerda, a ação à direita */
 const entConfirm=(title,msg,yes,fn)=>sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${title}</h3><p class="callout">${msg}</p></div><div class="row g3"><button class="btn outline md grow" data-a="closeSheet">Cancelar</button><button class="btn primary md grow" id="entY">${yes}</button></div></div>`,sh=>$('#entY',sh).addEventListener('click',()=>closeSheet().then(fn)));
