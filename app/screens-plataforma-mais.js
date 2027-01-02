@@ -74,15 +74,21 @@ function pplSuForm(){S.ppl.tipo='SuperOperator';
 const PPL_FL=LSD.admin['Recursos habilitados'];
 const PPL_FLN={cafeteria:['Cafeteria','Vendas, caixa e itens da cafeteria'],restaurante:['Restaurante','Refeições, caixa e itens do restaurante'],loja:['Loja','Produtos, pedidos do app e caixa da loja']};
 const pplFlN=r=>PPL_FLN[r.n]||[r.n,'Recurso cadastrado'];
-const PPL_STAGE={off:'Ninguém fica com o recurso, em nenhuma organização.',rs:'Só a equipe da plataforma fica com o recurso.',se:'A equipe da plataforma e as organizações-piloto ficam com o recurso. As piloto são escolhidas no web.',al:'Todas as organizações ficam com o recurso, inclusive as criadas depois.'};
+const PPL_STAGE={off:'Ninguém fica com o recurso, em nenhuma organização.',rs:'Só a equipe da plataforma fica com o recurso.',se:'A equipe da plataforma e as organizações-piloto ficam com o recurso. As piloto são escolhidas abaixo.',al:'Todas as organizações ficam com o recurso, inclusive as criadas depois.'};
+/* organizações-piloto, só no estágio Selecionado: como no web, incluir e remover valem na hora */
+const pplFlOrg=id=>OGS.find(o=>o.id===id);
+const pplFlPilots=r=>{const l=r.pilots||[],cands=OGS.filter(o=>!l.some(p=>p.id===o.id));
+ return `<div class="stack g3"><p class="eb2">Organizações-piloto</p>${l.length?`<div class="vl">${l.map(p=>`<div class="vr"><span class="grow stack" style="gap:2px;min-width:0"><span class="vn">${esc(pplFlOrg(p.id).n)}</span><span class="vs">incluída ${p.added}</span></span><button class="link" data-a="pplFlDel" data-v="${p.id}">Remover</button></div>`).join('')}</div>`:'<p class="vs">Nenhuma organização-piloto ainda.</p>'}
+ ${fndBox('pplFlOrgs','Buscar organização')}<div class="vl" id="pplFlOrgs">${cands.map(o=>pplRow('pplFlAdd',o.id,esc(o.n),o.sub,ic('plus',18,2),o.n)).join('')||vsEmpty('Todas já são piloto','')}</div></div>`;};
 V.pplFlags=()=>pplPage('Recursos habilitados','Vale para toda a plataforma',
  `<div class="vl">${PPL_FL.rows.map(r=>pplRow('pplFlOpen',r.id,esc(pplFlN(r)[0]),esc(pplFlN(r)[1]),vsTag(PPL_FL.ST[r.st][0],PPL_FL.ST[r.st][1]))).join('')}</div>
- <p class="vs" style="white-space:normal">Cadastrar recurso e escolher as organizações-piloto são no web.</p>`);
+ <p class="vs" style="white-space:normal">Cadastrar recurso é no web.</p>`);
 function pplFlSheet(id){const r=PPL_FL.rows.find(x=>x.id===id);S.ppl.flag=id;
  sheet(`<div class="stack g5">${pplHead(esc(pplFlN(r)[0]),vsTag(PPL_FL.ST[r.st][0],PPL_FL.ST[r.st][1]),esc(pplFlN(r)[1]))}
  ${pplVl([['Chave',r.n],['Atualizado em',r.d[1][1]]])}
  <div class="field"><label>Estágio</label>${vsChips('pplFlStage',r.st,Object.keys(PPL_STAGE).map(k=>[k,PPL_FL.ST[k][1]]))}</div>
  <p class="vs" style="white-space:normal">${PPL_STAGE[r.st]}</p>
+ ${r.st==='se'?pplFlPilots(r):''}
  <button class="btn outline md block" data-a="closeSheet">Fechar</button></div>`);}
 function pplFlAsk(to){const r=PPL_FL.rows.find(x=>x.id===S.ppl.flag);if(!r||r.st===to)return;
  const nome=pplFlN(r)[0],ok=()=>{r.st=to;r.d=[['Estado',PPL_FL.ST[to][1]],['Atualizada em','hoje']];softRender();toast('success','Recurso atualizado',nome+' · '+PPL_FL.ST[to][1]);pplFlSheet(r.id);};
@@ -138,6 +144,8 @@ Object.assign(A,{
   run:async why=>{r.st='rv';r.why=why;await closeSheet();pplSuDone(r,'success','Acesso revogado');}});},
  pplFlOpen:id=>pplFlSheet(id),
  pplFlStage:v=>pplFlAsk(v),
+ pplFlAdd:id=>{const r=PPL_FL.rows.find(x=>x.id===S.ppl.flag);(r.pilots=r.pilots||[]).push({id,added:'hoje'});pplFlSheet(r.id);toast('success','Organização incluída',pplFlOrg(id).n);},
+ pplFlDel:id=>{const r=PPL_FL.rows.find(x=>x.id===S.ppl.flag);r.pilots=r.pilots.filter(p=>p.id!==id);pplFlSheet(r.id);toast('success','Organização removida',pplFlOrg(id).n);},
  pplTerm:i=>{S.ppl.acc='all';pplTermSheet(+i);},
  pplAccF:v=>{S.ppl.acc=v;pplTermSheet(S.ppl.term);},
  pplGeoF:v=>{S.ppl.geo=v;softRender();},

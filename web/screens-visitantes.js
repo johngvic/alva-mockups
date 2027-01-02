@@ -39,7 +39,7 @@ const psoCntTxt=(m,v)=>`<b>${m}</b> ${m===1?'membro':'membros'} e <b>${v}</b> ${
 /* ---------- janela de adicionar (casa e projeto): membro ou visitante; visitante menor (e, no projeto, qualquer menor) pede o responsável ----------
  * o = { title, sub, comMembro, fora:[ids que já estão na lista], foraMsg, projeto (ou null), onSave({ref,resp,aut,alg,turma,faixa,grau}) }
  * Opcionais (Kids): valida(nasc) devolve a mensagem que barra o nascimento; resp {ref,rel} já vem preenchido (irmão da mesma família).
- * origem ('Casa', 'Kids' ou 'Projeto') fica no visitante criado aqui. */
+ * origem ('Casa', 'Kids', 'Projeto' ou 'Balcão') fica no visitante criado aqui. */
 function psoPessoaDlg(o){
  const P=o.projeto||null,membros=MEMBERS.filter(m=>m.st==='integrado'),adultos=membros.filter(m=>!psoMenor(m)),cand=membros.filter(m=>!o.fora.includes(m.id));
  const yn=(name,opts)=>`<div class="yn" role="radiogroup">${opts.map((x,i)=>`<label><input type="radio" name="${name}" value="${x[0]}" ${i?'':'checked'}><span>${x[1]}</span></label>`).join('')}</div>`;
