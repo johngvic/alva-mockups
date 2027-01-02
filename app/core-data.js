@@ -8,6 +8,7 @@ const USERS={
  'renan.ferreira@email.com':{first:'Renan',name:'Renan Ferreira',role:'membro'},
  'giovanna.martins@email.com':{first:'Giovanna',name:'Giovanna Martins',role:'lider'},
  'carlos.andrade@email.com':{first:'Carlos',name:'Carlos Andrade',role:'admin'},
+ 'gabriel.souza@email.com':{first:'Gabriel',name:'Gabriel Souza',role:'membro'},
  /* os quatro cartões: Plataforma, administrador da organização, líder de louvor e membro */
  'daniel.nogueira@email.com':{first:'Daniel',name:'Daniel Nogueira',role:'lider',plat:'SuperAdmin',org:'o1',church:'sede',gl:{mod:'ministerios',lvl:3}}
 };

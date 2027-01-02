@@ -523,7 +523,7 @@ const GA={
    <div class="dfoot"><button type="button" class="btn sec" data-a="closeDlg">Cancelar</button><button type="submit" class="btn pri">Bloquear</button></div></form>`,'sm');
   const f=$('#bF'),hint=()=>{if(!f.from.value)return;if(!f.to.value||f.to.value<f.from.value)f.to.value=f.from.value;const c=MYESC.filter(x=>!x.off&&x.d>=f.from.value&&x.d<=f.to.value);$('#bH').innerHTML=c.length?`<span style="color:var(--st-sol)">Você já está escalado em ${c.map(x=>fmtD(x.d)).join(', ')}. Peça troca ao líder.</span>`:'';};
   f.addEventListener('change',hint);f.addEventListener('submit',x=>{x.preventDefault();if(!f.from.value){f.from.closest('.fld').classList.add('bad');f.from.nextElementSibling.textContent='Escolha o início';return;}
-   BLOCKS.push({id:'b'+Date.now(),from:f.from.value,to:f.to.value||f.from.value,why:f.why.value.trim()});BLOCKS.sort((a,b)=>a.from<b.from?-1:1);closeDlg();if(S.active!=='calendario'){S.active='calendario';}S.caltab='minha';render();toast('Período bloqueado');});},
+   BLOCKS.push({id:'b'+Date.now(),from:f.from.value,to:f.to.value||f.from.value,why:f.why.value.trim()});BLOCKS.sort((a,b)=>a.from<b.from?-1:1);closeDlg();if(S.active!=='calendario'&&S.active!=='tim-agenda'){S.active='calendario';}S.caltab='minha';render();toast('Período bloqueado');});},
  blkDel:v=>{const b=BLOCKS[+v];confirmDel({title:'Remover este bloqueio?',body:`Você volta a poder ser escalado ${b.from===b.to?'em '+fmtD(b.from):`de ${fmtD(b.from)} a ${fmtD(b.to)}`}.`,label:'Remover',onConfirm:()=>{BLOCKS.splice(+v,1);render();toast('Bloqueio removido',()=>{BLOCKS.splice(+v,0,b);render();});}});},
  iqF:v=>{S.iqf=v;render();},
 };

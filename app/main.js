@@ -57,6 +57,7 @@
 //#include ./screens-plataforma.js
 //#include ./screens-plataforma-mais.js
 //#include ./screens-visitantes.js
+//#include ./screens-meu.js
 //#include ./core-rail-menu.js
 
 })();

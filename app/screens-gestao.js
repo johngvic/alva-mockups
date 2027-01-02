@@ -270,7 +270,7 @@ Object.assign(A,{
  pgWeb:v=>{const w=PGW[v];if(!w)return;sheet(`<div class="stack g5"><div class="stack g2"><h3 class="t2">${w.t}</h3><p class="callout">Isto se resolve no web: ${w.where}. Aqui você só acompanha.</p></div><div class="vl">${w.rows.map(([a,b])=>`<div class="vr"><span class="vs" style="min-width:104px">${a}</span><span class="grow" style="text-align:right;overflow-wrap:anywhere">${esc(b)}</span></div>`).join('')}</div><button class="btn outline md block" data-a="closeSheet">Fechar</button></div>`);},
  pgGo:v=>{const [mod,sec]=v.split('|');pgGoSec(mod,sec);},
  pgOpen:v=>{const [mod,sec,id]=v.split('|');pgGoSec(mod,sec);A.lsOpen(id);},
- gOpenP:v=>{const [mod,lab]=v.split('|'),sec=PEND_SEC[lab];if(sec&&gItemOf(mod,sec)){gToSec(mod,sec);return;}A.gOpen(mod);}
+ gOpenP:v=>{const [mod,lab]=v.split('|'),sec=PEND_SEC[lab];if(lab==='Presença do time por marcar'){go('svcTeam');return;}if(sec&&gItemOf(mod,sec)){gToSec(mod,sec);return;}A.gOpen(mod);}
 });
 const pgPaged=()=>!!(S.gpage&&S.gpage.some(x=>x.startsWith('Visão geral · ')));
 const pgHead=(label,btn)=>pgPaged()?(btn?vsHead('',btn):''):vsHead(label,btn);
@@ -282,4 +282,6 @@ function pgPendSections(){const out=[];
  gMenuNow().forEach(e=>{
   if(e[0]==='m'){const m=gMod(e[1]);if(lvlOf(m[0])<2)return;const l=gPendOf(m[0]).map(p=>rsAtt('warn',esc(p[0]),p[1]+(p[1]===1?' esperando você':' esperando você'),'gOpenP',m[0]+'|'+p[0]));if(l.length)out.push([m[1],l]);return;}
   e[3].forEach(it=>{const fn=PGFN[it[0]];if(!fn||!gSeen(it[1])||lvlOf(it[1])<2)return;const l=fn().filter(x=>/class="ova (warn|bad)/.test(x));if(l.length)out.push([e[1]+' › '+it[0],l]);});});
+ /* ministérios não tem Visão geral própria na aba: as pendências dele saem da lista do módulo */
+ const tm=gPendOf('ministerios').map(p=>rsAtt('warn',esc(p[0]),p[1]+' esperando você','gOpenP','ministerios|'+p[0]));if(tm.length)out.push(['Comunidade › Ministérios',tm]);
  return out;}

@@ -556,7 +556,7 @@ lede=function(){return '';};
 
 /* ---------- menu: ordem pelo fluxo de uso (visão geral primeiro, análises por último) ---------- */
 {const ORD={
- Geral:['Dashboard','Pessoas','Comunidade','Cuidado','Kids','Ensino','Conteúdo'],
+ Geral:['Dashboard','Pessoas','Comunidade','Cuidado','Kids','Ensino','Meu','Conteúdo'],
  Operação:['Agenda','Espaços','Zeladoria','Almoxarifado','Cafeteria','Restaurante','Loja'],
  Gestão:['Secretaria','Financeiro','Comunicação','Relatórios','Administração']};
  const SUB={
